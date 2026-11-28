@@ -15,6 +15,8 @@
 	 * `onselect(text)` runs when a row is clicked, and
 	 * `oniconselect(text)` (default: `onselect`) when an icon is. `actions` (optional) draws
 	 * extra buttons at the end of each list row, shown on hover or keyboard focus.
+	 * `heading` (optional) draws each column's heading in place of its words, being told the column's key, its words and,
+	 * where those are only a sign, its name.
 	 *
 	 * @type {{
 	 *   texts: { id: string, title: string, type: string, author?: string | null, productionStatus: string, visibility: string, createdAt: string, commented?: boolean, tags?: { id: string, name: string }[], referent?: { kind: 'text' | 'commentary' | 'anthology', title: string | null }, comments?: number }[],
@@ -22,10 +24,11 @@
 	 *   glosses?: boolean,
 	 *   onselect?: (t: any) => void,
 	 *   oniconselect?: (t: any) => void,
-	 *   actions?: import('svelte').Snippet<[any]>
+	 *   actions?: import('svelte').Snippet<[any]>,
+	 *   heading?: import('svelte').Snippet<[string, string, string?]>
 	 * }}
 	 */
-	let { texts, view = 'list', glosses = false, onselect, oniconselect, actions } = $props();
+	let { texts, view = 'list', glosses = false, onselect, oniconselect, actions, heading } = $props();
 
 	const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 	/** @type {Record<string, string>} */
@@ -56,12 +59,17 @@
 	);
 </script>
 
+<!-- a column's heading: its words, unless the list's user draws it -->
+{#snippet column(/** @type {string} */ key, /** @type {string} */ words)}
+	{#if heading}{@render heading(key, words)}{:else}{words}{/if}
+{/snippet}
+
 {#if view === 'list'}
 	<!-- with a column of tags the list keeps a width its columns fit in, and a narrow window scrolls it sideways -->
 	<div class={tagged ? 'overflow-x-auto' : ''}>
 	<div class={tagged ? 'min-w-[46rem]' : ''}>
 	<div style:grid-template-columns={cols} class="grid items-center gap-x-2 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
-		<span></span><span>{glosses ? 'Title and what it glosses' : 'Title'}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}><span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span></span>{/if}{#if tagged}<span>Tags</span>{/if}<span class={glosses ? 'text-center' : ''}>{glosses ? 'Comments' : 'Author'}</span><span>Status</span><span>Visibility</span><span class="text-right">Created</span>{#if actions}<span></span>{/if}
+		<span></span><span>{@render column('title', glosses ? 'Title and what it glosses' : 'Title')}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}>{#if heading}{@render heading('commented', '⸖', 'Commented on')}{:else}<span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span>{/if}</span>{/if}{#if tagged}<span>{@render column('tags', 'Tags')}</span>{/if}<span class={glosses ? 'text-center' : ''}>{#if glosses}{@render column('comments', 'Comments')}{:else}{@render column('author', 'Author')}{/if}</span><span>{@render column('status', 'Status')}</span><span>{@render column('visibility', 'Visibility')}</span><span class="text-right">{@render column('created', 'Created')}</span>{#if actions}<span></span>{/if}
 	</div>
 	<ul class="divide-y divide-taupe3 text-sm">
 		{#each texts as t (t.id)}

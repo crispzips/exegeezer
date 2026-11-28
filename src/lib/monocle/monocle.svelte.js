@@ -14,10 +14,10 @@ import { WholeText } from './wholeText.svelte.js';
  * Make it while the page component is being set up: the parts register effects, which run in the order they are made.
  */
 export class Monocle {
-    /** @type {() => { user?: { name?: string } | null }} */
+    /** @type {() => { user?: { name?: string, admin?: boolean } | null }} */
     #data;
 
-    /** @param {() => { user?: { name?: string } | null }} data the layout's data: `user` is the signed-in user, or null
+    /** @param {() => { user?: { name?: string, admin?: boolean } | null }} data the layout's data: `user` is the signed-in user, or null
      * (then the app shows the example text and nothing else works) */
     constructor(data) {
         this.#data = data;
@@ -45,6 +45,11 @@ export class Monocle {
 
     get authed() {
         return !!this.#data().user;
+    }
+
+    /** an admin's pages menu has one more button, so the menu above it ends higher */
+    get admin() {
+        return !!this.#data().user?.admin;
     }
 
     get userName() {

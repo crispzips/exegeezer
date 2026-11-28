@@ -11,6 +11,7 @@ import {
 	tagSetTag,
 	text_,
 	textTag,
+	user,
 	userPersona
 } from '#lib/server/db/schema.js';
 import { standing } from '#lib/server/access.js';
@@ -224,12 +225,23 @@ export async function tagsOnEach(kind, workIds) {
 }
 
 /**
+ * In place of a user's id, where tags in use are looked up: whoever put them there. Only for admins.
+ */
+const EVERYONE = Symbol('everyone');
+
+/** @typedef {string | typeof EVERYONE} Tagger */
+
+/** a condition on a table of tag links: those put there by whom (no condition for everyone) */
+const putBy = (/** @type {typeof textTag | typeof personaTag} */ table, /** @type {Tagger} */ who) =>
+	who === EVERYONE ? undefined : eq(table.userId, who);
+
+/**
  * The texts a user has put each of their tags on, each once, and whether each is a commentary. A tag kept on a
  * commentary is on the text that commentary is on.
- * @param {string} userId
+ * @param {Tagger} who
  * @param {string} [tagId] only this tag's
  */
-function textsTagged(userId, tagId) {
+function textsTagged(who, tagId) {
 	const referent = alias(text_, 'referent');
 	return db
 		.selectDistinct({
@@ -240,32 +252,48 @@ function textsTagged(userId, tagId) {
 		.from(textTag)
 		.innerJoin(text_, eq(text_.id, textTag.textId))
 		.leftJoin(referent, eq(referent.id, text_.commentaryOn))
-		.where(and(eq(textTag.userId, userId), tagId ? eq(textTag.tagId, tagId) : undefined));
+		.where(and(putBy(textTag, who), tagId ? eq(textTag.tagId, tagId) : undefined));
 }
 
 /**
- * The personae a user has put each of their tags on, by name: only those still theirs.
- * @param {string} userId
+ * The personae a user has put each of their tags on, by name: only those still theirs. For everyone, every tagged
+ * persona, each once, a "self" named as its user.
+ * @param {Tagger} who
  * @param {string} [tagId] only this tag's
+ * @returns {Promise<{ tagId: string, id: string, name: string }[]>}
  */
-function personaeTagged(userId, tagId) {
+async function personaeTagged(who, tagId) {
+	if (who === EVERYONE) {
+		const rows = await db
+			.selectDistinct({
+				tagId: personaTag.tagId,
+				id: persona.id,
+				name: sql`coalesce(nullif(${user.name}, ''), ${persona.name})`.mapWith(String)
+			})
+			.from(personaTag)
+			.innerJoin(persona, eq(persona.id, personaTag.personaId))
+			.leftJoin(userPersona, and(eq(userPersona.personaId, persona.id), eq(userPersona.isSelf, true)))
+			.leftJoin(user, eq(user.id, userPersona.userId))
+			.where(tagId ? eq(personaTag.tagId, tagId) : undefined);
+		return rows.sort((a, b) => a.name.localeCompare(b.name));
+	}
 	return db
 		.select({ tagId: personaTag.tagId, id: persona.id, name: persona.name })
 		.from(personaTag)
 		.innerJoin(persona, eq(persona.id, personaTag.personaId))
 		.innerJoin(
 			userPersona,
-			and(eq(userPersona.personaId, persona.id), eq(userPersona.userId, userId))
+			and(eq(userPersona.personaId, persona.id), eq(userPersona.userId, who))
 		)
-		.where(and(eq(personaTag.userId, userId), tagId ? eq(personaTag.tagId, tagId) : undefined))
+		.where(and(eq(personaTag.userId, who), tagId ? eq(personaTag.tagId, tagId) : undefined))
 		.orderBy(sql`lower(${persona.name})`);
 }
 
-/** a condition on the `tag` table: the user has put the tag on something */
-const usedBy = (/** @type {string} */ userId) =>
-	sql`exists (select 1 from ${textTag} where ${textTag.tagId} = ${tag.id} and ${textTag.userId} = ${userId}
+/** a condition on the `tag` table: the user has put the tag on something (for everyone: anyone has) */
+const usedBy = (/** @type {Tagger} */ who) =>
+	sql`exists (select 1 from ${textTag} where ${and(eq(textTag.tagId, tag.id), putBy(textTag, who))}
 		union all
-		select 1 from ${personaTag} where ${personaTag.tagId} = ${tag.id} and ${personaTag.userId} = ${userId})`;
+		select 1 from ${personaTag} where ${and(eq(personaTag.tagId, tag.id), putBy(personaTag, who))})`;
 
 /**
  * A condition on the `tag` table: the user may rename the tag. It is one of theirs, not from any global set (nor ever
@@ -378,11 +406,24 @@ export function useInstead(userId, tagId, otherId, name) {
  * @param {string} userId
  * @returns {Promise<import('#lib/tagList.js').ListedTag[]>}
  */
-export async function tagsUsedBy(userId) {
+export function tagsUsedBy(userId) {
+	return listTags(userId);
+}
+
+/** What `tagsUsedBy` gives, for the tags anyone has put on anything, with everyone's uses of them. For admins. */
+export function tagsInUse() {
+	return listTags(EVERYONE);
+}
+
+/**
+ * @param {Tagger} who
+ * @returns {Promise<import('#lib/tagList.js').ListedTag[]>}
+ */
+async function listTags(who) {
 	const used = await db
 		.select({ id: tag.id, name: tag.name })
 		.from(tag)
-		.where(usedBy(userId))
+		.where(usedBy(who))
 		.orderBy(sql`lower(${tag.name})`);
 	if (!used.length) return [];
 	const listed = await db
@@ -400,8 +441,8 @@ export async function tagsUsedBy(userId) {
 		)
 		.orderBy(tagSet.name);
 	const sets = Map.groupBy(listed, (row) => row.tagId);
-	const texts = Map.groupBy(await textsTagged(userId), (row) => row.tagId);
-	const personae = Map.groupBy(await personaeTagged(userId), (row) => row.tagId);
+	const texts = Map.groupBy(await textsTagged(who), (row) => row.tagId);
+	const personae = Map.groupBy(await personaeTagged(who), (row) => row.tagId);
 	/** the tag's texts that are, or aren't, commentaries */
 	const ids = (/** @type {string} */ id, /** @type {boolean} */ commentary) =>
 		texts
@@ -433,25 +474,46 @@ export async function tagsUsedBy(userId) {
  *   personae: { id: string, name: string }[]
  * }>} null if the user has not used the tag
  */
-export async function usedTag(userId, tagId) {
+export function usedTag(userId, tagId) {
+	return tagDetail(userId, tagId);
+}
+
+/**
+ * What `usedTag` gives, for a tag anyone has used: everyone's uses of it, every text named, and no renaming.
+ * (`firstUsed` is when anyone first used it.) For admins.
+ * @param {string} tagId
+ */
+export function tagInUse(tagId) {
+	return tagDetail(EVERYONE, tagId);
+}
+
+/**
+ * @param {Tagger} who
+ * @param {string} tagId
+ * @returns {ReturnType<typeof usedTag>}
+ */
+async function tagDetail(who, tagId) {
 	const [row] = await db
 		.select({ id: tag.id, name: tag.name, imported: tag.imported, createdAt: tag.createdAt })
 		.from(tag)
-		.where(and(eq(tag.id, tagId), usedBy(userId)));
+		.where(and(eq(tag.id, tagId), usedBy(who)));
 	if (!row) return null;
 	const first = await Promise.all(
 		[textTag, personaTag].map(async (table) => {
 			const [{ at }] = await db
 				.select({ at: min(table.createdAt) })
 				.from(table)
-				.where(and(eq(table.tagId, tagId), eq(table.userId, userId)));
+				.where(and(eq(table.tagId, tagId), putBy(table, who)));
 			return at;
 		})
 	);
-	const [editable] = await db
-		.select({ id: tag.id })
-		.from(tag)
-		.where(and(eq(tag.id, tagId), renamableBy(userId)));
+	const [editable] =
+		who === EVERYONE
+			? []
+			: await db
+					.select({ id: tag.id })
+					.from(tag)
+					.where(and(eq(tag.id, tagId), renamableBy(who)));
 	const broader = alias(tag, 'broader');
 	const sets = await db
 		.select({
@@ -473,10 +535,15 @@ export async function usedTag(userId, tagId) {
 		.where(and(eq(tagSetTag.tagId, tagId), eq(tagSet.kind, 'global')))
 		.orderBy(tagSet.name);
 	const texts = await Promise.all(
-		(await textsTagged(userId, tagId)).map(async ({ textId, commentary }) => {
-			const s = await standing(userId, textId);
-			if (!s?.read) return { commentary, text: null };
-			const { id, title, productionStatus, visibility } = s.row;
+		(await textsTagged(who, tagId)).map(async ({ textId, commentary }) => {
+			let found;
+			if (who === EVERYONE) [found] = await db.select().from(text_).where(eq(text_.id, textId));
+			else {
+				const s = await standing(who, textId);
+				if (s?.read) found = s.row;
+			}
+			if (!found) return { commentary, text: null };
+			const { id, title, productionStatus, visibility } = found;
 			return { commentary, text: { id, title, productionStatus, visibility } };
 		})
 	);
@@ -495,7 +562,7 @@ export async function usedTag(userId, tagId) {
 		sets: /** @type {any} */ (sets),
 		texts: those(false),
 		commentaries: those(true),
-		personae: (await personaeTagged(userId, tagId)).map(({ id, name }) => ({ id, name }))
+		personae: (await personaeTagged(who, tagId)).map(({ id, name }) => ({ id, name }))
 	};
 }
 

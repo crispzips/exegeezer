@@ -9,9 +9,12 @@
 	 * used can be renamed here (click its name); given the name of another tag, the user is asked whether to put that
 	 * one in its place. `onrename` is run after either.
 	 *
-	 * @type {{ onrename?: () => void }}
+	 * With `everyone` (the admin page), it is any tag in use, with everyone's uses of it, and nothing to change; a text
+	 * marked as not `open` to the viewer is named but not linked.
+	 *
+	 * @type {{ onrename?: () => void, everyone?: boolean }}
 	 */
-	let { onrename } = $props();
+	let { onrename, everyone = false } = $props();
 
 	/** @type {Awaited<ReturnType<typeof import('#lib/server/tags.js').usedTag>>} */
 	let tag = $state(null);
@@ -41,7 +44,7 @@
 		question = null;
 		dialog?.showModal();
 		try {
-			const res = await fetch(`/api/tags/used/${id}`);
+			const res = await fetch(`/api/${everyone ? 'admin/tags' : 'tags/used'}/${id}`);
 			if (!res.ok) throw new Error(`${res.status}`);
 			const found = await res.json();
 			if (asked === id) tag = found;
@@ -177,7 +180,13 @@
 		<ul class="divide-y divide-taupe3">
 			{#each list as t, i (t?.id ?? i)}
 				<li>
-					{#if t}
+					{#if t && /** @type {{ open?: boolean }} */ (t).open === false}
+						<span class="flex items-center gap-2 px-2 py-1.5">
+							<Icon width={18} height={18} class="shrink-0" />
+							<span class="min-w-0 flex-1 break-words">{t.title}</span>
+							<span class="shrink-0 text-xs text-grey3">{t.productionStatus} · {t.visibility}</span>
+						</span>
+					{:else if t}
 						<a
 							href="/exejeeze?text={t.id}"
 							class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-taupe2"
@@ -193,7 +202,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="text-xs text-grey3">You have not put this tag on any {one}.</p>
+		<p class="text-xs text-grey3">{everyone ? `This tag is on no ${one}.` : `You have not put this tag on any ${one}.`}</p>
 	{/if}
 {/snippet}
 
@@ -263,7 +272,7 @@
 						)}
 						{@render property('Imported', tag.imported ? 'Yes' : 'No')}
 						{@render property('Created', day(tag.createdAt))}
-						{@render property('You first used it', day(tag.firstUsed))}
+						{@render property(everyone ? 'First used' : 'You first used it', day(tag.firstUsed))}
 						{@render property('Tag ID', tag.id)}
 					</dl>
 					{#each tag.sets as set (set.id)}
@@ -317,7 +326,7 @@
 							{/each}
 						</ul>
 					{:else}
-						<p class="text-xs text-grey3">You have not put this tag on any persona.</p>
+						<p class="text-xs text-grey3">{everyone ? 'This tag is on no persona.' : 'You have not put this tag on any persona.'}</p>
 					{/if}
 				</div>
 			</div>

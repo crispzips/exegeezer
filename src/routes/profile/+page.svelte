@@ -10,6 +10,8 @@
 	import TagField from '#lib/components/TagField.svelte';
 	import TagBubbles from '#lib/components/TagBubbles.svelte';
 	import TagCredits from '#lib/components/TagCredits.svelte';
+	import TagsPane from '#lib/components/TagsPane.svelte';
+	import { freshTagView } from '#lib/tagList.js';
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -140,14 +142,21 @@
 		pfield = '';
 		resetPersonaDraft();
 	}
-	const tabs = ['Profile', 'Texts', 'Commentaries', 'Personae', 'Requests', 'Circulation', 'Settings'];
+	const tabs = ['Profile', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation', 'Settings'];
 	const awaiting = $derived(data.requests.filter((r) => r.awaitingMe).length);
 	// `?tab=settings` (where /settings leads) opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Profile';
 	let tab = $state(tabFor(page.url));
+	/** how the Tags tab's list is searched, filtered and sorted */
+	let tagView = $state(freshTagView());
+	/** id of the tag that the Texts, Commentaries and Personae tabs are narrowed to ('' = none) */
+	let taggedId = $state('');
 	// following a link here picks the tab afresh; a form's own navigation (it drops the query) leaves it be
 	afterNavigate(({ type, to }) => {
-		if (type !== 'form' && to) tab = tabFor(to.url);
+		if (type !== 'form' && to) {
+			tab = tabFor(to.url);
+			taggedId = '';
+		}
 	});
 	/** 'list' | 'icons' */
 	let view = $state(/** @type {'list' | 'icons'} */ ('list'));
@@ -158,6 +167,18 @@
 	// commentaries are texts too, but are listed in their own tab only
 	const originals = $derived(data.texts.filter((t) => t.type !== 'commentary'));
 	const commentaries = $derived(data.texts.filter((t) => t.type === 'commentary'));
+	/** the tag narrowed to (a number on the Tags tab was clicked): the lists show only what the user has put it on */
+	const tagged = $derived(data.usedTags.find((t) => t.id === taggedId));
+	const taggedTexts = $derived(new Set([...(tagged?.textIds ?? []), ...(tagged?.commentaryIds ?? [])]));
+	const narrowed = (/** @type {typeof data.texts} */ list) => (tagged ? list.filter((t) => taggedTexts.has(t.id)) : list);
+	const shownOriginals = $derived(narrowed(originals));
+	const shownCommentaries = $derived(narrowed(commentaries));
+	const shownPersonae = $derived(tagged ? data.personae.filter((pa) => tagged.personaIds.includes(pa.id)) : data.personae);
+	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae' });
+	function showTagged(/** @type {keyof typeof tabOf} */ what, /** @type {string} */ id) {
+		taggedId = id;
+		tab = tabOf[what];
+	}
 
 	function startEdit() {
 		draft = p.name;
@@ -230,7 +251,7 @@
 					id="tab-{t}"
 					aria-selected={tab === t}
 					aria-controls="panel-{t}"
-					onclick={() => (tab = t)}
+					onclick={() => { tab = t; taggedId = ''; }}
 					class="-mb-px rounded-t-md border-b-2 px-4 py-2 text-sm font-medium {tab === t ? 'border-dark text-dark' : 'border-transparent text-grey3 hover:bg-taupe2'}"
 				>
 					{t}{#if t === 'Requests' && awaiting}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{awaiting}</span>{/if}
@@ -270,28 +291,34 @@
 						{@render viewToggle()}
 					{/if}
 				</div>
-				{#if originals.length}
-					<TextsBrowser texts={originals} {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
+				{@render tagFilter()}
+				{#if shownOriginals.length}
+					<TextsBrowser texts={shownOriginals} {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
-					{#if view === 'list'}{@render tagCredits(originals)}{/if}
+					{#if view === 'list'}{@render tagCredits(shownOriginals)}{/if}
 				{:else}
-					<p class="text-sm text-grey3">You have no texts yet.</p>
+					<p class="text-sm text-grey3">{tagged ? 'None of your texts has this tag.' : 'You have no texts yet.'}</p>
 				{/if}
 			</div>
 		{:else if tab === 'Commentaries'}
 			<div role="tabpanel" id="panel-Commentaries" aria-labelledby="tab-Commentaries">
-				{#if commentaries.length}
+				{@render tagFilter()}
+				{#if shownCommentaries.length}
 					<div class="mb-3 flex justify-end">
 						{@render viewToggle()}
 					</div>
-					<TextsBrowser texts={commentaries} glosses {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
+					<TextsBrowser texts={shownCommentaries} glosses {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
-					{#if view === 'list'}{@render tagCredits(commentaries)}{/if}
+					{#if view === 'list'}{@render tagCredits(shownCommentaries)}{/if}
 				{:else}
-					<p class="text-sm text-grey3">You have no commentaries yet. One begins when you first comment on a text.</p>
+					<p class="text-sm text-grey3">{tagged ? 'None of your commentaries has this tag.' : 'You have no commentaries yet. One begins when you first comment on a text.'}</p>
 				{/if}
+			</div>
+		{:else if tab === 'Tags'}
+			<div role="tabpanel" id="panel-Tags" aria-labelledby="tab-Tags">
+				<TagsPane tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={showTagged} onrename={invalidateAll} />
 			</div>
 		{:else if tab === 'Requests'}
 			<div role="tabpanel" id="panel-Requests" aria-labelledby="tab-Requests">
@@ -310,9 +337,10 @@
 				<div class="flex justify-end">
 					{@render addButton()}
 				</div>
-				{#if data.personae.length}
+				{@render tagFilter()}
+				{#if shownPersonae.length}
 					<ul class="my-3 divide-y divide-taupe3 text-sm">
-						{#each data.personae as pa (pa.id)}
+						{#each shownPersonae as pa (pa.id)}
 							<li class="group flex items-center gap-1 px-1 py-1">
 								<button type="button" onclick={() => openDetail(pa.id)} class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-taupe2">
 									<Feather width={18} height={18} class="shrink-0" />
@@ -336,9 +364,9 @@
 							</li>
 						{/each}
 					</ul>
-					{@render tagCredits(data.personae)}
+					{@render tagCredits(shownPersonae)}
 				{:else}
-					<p class="my-3 text-sm text-grey3">You have no personae yet.</p>
+					<p class="my-3 text-sm text-grey3">{tagged ? 'None of your personae has this tag.' : 'You have no personae yet.'}</p>
 				{/if}
 				<div class="flex justify-end">
 					{@render addButton()}
@@ -651,6 +679,24 @@
 		</form>
 	{/if}
 </dialog>
+
+<!-- what a list is narrowed to, with the way back to all of it; for texts, how many tagged ones are other people's -->
+{#snippet tagFilter()}
+	{#if tagged}
+		<!-- (the tagged texts or commentaries that are other people's are in neither list) -->
+		{@const elsewhere = tab === 'Texts' ? tagged.textIds.length - shownOriginals.length : tab === 'Commentaries' ? tagged.commentaryIds.length - shownCommentaries.length : 0}
+		<div class="my-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+			<span class="flex min-w-0 items-center gap-1 rounded-full bg-taupe2 py-0.5 pr-1 pl-3">
+				<span class="min-w-0 break-words">Tagged “{tagged.name}”</span>
+				<button type="button" onclick={() => (taggedId = '')} aria-label="Stop filtering by this tag" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
+			</span>
+			<button type="button" onclick={() => (tab = 'Tags')} class="rounded-md px-2 py-0.5 hover:bg-taupe2">Back to tags</button>
+			{#if elsewhere}
+				<span class="text-xs text-grey3">{elsewhere} more {tab === 'Texts' ? (elsewhere === 1 ? "text isn't yours" : "texts aren't yours") : elsewhere === 1 ? "commentary isn't yours" : "commentaries aren't yours"}.</span>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
 
 <!-- the global tag sets' credit, under a list that shows any of their tags -->
 {#snippet tagCredits(/** @type {{ tags: { global: boolean }[] }[]} */ listed)}

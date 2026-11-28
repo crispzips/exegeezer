@@ -4,7 +4,7 @@ import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
 import { account, persona, text_, user, userPersona } from '#lib/server/db/schema.js';
 import { authorIds, commentaryBy, commentaryOverview, loadText, namedAuthors } from '#lib/server/texts.js';
-import { globalCredits, tagsOnEach } from '#lib/server/tags.js';
+import { globalCredits, tagsOnEach, tagsUsedBy } from '#lib/server/tags.js';
 import { changeProperties } from '#lib/server/properties.js';
 import { propose, proposalsFor } from '#lib/server/consent.js';
 import { editedBy, standing } from '#lib/server/access.js';
@@ -72,6 +72,7 @@ export const load = async ({ locals }) => {
 		},
 		textCount: n,
 		tagCredits: await globalCredits(),
+		usedTags: await tagsUsedBy(locals.user.id),
 		texts: texts.map((t) => ({ ...t, tags: textTags.get(tagHolder.get(t.id) ?? '') ?? [], author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
 		authorChoices: personae.map((pa) => ({ id: pa.id, name: authorName(pa) })),
 		personae: personae.map((p) => ({

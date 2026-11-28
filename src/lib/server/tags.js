@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import {
 	personaTag,
@@ -182,6 +182,38 @@ export function tagsOn(kind, workId) {
 		.where(eq(work.column, workId))
 		.groupBy(tag.id)
 		.orderBy(sql`lower(${tag.name})`);
+}
+
+/**
+ * What `tagsOn` gives, for many pieces of work of one kind at once (a list's worth).
+ * @param {keyof typeof WORKS} kind
+ * @param {string[]} workIds
+ * @returns {Promise<Map<string, { id: string, name: string, global: boolean }[]>>} work id -> its tags; no entry for
+ *   work with none
+ */
+export async function tagsOnEach(kind, workIds) {
+	/** @type {Map<string, { id: string, name: string, global: boolean }[]>} */
+	const each = new Map();
+	if (!workIds.length) return each;
+	const work = WORKS[kind];
+	const rows = await db
+		.select({
+			workId: work.column,
+			id: tag.id,
+			name: tag.name,
+			global: sql`exists (select 1 from tag_set_tag m where m.tag_id = ${tag}.id)`.mapWith(Boolean)
+		})
+		.from(work.table)
+		.innerJoin(tag, eq(tag.id, work.table.tagId))
+		.where(inArray(work.column, workIds))
+		.groupBy(work.column, tag.id)
+		.orderBy(sql`lower(${tag.name})`);
+	for (const { workId, ...row } of rows) {
+		const list = each.get(workId);
+		if (list) list.push(row);
+		else each.set(workId, [row]);
+	}
+	return each;
 }
 
 /** The credit and licence of each global set, to show wherever its tags are offered. */

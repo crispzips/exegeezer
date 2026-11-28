@@ -8,6 +8,8 @@
 	import AboutMe from '#lib/components/AboutMe.svelte';
 	import SettingsPane from '#lib/components/SettingsPane.svelte';
 	import TagField from '#lib/components/TagField.svelte';
+	import TagBubbles from '#lib/components/TagBubbles.svelte';
+	import TagCredits from '#lib/components/TagCredits.svelte';
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -169,7 +171,7 @@
 
 <svelte:head><title>Profile · Exegeezer</title></svelte:head>
 
-<main class="mx-auto w-full max-w-3xl px-6 py-10">
+<main class="mx-auto w-full max-w-5xl px-6 py-10">
 	<div class="rounded-2xl border border-taupe3 bg-taupe1 p-8 shadow-md">
 		<div class="mb-6 flex items-start gap-3">
 		<form
@@ -272,6 +274,7 @@
 					<TextsBrowser texts={originals} {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
+					{#if view === 'list'}{@render tagCredits(originals)}{/if}
 				{:else}
 					<p class="text-sm text-grey3">You have no texts yet.</p>
 				{/if}
@@ -285,6 +288,7 @@
 					<TextsBrowser texts={commentaries} glosses {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
+					{#if view === 'list'}{@render tagCredits(commentaries)}{/if}
 				{:else}
 					<p class="text-sm text-grey3">You have no commentaries yet. One begins when you first comment on a text.</p>
 				{/if}
@@ -309,13 +313,14 @@
 				{#if data.personae.length}
 					<ul class="my-3 divide-y divide-taupe3 text-sm">
 						{#each data.personae as pa (pa.id)}
-							<li class="group flex items-start gap-1 px-1 py-1">
-								<button type="button" onclick={() => openDetail(pa.id)} class="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-taupe2">
+							<li class="group flex items-center gap-1 px-1 py-1">
+								<button type="button" onclick={() => openDetail(pa.id)} class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-taupe2">
 									<Feather width={18} height={18} class="shrink-0" />
 									<span class="min-w-0 flex-1">
 										<span class="block truncate font-medium text-dark">{pa.name}</span>
 										{#if pa.description}<span class="block truncate text-xs text-grey3">{pa.description}</span>{/if}
 									</span>
+									<span class="w-2/5 shrink-0"><TagBubbles tags={pa.tags} /></span>
 									<span class="shrink-0 text-xs text-grey3">{day(pa.createdAt)}</span>
 								</button>
 								<div class="flex min-w-[2rem] shrink-0 items-center justify-end py-1">
@@ -331,6 +336,7 @@
 							</li>
 						{/each}
 					</ul>
+					{@render tagCredits(data.personae)}
 				{:else}
 					<p class="my-3 text-sm text-grey3">You have no personae yet.</p>
 				{/if}
@@ -452,7 +458,7 @@
 							</div>
 
 							<div class="px-2">
-								<TagField kind="persona" id={detail.id} />
+								<TagField kind="persona" id={detail.id} onchange={invalidateAll} />
 							</div>
 
 							<div>
@@ -636,7 +642,7 @@
 				</div>
 			</dl>
 			<div class="mt-2 px-2">
-				<TagField kind="text" id={editText.id} />
+				<TagField kind="text" id={editText.id} onchange={invalidateAll} />
 			</div>
 			<p class="mt-2 px-2 text-xs text-grey3">Click a value to change it. Changes save when you leave the field; Esc cancels.</p>
 			<div class="mt-3 flex justify-end">
@@ -645,6 +651,13 @@
 		</form>
 	{/if}
 </dialog>
+
+<!-- the global tag sets' credit, under a list that shows any of their tags -->
+{#snippet tagCredits(/** @type {{ tags: { global: boolean }[] }[]} */ listed)}
+	{#if listed.some((x) => x.tags.some((t) => t.global))}
+		<div class="my-2"><TagCredits credits={data.tagCredits} /></div>
+	{/if}
+{/snippet}
 
 {#snippet viewToggle()}
 	<div class="flex gap-1" role="group" aria-label="View">

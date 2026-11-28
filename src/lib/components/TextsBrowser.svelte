@@ -1,19 +1,23 @@
 <script>
 	import { Scroll, MessageCircleReply, BookLibrary } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import TagBubbles from '#lib/components/TagBubbles.svelte';
 
 	/**
 	 * A user's texts as a list (title, author, status, visibility, created) or as icons.
 	 * Shared by the profile's Texts and Commentaries tabs and the import modal's "From Your Texts".
-	 * Texts that say whether they are `commented` get a column marking those with a commentary.
+	 * Texts that say whether they are `commented` get a column after the title, headed with a diple (⸖), marking those
+	 * with a commentary.
+	 * Texts that come with `tags` get a column showing them in the list.
 	 * With `glosses`, the texts are commentaries: each row names what it glosses (its `referent`, with the icon for its
 	 * kind) and counts its `comments`, in place of the author. A commentary with a commentary of its own is marked too.
-	 * `view` is 'list' or 'icons'. `onselect(text)` runs when a row is clicked, and
+	 * `view` is 'list' or 'icons' (where a label shows the whole title while its icon is hovered or focused).
+	 * `onselect(text)` runs when a row is clicked, and
 	 * `oniconselect(text)` (default: `onselect`) when an icon is. `actions` (optional) draws
 	 * extra buttons at the end of each list row, shown on hover or keyboard focus.
 	 *
 	 * @type {{
-	 *   texts: { id: string, title: string, type: string, author?: string | null, productionStatus: string, visibility: string, createdAt: string, commented?: boolean, referent?: { kind: 'text' | 'commentary' | 'anthology', title: string | null }, comments?: number }[],
+	 *   texts: { id: string, title: string, type: string, author?: string | null, productionStatus: string, visibility: string, createdAt: string, commented?: boolean, tags?: { id: string, name: string }[], referent?: { kind: 'text' | 'commentary' | 'anthology', title: string | null }, comments?: number }[],
 	 *   view?: 'list' | 'icons',
 	 *   glosses?: boolean,
 	 *   onselect?: (t: any) => void,
@@ -36,30 +40,34 @@
 	const count = (/** @type {number} */ n) => `${n} ${n === 1 ? 'comment' : 'comments'}`;
 
 	let marks = $derived(glosses || texts.some((t) => t.commented !== undefined));
+	let tagged = $derived(texts.some((t) => t.tags !== undefined));
+	// (the title and the tags share the width the other columns leave)
 	let cols = $derived(
-		glosses
-			? actions
-				? 'grid-cols-[1.25rem_minmax(0,1fr)_2.25rem_4.5rem_5rem_4rem_5rem_3.5rem]'
-				: 'grid-cols-[1.25rem_minmax(0,1fr)_2.25rem_4.5rem_5rem_4rem_5rem]'
-			: marks
-				? actions
-					? 'grid-cols-[1.25rem_minmax(0,1fr)_2.25rem_5.5rem_5rem_4rem_5rem_3.5rem]'
-					: 'grid-cols-[1.25rem_minmax(0,1fr)_2.25rem_5.5rem_5rem_4rem_5rem]'
-				: actions
-					? 'grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_5.5rem_4rem_5rem_3.5rem]'
-					: 'grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_5.5rem_4rem_5rem]'
+		[
+			'1.25rem',
+			'minmax(0,1fr)',
+			...(marks ? ['2.25rem'] : []),
+			...(tagged ? ['minmax(0,1fr)'] : []),
+			...(glosses ? ['4.5rem', '5rem'] : marks ? ['5.5rem', '5rem'] : ['6.5rem', '5.5rem']),
+			'4rem',
+			'5rem',
+			...(actions ? ['3.5rem'] : [])
+		].join(' ')
 	);
 </script>
 
 {#if view === 'list'}
-	<div class="grid {cols} items-center gap-x-2 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
-		<span></span><span>{glosses ? 'Title and what it glosses' : 'Title'}</span>{#if marks}<span><span class="sr-only">Commentary</span></span>{/if}<span class={glosses ? 'text-center' : ''}>{glosses ? 'Comments' : 'Author'}</span><span>Status</span><span>Visibility</span><span class="text-right">Created</span>{#if actions}<span></span>{/if}
+	<!-- with a column of tags the list keeps a width its columns fit in, and a narrow window scrolls it sideways -->
+	<div class={tagged ? 'overflow-x-auto' : ''}>
+	<div class={tagged ? 'min-w-[46rem]' : ''}>
+	<div style:grid-template-columns={cols} class="grid items-center gap-x-2 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
+		<span></span><span>{glosses ? 'Title and what it glosses' : 'Title'}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}><span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span></span>{/if}{#if tagged}<span>Tags</span>{/if}<span class={glosses ? 'text-center' : ''}>{glosses ? 'Comments' : 'Author'}</span><span>Status</span><span>Visibility</span><span class="text-right">Created</span>{#if actions}<span></span>{/if}
 	</div>
 	<ul class="divide-y divide-taupe3 text-sm">
 		{#each texts as t (t.id)}
 			{@const Icon = t.type === 'commentary' ? MessageCircleReply : Scroll}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-			<li onclick={() => onselect?.(t)} class="group grid {cols} cursor-pointer items-center gap-x-2 rounded-md px-1 hover:bg-taupe2">
+			<li onclick={() => onselect?.(t)} style:grid-template-columns={cols} class="group grid cursor-pointer items-center gap-x-2 rounded-md px-1 hover:bg-taupe2 {tagged ? 'min-h-12' : ''}">
 				<span title={typeLabel[t.type] ?? t.type}><Icon size="sm" /></span>
 				<!-- the title selects the text (the whole row does too, for the mouse) -->
 				<button type="button" onclick={(e) => { e.stopPropagation(); onselect?.(t); }} class="min-w-0 py-2 text-left">
@@ -74,10 +82,13 @@
 				</button>
 				{#if marks}
 					{#if t.commented}
-						<span class="inline-flex items-center justify-center text-base text-taupe5" role="img" aria-label="Has a commentary" use:tip={'Has a commentary'}>[<MessageCircleReply size="sm" />]</span>
+						<span class="inline-flex items-center justify-center text-taupe5" role="img" aria-label="Has a commentary" use:tip={'Has a commentary'}><MessageCircleReply size="sm" /></span>
 					{:else}
 						<span></span>
 					{/if}
+				{/if}
+				{#if tagged}
+					<span class="min-w-0"><TagBubbles tags={t.tags ?? []} /></span>
 				{/if}
 				{#if glosses}
 					<span class="text-center text-xs text-dark">{t.comments ?? 0}</span>
@@ -93,21 +104,23 @@
 			</li>
 		{/each}
 	</ul>
+	</div>
+	</div>
 {:else}
 	<ul class="flex flex-wrap gap-5">
 		{#each texts as t (t.id)}
 			{@const Icon = t.type === 'commentary' ? MessageCircleReply : Scroll}
-			{@const about = glosses && t.referent ? `${t.title}, on the ${referentKinds[t.referent.kind].label} “${named(t.referent.title)}”: ${count(t.comments ?? 0)}` : ''}
+			{@const about = glosses && t.referent ? `${t.title}, on the ${referentKinds[t.referent.kind].label} “${named(t.referent.title)}”: ${count(t.comments ?? 0)}` : `${t.title} (${typeLabel[t.type] ?? t.type})`}
 			<li class="w-16">
-				<!-- a commentary's tooltip is long, so it takes the shared bubble, which wraps -->
-				<button type="button" onclick={() => (oniconselect ?? onselect)?.(t)} use:tip={about} data-tip-place="below" aria-label={about || undefined} class="group relative flex w-full flex-col items-center gap-1.5">
+				<button type="button" onclick={() => (oniconselect ?? onselect)?.(t)} aria-label={about} class="group flex w-full flex-col items-center gap-1.5">
 					<span class="flex size-16 items-center justify-center rounded-bubble border-4 border-taupe3 bg-taupe2 shadow-sm group-hover:bg-taupe3">
 						<Icon size="lg" />
 					</span>
-					<span class="w-full truncate rounded-2xl border border-taupe3 bg-taupe1 px-2 py-1 text-center text-xs text-taupe5 shadow-lg">{t.title}</span>
-					{#if !about}
-						<span role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 rounded-md border border-taupe3 bg-taupe1 px-2 py-1 text-xs whitespace-nowrap text-taupe5 opacity-0 shadow-md group-hover:opacity-100 group-focus-visible:opacity-100">{t.title} ({typeLabel[t.type] ?? t.type})</span>
-					{/if}
+					<!-- on hover or focus the label grows to the whole title, over what is below and without moving it (nor
+					     catching the pointer there) -->
+					<span class="relative h-6.5 w-full">
+						<span class="pointer-events-none absolute top-0 left-1/2 w-full -translate-x-1/2 truncate rounded-2xl border border-taupe3 bg-taupe1 px-2 py-1 text-center text-xs text-taupe5 shadow-lg group-hover:z-10 group-hover:w-max group-hover:max-w-32 group-hover:min-w-full group-hover:overflow-visible group-hover:break-words group-hover:whitespace-normal group-focus-visible:z-10 group-focus-visible:w-max group-focus-visible:max-w-32 group-focus-visible:min-w-full group-focus-visible:overflow-visible group-focus-visible:break-words group-focus-visible:whitespace-normal">{t.title}</span>
+					</span>
 				</button>
 			</li>
 		{/each}

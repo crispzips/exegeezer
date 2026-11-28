@@ -3,7 +3,8 @@ import { and, asc, count, desc, eq, or } from 'drizzle-orm';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
 import { account, persona, text_, user, userPersona } from '#lib/server/db/schema.js';
-import { authorIds, commentaryOverview, loadText, namedAuthors } from '#lib/server/texts.js';
+import { authorIds, commentaryBy, commentaryOverview, loadText, namedAuthors } from '#lib/server/texts.js';
+import { globalCredits, tagsOnEach } from '#lib/server/tags.js';
 import { changeProperties } from '#lib/server/properties.js';
 import { propose, proposalsFor } from '#lib/server/consent.js';
 import { editedBy, standing } from '#lib/server/access.js';
@@ -47,6 +48,11 @@ export const load = async ({ locals }) => {
 	// a persona's name as an author: a user's "self" is shown as the user's profile name
 	const authorName = (/** @type {{ isSelf: boolean, name: string }} */ pa) => (pa.isSelf ? row.name || pa.name : pa.name);
 	const mine = new Set(personae.map((pa) => pa.id));
+	// the tags shown for each text are those its tag field shows: an owner sees the text's own, an editor those they
+	// have applied, which are kept on their commentary on it
+	const tagHolder = new Map(await Promise.all(texts.map(async (t) => /** @type {const} */ ([t.id, owned.has(t.id) ? t.id : (await commentaryBy(db, locals.user.id, t.id))?.id]))));
+	const textTags = await tagsOnEach('text', [...tagHolder.values()].filter((id) => id !== undefined));
+	const personaTags = await tagsOnEach('persona', personae.map((pa) => pa.id));
 	// "about me": Markdown, or one of the user's own published, public texts (shown in its place)
 	const aboutChoices = used.filter(isPublication).map((t) => ({ id: t.id, title: t.title }));
 	const aboutText = row.aboutTextId && aboutChoices.some((t) => t.id === row.aboutTextId) ? await loadText(row.aboutTextId, locals) : null;
@@ -65,11 +71,13 @@ export const load = async ({ locals }) => {
 			choices: aboutChoices
 		},
 		textCount: n,
-		texts: texts.map((t) => ({ ...t, author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
+		tagCredits: await globalCredits(),
+		texts: texts.map((t) => ({ ...t, tags: textTags.get(tagHolder.get(t.id) ?? '') ?? [], author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
 		authorChoices: personae.map((pa) => ({ id: pa.id, name: authorName(pa) })),
 		personae: personae.map((p) => ({
 			...p,
 			label: authorName(p),
+			tags: personaTags.get(p.id) ?? [],
 			locked: locked.has(p.id),
 			// the user's texts written as this persona
 			texts: used.filter((t) => authorsOf.get(t.id)?.includes(p.id)).map((t) => ({ id: t.id, title: t.title, type: t.type, productionStatus: t.productionStatus, visibility: t.visibility }))

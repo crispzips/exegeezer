@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema.js';
+import { isAdmin } from '#lib/server/admin.js';
 
 /** The signed-in user (or null) for every page: the app is for signed-in users; everyone else sees the example text. */
 export const load = async ({ locals }) => {
@@ -13,7 +14,8 @@ export const load = async ({ locals }) => {
 			? await db.select({ id: user.id, name: user.name, email: user.email }).from(user).orderBy(asc(user.createdAt))
 			: null;
 	return {
-		user: { id: locals.user.id, name: locals.user.name, email: locals.user.email, image: locals.user.image ?? null },
+		// (`admin`: this account's own role, so an admin switched into another account sees only what it does)
+		user: { id: locals.user.id, name: locals.user.name, email: locals.user.email, image: locals.user.image ?? null, admin: isAdmin(locals) },
 		switcher: accounts ? { accounts, impersonating: Boolean(locals.session?.impersonatedBy), adminId } : null
 	};
 };

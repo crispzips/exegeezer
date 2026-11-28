@@ -210,11 +210,26 @@ export async function proposalsFor(uid) {
 			)
 		)
 		.orderBy(asc(proposal.createdAt));
+	return listed(rows, uid);
+}
+
+/** Everything that is waiting for agreement, whoever it concerns. For admins, who only look. */
+export async function allProposals() {
+	return listed(await db.select().from(proposal).orderBy(asc(proposal.createdAt)), null);
+}
+
+/**
+ * Proposals as listed for a user: those that concern them (`uid` null: all of them, none of them theirs).
+ * @param {(typeof proposal.$inferSelect)[]} rows
+ * @param {string | null} uid
+ */
+async function listed(rows, uid) {
 	const out = [];
 	for (const p of rows) {
 		const needed = await required(db, p);
 		const mine = p.proposedBy === uid;
-		if (!needed.includes(uid) && !mine) continue;
+		const asked = uid !== null && needed.includes(uid);
+		if (uid !== null && !asked && !mine) continue;
 		const agreed = (await db.select({ u: proposalConsent.userId }).from(proposalConsent).where(eq(proposalConsent.proposalId, p.id))).map((r) => r.u);
 		const [t] = p.textId ? await db.select({ title: text_.title }).from(text_).where(eq(text_.id, p.textId)) : [];
 		const [who] = p.personaId
@@ -236,7 +251,7 @@ export async function proposalsFor(uid) {
 			mine,
 			agreed: needed.filter((u) => agreed.includes(u)).length,
 			needed: needed.length,
-			awaitingMe: needed.includes(uid) && !agreed.includes(uid),
+			awaitingMe: asked && !agreed.includes(uid),
 			createdAt: p.createdAt.toISOString()
 		});
 	}

@@ -11,15 +11,18 @@
 	 * its numbers runs `onshow`, to list those texts or personae. `view` holds what is searched, filtered and sorted,
 	 * so that it outlasts a visit to another tab, and `onrename` is run after a tag's name is changed.
 	 *
+	 * With `everyone` (the admin page), the tags are those anyone has used, with everyone's uses of them.
+	 *
 	 * @type {{
 	 *   tags: import('#lib/tagList.js').ListedTag[],
 	 *   credits: { attribution: string | null, licenseUrl: string | null }[],
 	 *   view: import('#lib/tagList.js').TagView,
 	 *   onshow: (what: 'texts' | 'commentaries' | 'personae', tagId: string) => void,
-	 *   onrename?: () => void
+	 *   onrename?: () => void,
+	 *   everyone?: boolean
 	 * }}
 	 */
-	let { tags, credits, view = $bindable(), onshow, onrename } = $props();
+	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false } = $props();
 
 	/** @type {ReturnType<typeof TagDetailModal> | undefined} */
 	let modal = $state();
@@ -85,8 +88,8 @@
 				e.stopPropagation();
 				onshow(what, tag.id);
 			}}
-			aria-label="Show your {what} tagged {tag.name} ({n})"
-			use:tip={`Show your ${what} with this tag`}
+			aria-label="Show {everyone ? '' : 'your '}{what} tagged {tag.name} ({n})"
+			use:tip={`Show ${everyone ? 'the' : 'your'} ${what} with this tag`}
 			data-tip-place="below"
 			class="min-w-8 justify-self-end rounded-md px-2 py-0.5 text-right text-dark underline underline-offset-4 hover:bg-taupe3"
 			>{n}</button
@@ -196,7 +199,7 @@
 		<div class="my-2"><TagCredits {credits} /></div>
 	{/if}
 {:else}
-	<p class="text-sm text-grey3">You have not used any tags yet.</p>
+	<p class="text-sm text-grey3">{everyone ? 'No tags have been used yet.' : 'You have not used any tags yet.'}</p>
 {/if}
 
-<TagDetailModal bind:this={modal} {onrename} />
+<TagDetailModal bind:this={modal} {onrename} {everyone} />

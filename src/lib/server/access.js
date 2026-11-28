@@ -1,4 +1,5 @@
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { text_, textEditor, textShare, userGroupMember, userPersona } from '#lib/server/db/schema.js';
 import { ownedBy } from '#lib/server/ownership.js';
@@ -33,6 +34,36 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  */
 export const editedBy = (uid, table = text_) =>
 	sql`exists (select 1 from text_editor e join user_persona eu on eu.persona_id = e.persona_id where e.text_id = ${table.id} and eu.user_id = ${uid})`;
+
+/**
+ * A condition for a query over the texts table: `uid` may read the text. The same rule as `standing`'s `read`, for
+ * picking those out of a whole list at once.
+ * @param {string} uid
+ */
+export function readableBy(uid) {
+	const referent = alias(text_, 'read_referent');
+	const groups = db.select({ id: userGroupMember.groupId }).from(userGroupMember).where(eq(userGroupMember.userId, uid));
+	return or(
+		ownedBy(uid),
+		editedBy(uid),
+		eq(text_.visibility, 'public'),
+		and(
+			eq(text_.visibility, 'private'),
+			exists(
+				db
+					.select({ one: sql`1` })
+					.from(textShare)
+					.where(and(eq(textShare.textId, text_.id), or(eq(textShare.userId, uid), inArray(textShare.groupId, groups))))
+			)
+		),
+		exists(
+			db
+				.select({ one: sql`1` })
+				.from(referent)
+				.where(and(eq(referent.id, text_.commentaryOn), or(ownedBy(uid, referent), editedBy(uid, referent))))
+		)
+	);
+}
 
 /** @param {string} uid @param {string} textId */
 export async function isAuthor(uid, textId) {

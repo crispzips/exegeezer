@@ -128,3 +128,47 @@ export async function renunciationsOf(uid) {
 	const names = new Map((await namePersonae(rows.map((r) => r.personaId))).map((p) => [p.id, p.name]));
 	return rows.map((r) => ({ ...r, persona: names.get(r.personaId) ?? 'A persona', createdAt: r.createdAt.toISOString() }));
 }
+
+/** Every renunciation, most recent first. For admins. */
+export async function allRenunciations() {
+	const rows = await db
+		.select({ textId: renunciation.textId, personaId: renunciation.personaId, extreme: renunciation.extreme, title: text_.title, visibility: text_.visibility, createdAt: renunciation.createdAt })
+		.from(renunciation)
+		.innerJoin(text_, eq(text_.id, renunciation.textId))
+		.orderBy(desc(renunciation.createdAt));
+	const names = new Map((await namePersonae(rows.map((r) => r.personaId))).map((p) => [p.id, p.name]));
+	return rows.map((r) => ({ ...r, persona: names.get(r.personaId) ?? 'A persona', createdAt: r.createdAt.toISOString() }));
+}
+
+/** Every text circulated to anyone, while it is private, with whom it is circulated to. For admins. */
+export async function allCirculated() {
+	const rows = await db
+		.select({ id: text_.id, title: text_.title, userId: textShare.userId, groupId: textShare.groupId, privilege: textShare.privilege })
+		.from(textShare)
+		.innerJoin(text_, eq(text_.id, textShare.textId))
+		.where(eq(text_.visibility, 'private'))
+		.orderBy(desc(text_.updatedAt));
+	const shares = await nameShares(rows);
+	const named = await namedAuthors([...new Set(rows.map((r) => r.id))]);
+	return [...Map.groupBy(shares.map((s, i) => ({ ...rows[i], name: s.name })), (s) => s.id)].map(([id, list]) => ({
+		id,
+		title: list[0].title,
+		authors: named.get(id)?.map((a) => a.name) ?? [],
+		shares: list.map(({ name, privilege }) => ({ name, privilege }))
+	}));
+}
+
+/** Every user's groups, with whose each is and its members. For admins. */
+export async function allGroups() {
+	const groups = await db
+		.select({ id: userGroup.id, name: userGroup.name, owner: user.name })
+		.from(userGroup)
+		.innerJoin(user, eq(user.id, userGroup.ownerId))
+		.orderBy(asc(user.name), asc(userGroup.createdAt));
+	const members = await db
+		.select({ groupId: userGroupMember.groupId, id: user.id, name: user.name })
+		.from(userGroupMember)
+		.innerJoin(user, eq(user.id, userGroupMember.userId))
+		.orderBy(asc(user.name));
+	return groups.map((g) => ({ ...g, members: members.filter((m) => m.groupId === g.id).map(({ id, name }) => ({ id, name })) }));
+}

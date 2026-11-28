@@ -7,7 +7,8 @@ import { isPalimpsest, isPermanent } from '#lib/textStatus.js';
 /**
  * A commentary's status and visibility follow the text it is on, never its own settings:
  * - it has that text's status; once the text is published, commentary with anything marked public is published, and
- *   commentary with nothing marked stays circulated (private texts can't be published);
+ *   commentary with nothing marked is a draft, or a manuscript if it has been circulated (private texts can't be
+ *   published);
  * - it is public only when the text is and something in it is marked public;
  * - one its own authors have repressed stays repressed.
  * Brings a commentary, and every commentary on it, up to date.
@@ -25,7 +26,8 @@ export async function syncCommentary(conn, id) {
 			.innerJoin(paragraph, eq(paragraph.id, textItem.paragraphId))
 			.where(and(eq(textItem.textId, id), eq(paragraph.public, true)))
 			.limit(1);
-		const productionStatus = isPermanent(on) ? (marked ? 'published' : 'circulated') : on.productionStatus;
+		const unpublished = own.circulatedAt ? 'manuscript' : 'draft';
+		const productionStatus = isPermanent(on) ? (marked ? 'published' : unpublished) : on.productionStatus;
 		const visibility = on.visibility === 'public' && marked ? 'public' : 'private';
 		if (productionStatus !== own.productionStatus || visibility !== own.visibility) {
 			// (following its text is not a change to the commentary, so the date it was last changed stays)

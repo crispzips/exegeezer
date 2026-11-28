@@ -1,10 +1,10 @@
 import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
-import { paragraph, persona, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
+import { paragraph, persona, proposal, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
 import { setAuthors } from '#lib/server/texts.js';
 import { selfPersonaId } from '#lib/server/personae.js';
 import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
 import { destroyText, dropUnused, eraseContent } from '#lib/server/repression.js';
-import { CHOOSABLE_STATUSES, COMMENT_POLICIES, LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
+import { COMMENT_POLICIES, LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
 
 /**
  * Everything that waits on agreement (see consent.js). Each action says whether it still makes sense (`check`: what is
@@ -29,6 +29,12 @@ async function authorsOf(conn, textId) {
 	return rows.map((r) => r.id);
 }
 
+/** @param {Conn} conn @param {string} textId */
+async function editorsOf(conn, textId) {
+	const rows = await conn.select({ id: textEditor.personaId }).from(textEditor).where(eq(textEditor.textId, textId));
+	return rows.map((r) => r.id);
+}
+
 /** @param {Conn} conn @param {string} textId @param {string} personaId */
 async function renunciationOf(conn, textId, personaId) {
 	const [row] = await conn.select().from(renunciation).where(and(eq(renunciation.textId, textId), eq(renunciation.personaId, personaId)));
@@ -36,23 +42,26 @@ async function renunciationOf(conn, textId, personaId) {
 }
 
 /**
- * What a text's status and visibility become, or why they can't. Making a circulated text public publishes it.
- * @param {typeof text_.$inferSelect} row
- * @param {{ productionStatus?: string, visibility?: string }} next
- * @returns {{ error: string } | { productionStatus: string, visibility: string }}
+ * What a text's status and visibility become, or why they can't. Circulating a private text (naming anyone in
+ * `shares`) makes a draft of it a manuscript, for good. Changing visibility alone leaves the status as it is.
+ * @param {{ productionStatus: string, visibility: string, circulatedAt: Date | string | null }} row
+ * @param {{ productionStatus?: string, visibility?: string, shares?: unknown[] }} next
+ * @returns {{ error: string } | { productionStatus: string, visibility: string, circulating: boolean }}
  */
 export function planStatus(row, next) {
 	const visibility = next.visibility ?? row.visibility;
 	let productionStatus = next.productionStatus ?? row.productionStatus;
+	const circulating = visibility === 'private' && !!next.shares?.length;
+	const circulated = !!row.circulatedAt || circulating;
 	if (!VISIBILITIES.includes(visibility)) return { error: 'Choose a visibility.' };
-	if (productionStatus !== row.productionStatus && !CHOOSABLE_STATUSES.includes(productionStatus)) return { error: 'Choose a production status.' };
-	if (row.productionStatus === 'circulated' && row.visibility === 'private' && visibility === 'public' && productionStatus === 'circulated') productionStatus = 'published';
+	if (productionStatus !== row.productionStatus && !choosableStatuses(true).concat('draft').includes(productionStatus)) return { error: 'Choose a production status.' };
+	if (productionStatus === 'draft' && circulated) productionStatus = 'manuscript';
+	if (productionStatus === 'manuscript' && !circulated) return { error: 'A draft becomes a manuscript by being circulated.' };
 	if (productionStatus === 'published' && visibility !== 'public') return { error: "A private text can't be published. Circulate it instead." };
-	if (productionStatus === 'circulated' && visibility !== 'private') return { error: 'Only a private text can be circulated.' };
-	return { productionStatus, visibility };
+	return { productionStatus, visibility, circulating };
 }
 
-/** @type {Action} */
+/** Change a text's settings. Authors and editors can be taken off here, but join only by invitation. @type {Action} */
 const properties = {
 	async check(conn, p) {
 		const row = await textRow(conn, p.textId);
@@ -61,29 +70,40 @@ const properties = {
 		if (isPermanent(row) && Object.keys(next).some((k) => k !== 'commentPolicy')) return LOCKED_MESSAGE;
 		if (next.commentPolicy !== undefined && !COMMENT_POLICIES.includes(next.commentPolicy)) return 'Choose who may comment.';
 		if (next.title !== undefined && !next.title) return 'Enter a title.';
-		if (row.type === 'commentary' && (next.productionStatus !== undefined || next.visibility !== undefined)) return "A commentary's status and visibility follow the text it is on. Mark its comments public or private instead.";
-		const planned = planStatus(row, next);
-		if ('error' in planned) return planned.error;
-		const authors = next.personaIds ?? (await authorsOf(conn, row.id));
+		if (row.type === 'commentary') {
+			if (next.productionStatus !== undefined || next.visibility !== undefined) return "A commentary's status and visibility follow the text it is on. Mark its comments public or private instead.";
+		} else {
+			const planned = planStatus(row, next);
+			if ('error' in planned) return planned.error;
+		}
+		const had = await authorsOf(conn, row.id);
 		if (next.personaIds) {
 			if (!next.personaIds.length) return 'Choose at least one author.';
-			const [back] = await conn.select({ id: renunciation.personaId }).from(renunciation).where(and(eq(renunciation.textId, row.id), inArray(renunciation.personaId, next.personaIds)));
-			if (back) return 'A persona that has renounced this text returns only by undoing its renunciation.';
+			if (next.personaIds.some((/** @type {string} */ id) => !had.includes(id))) return 'Authors join by invitation.';
 		}
-		if (next.editorIds?.some((/** @type {string} */ id) => authors.includes(id))) return 'An author needs no editing role as well.';
+		const authors = next.personaIds ?? had;
+		if (next.editorIds) {
+			const editors = await editorsOf(conn, row.id);
+			if (next.editorIds.some((/** @type {string} */ id) => !editors.includes(id))) return 'Editors join by invitation.';
+			if (next.editorIds.some((/** @type {string} */ id) => authors.includes(id))) return 'An author needs no editing role as well.';
+		}
 		return null;
 	},
 	async run(tx, p) {
 		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
 		const { title, description, commentPolicy, personaIds, editorIds, shares } = p.payload ?? {};
-		const planned = /** @type {{ productionStatus: string, visibility: string }} */ (planStatus(row, p.payload ?? {}));
+		const commentary = row.type === 'commentary';
+		const planned = commentary ? null : /** @type {Exclude<ReturnType<typeof planStatus>, { error: string }>} */ (planStatus(row, p.payload ?? {}));
+		// (a commentary is private until something in it is public, and its status then follows from having been circulated)
+		const circulating = planned ? planned.circulating : row.visibility === 'private' && !!shares?.length;
 		await tx
 			.update(text_)
 			.set({
 				...(title !== undefined ? { title } : {}),
 				...(description !== undefined ? { description: description || null } : {}),
 				...(commentPolicy !== undefined ? { commentPolicy } : {}),
-				...(row.type === 'commentary' ? {} : planned)
+				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility } : {}),
+				...(circulating && !row.circulatedAt ? { circulatedAt: new Date() } : {})
 			})
 			.where(eq(text_.id, row.id));
 		if (personaIds) await setAuthors(tx, row.id, personaIds);
@@ -97,8 +117,45 @@ const properties = {
 			await tx.delete(textShare).where(eq(textShare.textId, row.id));
 			if (shares.length) await tx.insert(textShare).values(shares.map((/** @type {any} */ s) => ({ textId: row.id, userId: s.userId ?? null, groupId: s.groupId ?? null, privilege: s.privilege })));
 		}
-		if (row.type === 'commentary') await syncCommentary(tx, row.id);
+		if (commentary) await syncCommentary(tx, row.id);
 		else await syncCommentaries(tx, row.id);
+	}
+};
+
+export const ROLES = ['author', 'editor'];
+
+/**
+ * A persona joins a text as an author or an editor: `{ role, personaId }`. The text's authors invite, and whoever has
+ * the persona agrees (see consent.js).
+ * @type {Action}
+ */
+const invite = {
+	async check(conn, p) {
+		const row = await textRow(conn, p.textId);
+		if (!row) return 'No such text';
+		if (isPermanent(row)) return LOCKED_MESSAGE;
+		const { role, personaId } = p.payload ?? {};
+		if (!ROLES.includes(role) || !personaId) return 'Choose whom to invite.';
+		const [had] = await conn.select({ id: userPersona.personaId }).from(userPersona).where(eq(userPersona.personaId, personaId)).limit(1);
+		if (!had) return 'Nobody has that persona, so nobody can accept.';
+		if ((await authorsOf(conn, row.id)).includes(personaId)) return 'That persona is already an author of this text.';
+		if (role === 'editor') return (await editorsOf(conn, row.id)).includes(personaId) ? 'That persona is already an editor of this text.' : null;
+		return (await renunciationOf(conn, row.id, personaId)) ? 'A persona that has renounced this text returns only by undoing its renunciation.' : null;
+	},
+	async run(tx, p) {
+		const textId = /** @type {string} */ (p.textId);
+		const { role, personaId } = p.payload;
+		if (role === 'author') {
+			await setAuthors(tx, textId, [...(await authorsOf(tx, textId)), personaId]);
+			await tx.delete(textEditor).where(and(eq(textEditor.textId, textId), eq(textEditor.personaId, personaId)));
+		} else await tx.insert(textEditor).values({ textId, personaId });
+		// a change of authors or editors still waiting was drawn up before they joined: it must not take them off again
+		const key = role === 'author' ? 'personaIds' : 'editorIds';
+		const waiting = await tx.select().from(proposal).where(and(eq(proposal.textId, textId), eq(proposal.action, 'properties')));
+		for (const w of waiting) {
+			const payload = /** @type {Record<string, any>} */ (w.payload);
+			if (payload[key]) await tx.update(proposal).set({ payload: { ...payload, [key]: [...payload[key], personaId] } }).where(eq(proposal.id, w.id));
+		}
 	}
 };
 
@@ -120,19 +177,31 @@ const turn = (from, to, problem) => ({
 	}
 });
 
-/** Burning: a publication or recanted text loses its words for good; anything unpublished is destroyed whole. @type {Action} */
+/** Burning: a publication, recanted or not, loses its words for good. Only this one text's: nothing else is destroyed. @type {Action} */
 const burn = {
 	async check(conn, p) {
 		const row = await textRow(conn, p.textId);
 		if (!row) return 'No such text';
-		return row.productionStatus === 'burned' ? 'This text has been burned already.' : null;
+		if (row.productionStatus === 'burned') return 'This text has been burned already.';
+		return isPermanent(row) ? null : 'Only a published, public text can be burned.';
 	},
 	async run(tx, p) {
-		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
-		if (!isPermanent(row)) return destroyText(tx, row.id);
-		await eraseContent(tx, row.id);
-		await tx.update(text_).set({ productionStatus: 'burned' }).where(eq(text_.id, row.id));
-		await syncCommentaries(tx, row.id);
+		const id = /** @type {string} */ (p.textId);
+		await eraseContent(tx, id);
+		await tx.update(text_).set({ productionStatus: 'burned' }).where(eq(text_.id, id));
+		await syncCommentaries(tx, id);
+	}
+};
+
+/** Deleting a text that was never published: all of it goes, and the commentaries on it. @type {Action} */
+const remove = {
+	async check(conn, p) {
+		const row = await textRow(conn, p.textId);
+		if (!row) return 'No such text';
+		return isPermanent(row) ? LOCKED_MESSAGE : null;
+	},
+	async run(tx, p) {
+		await destroyText(tx, /** @type {string} */ (p.textId));
 	}
 };
 
@@ -284,9 +353,11 @@ const persona_delete = {
 /** @type {Record<string, Action>} */
 export const ACTIONS = {
 	properties,
+	invite,
 	recant: turn('published', 'recanted', 'Only a published, public text can be recanted.'),
 	derecant: turn('recanted', 'published', 'Only a recanted text can be derecanted.'),
 	burn,
+	delete: remove,
 	wipe,
 	renounce,
 	unrenounce,

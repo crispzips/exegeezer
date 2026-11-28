@@ -453,6 +453,7 @@ export async function loadTextProperties(id, locals) {
 		shares,
 		productionStatus: row.productionStatus,
 		visibility: row.visibility,
+		circulatedAt: row.circulatedAt?.toISOString() ?? null,
 		commentPolicy: row.commentPolicy,
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
 		publicized: isPermanent(row),
@@ -550,8 +551,9 @@ export async function authorOptions(textId, locals) {
 
 /**
  * Copy a text into a new one called `COPYOF--<title>`, with the same content. The copy starts over as a private
- * manuscript (so copying a publication makes nothing permanent). It gets fresh paragraph and section ids, so it shares
- * nothing with the original. Only an author may.
+ * draft (so copying a publication makes nothing permanent). It gets fresh paragraph and section ids, so it shares
+ * nothing with the original. Only an author may. The copy is by the original's authors that are the copier's alone
+ * (failing any, their "self"): anyone else joins only by invitation.
  * @param {string} id
  * @param {App.Locals} locals
  * @returns {Promise<string | null>} the copy's id; null when the text does not exist or is not the requester's
@@ -561,12 +563,17 @@ export async function duplicateText(id, locals) {
 	if (!row || row.productionStatus === 'burned') return null;
 	const uid = /** @type {string} */ (owner(locals));
 	const items = await itemsOf(id);
+	const had = await authorIds(id);
+	const links = had.length ? await db.select().from(userPersona).where(inArray(userPersona.personaId, had)) : [];
+	const alone = had.filter((p) => links.some((l) => l.personaId === p) && links.every((l) => l.personaId !== p || l.userId === uid));
+	const self = await selfPersonaId(uid);
+	const authors = alone.length || !self ? alone : [self];
 	const [copy] = await db
 		.insert(text_)
 		.values({
-			// the copy is saved under whoever made it; its authors (and so its owners) are the original's
+			// the copy is saved under whoever made it
 			userId: uid,
-			personaId: row.personaId,
+			personaId: authors[0] ?? null,
 			type: row.type,
 			commentaryOn: row.commentaryOn,
 			commentPolicy: row.commentPolicy,
@@ -575,7 +582,7 @@ export async function duplicateText(id, locals) {
 			title: `COPYOF--${row.title}`.slice(0, 200)
 		})
 		.returning({ id: text_.id });
-	await setAuthors(db, copy.id, await authorIds(id));
+	await setAuthors(db, copy.id, authors);
 	await writeItems(copy.id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid);
 	if (row.type === 'commentary') await syncCommentary(db, copy.id);
 	return copy.id;

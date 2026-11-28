@@ -81,14 +81,15 @@ export async function standing(uid, textId) {
 	const shared = await sharedPrivilege(uid, textId);
 	const overReferent = !!row.commentaryOn && ((await isAuthor(uid, row.commentaryOn)) || (await isEditor(uid, row.commentaryOn)));
 	const inside = author || editor;
-	const circulated = row.productionStatus === 'circulated' && !!shared;
+	// circulating lasts while the text is private, whatever its status
+	const circulated = row.visibility === 'private' && !!shared;
 	const read = inside || overReferent || row.visibility === 'public' || circulated;
 	const comment =
 		read &&
 		!isPalimpsest(row) &&
 		(inside ||
 			// whoever it was circulated to with comment privileges; once public, they count as invited
-			(shared === 'comment' && (row.productionStatus === 'circulated' || row.commentPolicy !== 'authors')) ||
+			(shared === 'comment' && (row.visibility === 'private' || row.commentPolicy !== 'authors')) ||
 			(row.visibility === 'public' && row.commentPolicy === 'anyone'));
 	const content = read && row.productionStatus !== 'burned' && (row.productionStatus !== 'recanted' || inside);
 	return { row, author, editor, shared, overReferent, read, comment, content };

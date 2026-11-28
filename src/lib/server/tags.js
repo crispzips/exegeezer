@@ -24,6 +24,8 @@ import { cleanTagName, matchForm } from '#lib/tagNames.js';
  * - so the tags on a commentary describe the text it is on, never the commentary itself (which is tagged, like any
  *   text, from a commentary on it)
  * - personae are tagged by their owners alone; any owner of a piece of work may take a tag off it
+ * - tags belong to nobody. One a user made is deleted as soon as it is on nothing, however that comes about (the
+ *   database sees to it), and never while it is on anything; one we imported is never deleted
  * - a user is offered only tags from global sets, so never list the `tag` table to them otherwise
  */
 

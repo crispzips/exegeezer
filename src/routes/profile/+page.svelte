@@ -11,7 +11,7 @@
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
-	import { CHOOSABLE_STATUSES, LOCKED_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
+	import { choosableStatuses, LOCKED_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
 	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, Edit, Trash, Key } from '@boxicons/svelte';
 
 	let { data, form } = $props();
@@ -57,8 +57,6 @@
 		if (!t) return;
 		const same = tdraft.title.trim() === t.title && tdraft.personaId === (t.personaId ?? '') && tdraft.productionStatus === t.productionStatus && tdraft.visibility === t.visibility;
 		if (same) return;
-		// a circulated text made public is published
-		if (t.productionStatus === 'circulated' && tdraft.visibility === 'public' && tdraft.productionStatus === 'circulated') tdraft.productionStatus = 'published';
 		if (tdraft.productionStatus === 'published' && tdraft.visibility === 'public' && !confirm('Publishing is for good. A published, public text is locked and can never be deleted, only recanted or burned. Publish it?')) return resetDraft();
 		await tick(); // the form posts its hidden fields, which must have caught up with the draft first
 		textFormEl?.requestSubmit();
@@ -92,9 +90,9 @@
 	}
 	function askDelete(t) {
 		deleteRequest = {
-			title: t.type === 'commentary' ? 'Burn this commentary?' : 'Burn this text?',
+			title: t.type === 'commentary' ? 'Delete this commentary?' : 'Delete this text?',
 			message: `This destroys everything of "${t.title}": its words, its details and every commentary on it. This cannot be undone. Where it has other authors, it happens once they all agree.`,
-			confirm: 'Burn',
+			confirm: 'Delete',
 			run: () => {
 				deleteId = t.id;
 				queueMicrotask(() => deleteFormEl?.requestSubmit());
@@ -552,7 +550,7 @@
 		{@const authorOptions = [...data.authorChoices, ...(editText.coAuthors ?? [])]}
 		{@const authorName = authorOptions.find((c) => c.id === (editText.personaId ?? ''))?.name ?? '—'}
 		{@const follows = editText.type === 'commentary' ? "A commentary follows the text it is on" : ''}
-		{@const statuses = CHOOSABLE_STATUSES.filter((v) => v === editText.productionStatus || (editText.visibility === 'public' ? v !== 'circulated' : v !== 'published'))}
+		{@const statuses = [...new Set([editText.productionStatus, ...choosableStatuses(!!editText.circulatedAt).filter((v) => editText.visibility === 'public' || v !== 'published')])]}
 		<form
 			bind:this={textFormEl}
 			method="post"
@@ -663,7 +661,7 @@
 {#snippet textActions(t)}
 	<!-- a publication or palimpsest is never deleted (it is repressed, from the text editor); an editor proposes there too -->
 	{#if !t.publicized && !t.editorOnly}
-		<button type="button" onclick={(e) => { e.stopPropagation(); askDelete(t); }} aria-label="Burn {t.title}" use:tip={'Burn'} class="rounded-md p-1 hover:bg-taupe3"><Trash width={18} height={18} /></button>
+		<button type="button" onclick={(e) => { e.stopPropagation(); askDelete(t); }} aria-label="Delete {t.title}" use:tip={'Delete'} class="rounded-md p-1 hover:bg-taupe3"><Trash width={18} height={18} /></button>
 	{/if}
 	<a href="/exejeeze?text={t.id}" onclick={(e) => e.stopPropagation()} aria-label="Open {t.title} in the text editor" use:tip={'Open in the text editor'} class="rounded-md p-1 hover:bg-taupe3"><Edit width={18} height={18} /></a>
 {/snippet}

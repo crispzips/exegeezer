@@ -40,11 +40,11 @@ export async function PATCH({ params, request, locals }) {
 	return json({ ok: true });
 }
 
-/** Delete a text that was never published: everything of it is burned, commentaries too. A publication can only be repressed. */
+/** Delete a text that was never published: all of it goes, commentaries too. A publication can only be repressed. */
 export async function DELETE({ params, locals }) {
 	const uid = signedIn(locals);
 	const s = await standing(uid, params.id);
 	if (!s?.read) error(404, 'No such text');
 	if (isPermanent(s.row)) error(409, LOCKED_MESSAGE);
-	return reply(await propose(uid, { action: 'burn', textId: params.id }));
+	return reply(await propose(uid, { action: 'delete', textId: params.id }));
 }

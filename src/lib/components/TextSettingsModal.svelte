@@ -3,7 +3,7 @@
 	import PeoplePicker from '#lib/components/PeoplePicker.svelte';
 	import TagField from '#lib/components/TagField.svelte';
 	import { X } from '@boxicons/svelte';
-	import { CHOOSABLE_STATUSES, COMMENT_POLICIES, COMMENT_POLICY_LABELS, PRIVILEGES, VISIBILITIES, LOCKED_MESSAGE } from '#lib/textStatus.js';
+	import { choosableStatuses, COMMENT_POLICIES, COMMENT_POLICY_LABELS, PRIVILEGES, VISIBILITIES, LOCKED_MESSAGE } from '#lib/textStatus.js';
 
 	/**
 	 * A modal for editing a whole text's settings. Open it by setting `request` to `{ id }`; `onsaved()` is called after
@@ -40,10 +40,12 @@
 	const commentary = $derived(info?.type === 'commentary');
 	/** the head of a publication or palimpsest can't change (nor can an editor change it) */
 	const fixed = $derived(!!info?.publicized || editorOnly);
-	// a private text is circulated, never published; a public one the other way round
-	const statuses = $derived(
-		CHOOSABLE_STATUSES.filter((s) => s === info?.productionStatus || (draft.visibility === 'public' ? s !== 'circulated' : s !== 'published'))
-	);
+	// a private text can't be published
+	const statuses = $derived([
+		...new Set(
+			[info?.productionStatus, ...choosableStatuses(!!info?.circulatedAt)].filter((s) => s && (s === info?.productionStatus || draft.visibility === 'public' || s !== 'published'))
+		)
+	]);
 
 	$effect(() => {
 		if (!request || !dialogEl || dialogEl.open) return;
@@ -75,10 +77,9 @@
 		}
 	}
 
-	/** choosing a visibility keeps the status one the text can have: a circulated text made public is published */
+	/** choosing a visibility leaves the status alone, unless it was set to published and the text is made private */
 	function onVisibility() {
-		if (draft.visibility === 'public' && draft.productionStatus === 'circulated') draft.productionStatus = info.visibility === 'private' && info.productionStatus === 'circulated' ? 'published' : 'manuscript';
-		if (draft.visibility === 'private' && draft.productionStatus === 'published') draft.productionStatus = 'manuscript';
+		if (draft.visibility === 'private' && draft.productionStatus === 'published') draft.productionStatus = info.circulatedAt ? 'manuscript' : 'draft';
 	}
 
 	/** @param {string} id @param {string} name @param {'userId' | 'groupId'} kind */
@@ -113,8 +114,12 @@
 			const res = await fetch(`/api/texts/${info.id}/properties`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 			const answer = await res.json().catch(() => null);
 			if (!res.ok) return void (message = answer?.message ?? 'Could not save.');
-			if (answer?.done === false) return void (notice = answer.message);
 			onsaved?.();
+			if (answer?.done === false) {
+				// some of it may have been saved: show the text as it now stands
+				await load(info.id);
+				return void (notice = answer.message);
+			}
 			dialogEl?.close();
 		} finally {
 			busy = false;
@@ -214,9 +219,9 @@
 						</select>
 					</label>
 				{/if}
-				{#if !commentary && draft.productionStatus === 'circulated'}
+				{#if !commentary && !info.publicized && draft.visibility === 'private' && draft.productionStatus !== 'published'}
 					<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
-						<span class="pt-1 text-grey3">Circulated to</span>
+						<span class="pt-1 text-grey3">Circulate to</span>
 						<div class="flex flex-col gap-1">
 							{#each draft.shares as s, i (s.userId ?? s.groupId)}
 								<span class="flex items-center gap-2 rounded-md border border-taupe3 px-2 py-0.5">

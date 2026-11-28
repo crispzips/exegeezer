@@ -7,7 +7,7 @@ export async function settleCommentaries(sql) {
 	SELECT t.id, t.production_status AS status, t.visibility AS vis, 0 AS depth FROM text t WHERE t.commentary_on IS NULL
 	UNION ALL
 	SELECT c.id,
-		CASE WHEN chain.status IN ('published', 'recanted', 'burned') THEN CASE WHEN marked THEN 'published' ELSE 'circulated' END
+		CASE WHEN chain.status IN ('published', 'recanted', 'burned') THEN CASE WHEN marked THEN 'published' WHEN c.circulated_at IS NOT NULL THEN 'manuscript' ELSE 'draft' END
 			ELSE chain.status END,
 		CASE WHEN chain.vis = 'public' AND marked THEN 'public' ELSE 'private' END,
 		chain.depth + 1

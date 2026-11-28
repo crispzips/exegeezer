@@ -101,14 +101,14 @@ export async function deleteGroup(uid, id) {
 	return true;
 }
 
-/** The texts circulated to a user (directly or through a group), while they are circulated. @param {string} uid */
+/** The texts circulated to a user (directly or through a group), while they are private. @param {string} uid */
 export async function circulatedTo(uid) {
 	const groups = db.select({ id: userGroupMember.groupId }).from(userGroupMember).where(eq(userGroupMember.userId, uid));
 	const rows = await db
 		.select({ id: text_.id, title: text_.title, privilege: textShare.privilege, updatedAt: text_.updatedAt })
 		.from(textShare)
 		.innerJoin(text_, eq(text_.id, textShare.textId))
-		.where(and(eq(text_.productionStatus, 'circulated'), or(eq(textShare.userId, uid), inArray(textShare.groupId, groups))))
+		.where(and(eq(text_.visibility, 'private'), or(eq(textShare.userId, uid), inArray(textShare.groupId, groups))))
 		.orderBy(desc(text_.updatedAt));
 	/** @type {Map<string, { id: string, title: string, privilege: string, updatedAt: string }>} */
 	const out = new Map();

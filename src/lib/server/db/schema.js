@@ -134,9 +134,11 @@ export const text_ = pgTable(
     // commentaries only: the text this is a commentary on. A commentary exists only in relation to its text: destroying
     // a text destroys its commentaries first (server/repression.js), and a publication is never destroyed.
     commentaryOn: uuid("commentary_on").references(/** @type {() => any} */ (() => text_.id), { onDelete: "no action" }),
-    // 'idea' | 'manuscript' | 'under review' | 'circulated' | 'published' | 'recanted' | 'burned' (see textStatus.js);
-    // new texts start as manuscripts. A commentary's status and visibility follow the text it is on.
-    productionStatus: text("production_status").notNull().default("manuscript"),
+    // 'draft' | 'idea' | 'manuscript' | 'under review' | 'published' | 'recanted' | 'burned' (see textStatus.js);
+    // new texts start as drafts. A commentary's status and visibility follow the text it is on.
+    productionStatus: text("production_status").notNull().default("draft"),
+    // when the text was first circulated (null = never): from then on it is a manuscript where it would be a draft
+    circulatedAt: timestamp("circulated_at"),
     // 'private' | 'public'; chosen by the user when the text is created
     visibility: text("visibility").notNull().default("private"),
     // part of the text's head (its metadata), like its title and tags: null = none
@@ -158,12 +160,11 @@ export const text_ = pgTable(
   (table) => [
     index("text_userId_idx").on(table.userId),
     index("text_personaId_idx").on(table.personaId),
-    check("text_production_status_check", sql`${table.productionStatus} in ('idea', 'manuscript', 'under review', 'circulated', 'published', 'recanted', 'burned')`),
-    // only a private text is circulated; only a public one is published, recanted or burned
+    check("text_production_status_check", sql`${table.productionStatus} in ('draft', 'idea', 'manuscript', 'under review', 'published', 'recanted', 'burned')`),
+    // only a public text is published, recanted or burned
     check(
       "text_status_visibility_check",
-      sql`(${table.productionStatus} <> 'circulated' or ${table.visibility} = 'private')
-        and (${table.productionStatus} not in ('published', 'recanted', 'burned') or ${table.visibility} = 'public')`,
+      sql`${table.productionStatus} not in ('published', 'recanted', 'burned') or ${table.visibility} = 'public'`,
     ),
     check("text_visibility_check", sql`${table.visibility} in ('private', 'public')`),
     check("text_commentary_on_check", sql`(${table.type} = 'commentary') = (${table.commentaryOn} is not null)`),
@@ -532,6 +533,8 @@ export const personaFollow = pgTable(
 //   it is read from the tags on work (`text_tag`, `persona_tag`), so it can't fall out of step with them.
 // `tag_set_member` answers what is in a set of either kind. Users who share tags are neighbors in what they write
 // about.
+// A tag a user made lasts only while it is on something: the database deletes it as soon as it is attached to nothing
+// (triggers added by scripts/migrate-drafts.sql). Imported tags stay for good.
 // Because tags are shared, the `tag` table holds words users typed themselves: don't offer it whole to anyone.
 // ---------------------------------------------------------------------------
 
@@ -580,6 +583,8 @@ export const tag = pgTable(
     matchName: text("match_name")
       .notNull()
       .generatedAlwaysAs(/** @returns {import("drizzle-orm").SQL} */ () => tagMatchForm(sql.identifier("name"))),
+    // whether we brought the tag in with a global set. Such a tag is never deleted.
+    imported: boolean("imported").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("tag_match_name_idx").on(table.matchName)],
@@ -617,7 +622,8 @@ export const tagSetTag = pgTable(
 
 // The tags on a piece of work: one table for each kind of thing that can be tagged, so that deleting the thing
 // removes its tags. (Anthologies and collections get theirs when they exist.) `user_id` is who put the tag there,
-// which is what puts it in their personal set; a work's owners can each put the same tag on it.
+// which is what puts it in their personal set; a work's owners can each put the same tag on it. It is null once that
+// account is deleted, and the tag stays on the work.
 // Tags on a commentary describe the text it is on, not the commentary: a user's tags for someone else's text are kept
 // on their commentary on it.
 export const textTag = pgTable(
@@ -629,9 +635,7 @@ export const textTag = pgTable(
     tagId: uuid("tag_id")
       .notNull()
       .references(() => tag.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
@@ -650,9 +654,7 @@ export const personaTag = pgTable(
     tagId: uuid("tag_id")
       .notNull()
       .references(() => tag.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

@@ -1,9 +1,10 @@
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { persona, proposal, proposalConsent, text_, textAuthor, user, userPersona } from '#lib/server/db/schema.js';
+import { persona, proposal, proposalConsent, text_, user, userPersona } from '#lib/server/db/schema.js';
 import { ACTIONS, PERSONA_SCALE } from '#lib/server/actions.js';
 import { isAuthor, isEditor, UUID } from '#lib/server/access.js';
 import { namedAuthors } from '#lib/server/texts.js';
+import { namePersonae } from '#lib/server/circulation.js';
 import { OWNERS } from '#lib/server/ownership.js';
 import { joinNames } from '#lib/textStatus.js';
 
@@ -11,6 +12,9 @@ import { joinNames } from '#lib/textStatus.js';
  * Agreement. All the users puppeteering a persona must agree on anything that affects it or its texts, so a text's
  * settings, status and repression wait for every user of every author persona; renouncing (and returning), and changes
  * to a persona, wait for that persona's users only. Writing a text's words does not wait.
+ *
+ * A persona joins a text as author or editor only by invitation: the authors' users invite, and every user of the
+ * invited persona must agree too.
  *
  * Whatever only the person asking must agree to is done at once. Otherwise it is kept as a proposal until everyone has
  * agreed, or someone declines. Editors may propose publishing, circulating, deleting and repressing; the authors decide.
@@ -20,7 +24,7 @@ import { joinNames } from '#lib/textStatus.js';
  */
 
 /** what an editor may put forward (and, of a text's settings, which) */
-const EDITOR_ACTIONS = new Set(['burn', 'recant', 'derecant', 'mark', 'properties']);
+const EDITOR_ACTIONS = new Set(['delete', 'burn', 'recant', 'derecant', 'mark', 'properties']);
 const EDITOR_PROPERTIES = new Set(['productionStatus', 'visibility', 'shares']);
 
 /**
@@ -41,13 +45,9 @@ async function required(conn, p) {
 			select user_id from text where id = ${p.textId} and user_id is not null`))
 	]);
 	const users = new Set(rows.map((r) => r.id));
-	// bringing a persona in as an author is a matter for everyone who has it too
-	const added = /** @type {any} */ (p.payload)?.personaIds;
-	if (p.action === 'properties' && added?.length) {
-		const had = new Set((await conn.select({ id: textAuthor.personaId }).from(textAuthor).where(eq(textAuthor.textId, /** @type {string} */ (p.textId)))).map((a) => a.id));
-		const joining = added.filter((/** @type {string} */ id) => !had.has(id));
-		if (joining.length) for (const r of await conn.select({ id: userPersona.userId }).from(userPersona).where(inArray(userPersona.personaId, joining))) users.add(r.id);
-	}
+	// an invitation is also for whoever has the invited persona to accept
+	const invited = /** @type {any} */ (p.payload)?.personaId;
+	if (p.action === 'invite') for (const r of await conn.select({ id: userPersona.userId }).from(userPersona).where(eq(userPersona.personaId, invited))) users.add(r.id);
 	return [...users];
 }
 
@@ -127,7 +127,7 @@ export async function propose(uid, { action, textId = null, personaId = null, pa
 			// and a change of settings only one that touches the same settings
 			const about = Object.keys(payload ?? {});
 			const earlier = same.filter((s) => s.proposedBy === uid && (action !== 'properties' || Object.keys(/** @type {object} */ (s.payload)).some((k) => about.includes(k))));
-			if (earlier.length && action !== 'mark') await tx.delete(proposal).where(inArray(proposal.id, earlier.map((s) => s.id)));
+			if (earlier.length && action !== 'mark' && action !== 'invite') await tx.delete(proposal).where(inArray(proposal.id, earlier.map((s) => s.id)));
 			const [row] = await tx.insert(proposal).values(p).returning({ id: proposal.id });
 			found = row.id;
 		}
@@ -162,14 +162,16 @@ export async function answer(uid, id, agree) {
 	return { ok: true, done: false };
 }
 
-/** what a proposal asks for, in words @param {Proposal} p */
-function describe(p) {
+/** what a proposal asks for, in words @param {Proposal} p @param {string} [invited] the persona an invitation is to */
+function describe(p, invited = 'a persona') {
 	const extreme = p.payload?.extreme;
 	/** @type {Record<string, string>} */
 	const words = {
 		recant: 'Recant',
 		derecant: 'Derecant',
 		burn: 'Burn',
+		delete: 'Delete',
+		invite: `Invite ${invited} as ${p.payload?.role}`,
 		wipe: 'Wipe clean',
 		renounce: extreme ? 'Renounce authorship with extreme prejudice' : 'Renounce authorship',
 		unrenounce: 'Undo a renunciation',
@@ -203,8 +205,8 @@ export async function proposalsFor(uid) {
 				eq(proposal.proposedBy, uid),
 				sql`${proposal.textId} in (select o.text_id from ${OWNERS} o where o.user_id = ${uid})`,
 				sql`${proposal.personaId} in (select persona_id from user_persona where user_id = ${uid})`,
-				// (and what would bring one of their personae in as an author)
-				sql`jsonb_exists_any(coalesce(${proposal.payload}->'personaIds', '[]'::jsonb), array(select persona_id::text from user_persona where user_id = ${uid}))`
+				// (and invitations to one of their personae)
+				and(eq(proposal.action, 'invite'), sql`${proposal.payload}->>'personaId' in (select persona_id::text from user_persona where user_id = ${uid})`)
 			)
 		)
 		.orderBy(asc(proposal.createdAt));
@@ -223,13 +225,14 @@ export async function proposalsFor(uid) {
 					.leftJoin(user, eq(user.id, userPersona.userId))
 					.where(eq(persona.id, p.personaId))
 			: [];
+		const invited = p.action === 'invite' ? (await namePersonae([/** @type {any} */ (p.payload).personaId]))[0]?.name : undefined;
 		out.push({
 			id: p.id,
 			textId: p.textId,
 			title: t?.title ?? null,
 			authors: p.textId ? ((await namedAuthors([p.textId])).get(p.textId)?.map((a) => a.name) ?? []) : [],
 			persona: who ? who.userName || who.name : null,
-			what: describe(p),
+			what: describe(p, invited),
 			mine,
 			agreed: needed.filter((u) => agreed.includes(u)).length,
 			needed: needed.length,

@@ -129,7 +129,7 @@ export async function renunciationsOf(uid) {
 	return rows.map((r) => ({ ...r, persona: names.get(r.personaId) ?? 'A persona', createdAt: r.createdAt.toISOString() }));
 }
 
-/** Every renunciation, most recent first. For admins. */
+/** Every renunciation, most recent first. For the search and admin pages. */
 export async function allRenunciations() {
 	const rows = await db
 		.select({ textId: renunciation.textId, personaId: renunciation.personaId, extreme: renunciation.extreme, title: text_.title, visibility: text_.visibility, createdAt: renunciation.createdAt })
@@ -140,7 +140,7 @@ export async function allRenunciations() {
 	return rows.map((r) => ({ ...r, persona: names.get(r.personaId) ?? 'A persona', createdAt: r.createdAt.toISOString() }));
 }
 
-/** Every text circulated to anyone, while it is private, with whom it is circulated to. For admins. */
+/** Every text circulated to anyone, while it is private, with whom it is circulated to. For the admin page. */
 export async function allCirculated() {
 	const rows = await db
 		.select({ id: text_.id, title: text_.title, userId: textShare.userId, groupId: textShare.groupId, privilege: textShare.privilege })
@@ -158,7 +158,7 @@ export async function allCirculated() {
 	}));
 }
 
-/** Every user's groups, with whose each is and its members. For admins. */
+/** Every user's groups, with whose each is and its members. For the search and admin pages. */
 export async function allGroups() {
 	const groups = await db
 		.select({ id: userGroup.id, name: userGroup.name, owner: user.name })

@@ -28,7 +28,7 @@
     const wipeOut = (_node) => ({ duration: 280, easing: cubicOut, css: (/** @type {number} */ t) => `clip-path: inset(0 0 0 ${(1 - t) * 100}%)` });
 </script>
 
-<nav aria-label="Menu" class="fixed top-0 right-0 z-50 flex w-12 flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[12.5rem]' : monocle.admin ? 'bottom-[12.125rem]' : 'bottom-[10rem]'}">
+<nav aria-label="Menu" class="fixed top-0 right-0 z-50 flex w-12 flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
     <!-- with no text open there is nothing to load into: the Seed a text button starts one -->
     <!-- loading puts text into the open one, so not while commenting -->
     {#if !doc.noText}

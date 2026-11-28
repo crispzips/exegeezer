@@ -5,14 +5,15 @@ import { comment, persona, text_, textAuthor, user, userPersona } from '#lib/ser
 import { readableBy } from '#lib/server/access.js';
 import { CREDITED } from '#lib/server/ownership.js';
 import { namedAuthors } from '#lib/server/texts.js';
-import { globalCredits, tagsInUse, tagsOnEach } from '#lib/server/tags.js';
+import { globalCredits, tagsInPublicUse, tagsInUse, tagsOnEach } from '#lib/server/tags.js';
 import { allProposals } from '#lib/server/consent.js';
 import { allCirculated, allGroups, allRenunciations } from '#lib/server/circulation.js';
 import { isPermanent, isPublication } from '#lib/textStatus.js';
 
 /**
  * The admin page: what the profile shows of one user, for all of them. It is there to be looked at: nothing here
- * changes anything, and being an admin gives no further right to open or change a text.
+ * changes anything, and being an admin gives no further right to open or change a text. The search page lists the same
+ * for every signed-in user, without private texts.
  */
 
 /**
@@ -27,16 +28,19 @@ export function requireAdmin(locals) {
 }
 
 /**
- * Everything the admin page lists.
- * @param {string} adminId whoever is looking: what they may already open is marked so
+ * Everything the admin and search pages list.
+ * @param {string} viewerId whoever is looking: what they may already open is marked so
+ * @param {{ publicOnly?: boolean }} [options] `publicOnly`: nothing of any private text, whoever's it is
  */
-export async function everything(adminId) {
+export async function everything(viewerId, { publicOnly = false } = {}) {
+	// every list of texts, and every count of them, comes from these rows
 	const rows = await db
 		.select({ id: text_.id, title: text_.title, type: text_.type, productionStatus: text_.productionStatus, visibility: text_.visibility, commentaryOn: text_.commentaryOn, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 		.from(text_)
+		.where(publicOnly ? eq(text_.visibility, 'public') : undefined)
 		.orderBy(desc(text_.updatedAt));
 	const byId = new Map(rows.map((t) => [t.id, t]));
-	const open = new Set((await db.select({ id: text_.id }).from(text_).where(readableBy(adminId))).map((t) => t.id));
+	const open = new Set((await db.select({ id: text_.id }).from(text_).where(readableBy(viewerId))).map((t) => t.id));
 	const named = await namedAuthors(rows.map((t) => t.id));
 	const textTags = await tagsOnEach('text', rows.map((t) => t.id));
 	const commented = new Set(rows.flatMap((t) => (t.commentaryOn ? [t.commentaryOn] : [])));
@@ -122,15 +126,18 @@ export async function everything(adminId) {
 	});
 
 	const openText = (/** @type {{ textId: string | null }} */ r) => !!r.textId && open.has(r.textId);
+	/** what is on a text that isn't among those listed is left out */
+	const listed = (/** @type {{ textId: string | null }} */ r) => !r.textId || byId.has(r.textId);
 	return {
 		users,
 		texts,
 		personae,
 		tagCredits: await globalCredits(),
-		usedTags: await tagsInUse(),
-		requests: (await allProposals()).map((r) => ({ ...r, open: openText(r) })),
-		renunciations: (await allRenunciations()).map((r) => ({ ...r, open: openText(r) })),
-		circulated: (await allCirculated()).map((t) => ({ ...t, open: open.has(t.id) })),
+		usedTags: await (publicOnly ? tagsInPublicUse() : tagsInUse()),
+		requests: (await allProposals()).filter(listed).map((r) => ({ ...r, open: openText(r) })),
+		renunciations: (await allRenunciations()).filter(listed).map((r) => ({ ...r, open: openText(r) })),
+		// (only private texts are circulated)
+		circulated: publicOnly ? [] : (await allCirculated()).map((t) => ({ ...t, open: open.has(t.id) })),
 		groups: await allGroups()
 	};
 }

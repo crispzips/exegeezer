@@ -225,15 +225,22 @@ export async function tagsOnEach(kind, workIds) {
 }
 
 /**
- * In place of a user's id, where tags in use are looked up: whoever put them there. Only for admins.
+ * In place of a user's id, where tags in use are looked up: whoever put them there. For the admin page.
  */
 const EVERYONE = Symbol('everyone');
+/** Like `EVERYONE`, but leaving private texts out altogether. For the search page. */
+const IN_PUBLIC = Symbol('in public');
 
-/** @typedef {string | typeof EVERYONE} Tagger */
+/** @typedef {string | typeof EVERYONE | typeof IN_PUBLIC} Tagger */
 
-/** a condition on a table of tag links: those put there by whom (no condition for everyone) */
-const putBy = (/** @type {typeof textTag | typeof personaTag} */ table, /** @type {Tagger} */ who) =>
-	who === EVERYONE ? undefined : eq(table.userId, who);
+/** whether the uses looked up are everybody's, not one user's */
+const anyones = (/** @type {Tagger} */ who) => who === EVERYONE || who === IN_PUBLIC;
+
+/** a condition on a table of tag links: those put there by whom (in public: those on a public text, and every persona's) */
+const putBy = (/** @type {typeof textTag | typeof personaTag} */ table, /** @type {Tagger} */ who) => {
+	if (who === IN_PUBLIC) return table === textTag ? sql`${textTag.textId} in (select id from text where visibility = 'public')` : undefined;
+	return who === EVERYONE ? undefined : eq(table.userId, who);
+};
 
 /**
  * The texts a user has put each of their tags on, each once, and whether each is a commentary. A tag kept on a
@@ -263,7 +270,7 @@ function textsTagged(who, tagId) {
  * @returns {Promise<{ tagId: string, id: string, name: string }[]>}
  */
 async function personaeTagged(who, tagId) {
-	if (who === EVERYONE) {
+	if (anyones(who)) {
 		const rows = await db
 			.selectDistinct({
 				tagId: personaTag.tagId,
@@ -283,9 +290,9 @@ async function personaeTagged(who, tagId) {
 		.innerJoin(persona, eq(persona.id, personaTag.personaId))
 		.innerJoin(
 			userPersona,
-			and(eq(userPersona.personaId, persona.id), eq(userPersona.userId, who))
+			and(eq(userPersona.personaId, persona.id), eq(userPersona.userId, /** @type {string} */ (who)))
 		)
-		.where(and(eq(personaTag.userId, who), tagId ? eq(personaTag.tagId, tagId) : undefined))
+		.where(and(putBy(personaTag, who), tagId ? eq(personaTag.tagId, tagId) : undefined))
 		.orderBy(sql`lower(${persona.name})`);
 }
 
@@ -410,9 +417,14 @@ export function tagsUsedBy(userId) {
 	return listTags(userId);
 }
 
-/** What `tagsUsedBy` gives, for the tags anyone has put on anything, with everyone's uses of them. For admins. */
+/** What `tagsUsedBy` gives, for the tags anyone has put on anything, with everyone's uses of them. For the admin page. */
 export function tagsInUse() {
 	return listTags(EVERYONE);
+}
+
+/** What `tagsInUse` gives, as though there were no private texts. For the search page. */
+export function tagsInPublicUse() {
+	return listTags(IN_PUBLIC);
 }
 
 /**
@@ -480,11 +492,19 @@ export function usedTag(userId, tagId) {
 
 /**
  * What `usedTag` gives, for a tag anyone has used: everyone's uses of it, every text named, and no renaming.
- * (`firstUsed` is when anyone first used it.) For admins.
+ * (`firstUsed` is when anyone first used it.) For the admin page.
  * @param {string} tagId
  */
 export function tagInUse(tagId) {
 	return tagDetail(EVERYONE, tagId);
+}
+
+/**
+ * What `tagInUse` gives, as though there were no private texts: null for a tag used on nothing else. For the search page.
+ * @param {string} tagId
+ */
+export function tagInPublicUse(tagId) {
+	return tagDetail(IN_PUBLIC, tagId);
 }
 
 /**
@@ -508,12 +528,12 @@ async function tagDetail(who, tagId) {
 		})
 	);
 	const [editable] =
-		who === EVERYONE
+		anyones(who)
 			? []
 			: await db
 					.select({ id: tag.id })
 					.from(tag)
-					.where(and(eq(tag.id, tagId), renamableBy(who)));
+					.where(and(eq(tag.id, tagId), renamableBy(/** @type {string} */ (who))));
 	const broader = alias(tag, 'broader');
 	const sets = await db
 		.select({
@@ -537,9 +557,9 @@ async function tagDetail(who, tagId) {
 	const texts = await Promise.all(
 		(await textsTagged(who, tagId)).map(async ({ textId, commentary }) => {
 			let found;
-			if (who === EVERYONE) [found] = await db.select().from(text_).where(eq(text_.id, textId));
+			if (anyones(who)) [found] = await db.select().from(text_).where(eq(text_.id, textId));
 			else {
-				const s = await standing(who, textId);
+				const s = await standing(/** @type {string} */ (who), textId);
 				if (s?.read) found = s.row;
 			}
 			if (!found) return { commentary, text: null };

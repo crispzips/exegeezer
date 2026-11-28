@@ -11,7 +11,7 @@
 	 * its numbers runs `onshow`, to list those texts or personae. `view` holds what is searched, filtered and sorted,
 	 * so that it outlasts a visit to another tab, and `onrename` is run after a tag's name is changed.
 	 *
-	 * With `everyone` (the admin page), the tags are those anyone has used, with everyone's uses of them.
+	 * With `everyone` (the admin page; `'public'` for the search page, which leaves out private texts), the tags are those anyone has used, with everyone's uses of them.
 	 *
 	 * @type {{
 	 *   tags: import('#lib/tagList.js').ListedTag[],
@@ -19,7 +19,7 @@
 	 *   view: import('#lib/tagList.js').TagView,
 	 *   onshow: (what: 'texts' | 'commentaries' | 'personae', tagId: string) => void,
 	 *   onrename?: () => void,
-	 *   everyone?: boolean
+	 *   everyone?: boolean | 'public'
 	 * }}
 	 */
 	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false } = $props();

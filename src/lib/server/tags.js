@@ -1,15 +1,19 @@
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, min, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import {
+	persona,
 	personaTag,
 	tag,
 	tagMatchForm,
 	tagSet,
 	tagSetMember,
+	tagSetTag,
 	text_,
 	textTag,
 	userPersona
 } from '#lib/server/db/schema.js';
+import { standing } from '#lib/server/access.js';
 import { ownedBy } from '#lib/server/ownership.js';
 import { commentaryBy, ensureCommentary } from '#lib/server/texts.js';
 import { cleanTagName, matchForm } from '#lib/tagNames.js';
@@ -27,6 +31,9 @@ import { cleanTagName, matchForm } from '#lib/tagNames.js';
  * - tags belong to nobody. One a user made is deleted as soon as it is on nothing, however that comes about (the
  *   database sees to it), and never while it is on anything; one we imported is never deleted
  * - a user is offered only tags from global sets, so never list the `tag` table to them otherwise
+ * - what a user is told about a tag's use is their own use of it alone
+ * - a personal tag that nobody else has put on anything may be renamed by the user who has; or, if they give it the
+ *   name of another tag, that tag may be put in its place on all it is on
  */
 
 /** what each user's personal set is called */
@@ -214,6 +221,282 @@ export async function tagsOnEach(kind, workIds) {
 		else each.set(workId, [row]);
 	}
 	return each;
+}
+
+/**
+ * The texts a user has put each of their tags on, each once, and whether each is a commentary. A tag kept on a
+ * commentary is on the text that commentary is on.
+ * @param {string} userId
+ * @param {string} [tagId] only this tag's
+ */
+function textsTagged(userId, tagId) {
+	const referent = alias(text_, 'referent');
+	return db
+		.selectDistinct({
+			tagId: textTag.tagId,
+			textId: sql`coalesce(${referent.id}, ${text_.id})`.mapWith(String),
+			commentary: sql`coalesce(${referent.type}, ${text_.type}) = 'commentary'`.mapWith(Boolean)
+		})
+		.from(textTag)
+		.innerJoin(text_, eq(text_.id, textTag.textId))
+		.leftJoin(referent, eq(referent.id, text_.commentaryOn))
+		.where(and(eq(textTag.userId, userId), tagId ? eq(textTag.tagId, tagId) : undefined));
+}
+
+/**
+ * The personae a user has put each of their tags on, by name: only those still theirs.
+ * @param {string} userId
+ * @param {string} [tagId] only this tag's
+ */
+function personaeTagged(userId, tagId) {
+	return db
+		.select({ tagId: personaTag.tagId, id: persona.id, name: persona.name })
+		.from(personaTag)
+		.innerJoin(persona, eq(persona.id, personaTag.personaId))
+		.innerJoin(
+			userPersona,
+			and(eq(userPersona.personaId, persona.id), eq(userPersona.userId, userId))
+		)
+		.where(and(eq(personaTag.userId, userId), tagId ? eq(personaTag.tagId, tagId) : undefined))
+		.orderBy(sql`lower(${persona.name})`);
+}
+
+/** a condition on the `tag` table: the user has put the tag on something */
+const usedBy = (/** @type {string} */ userId) =>
+	sql`exists (select 1 from ${textTag} where ${textTag.tagId} = ${tag.id} and ${textTag.userId} = ${userId}
+		union all
+		select 1 from ${personaTag} where ${personaTag.tagId} = ${tag.id} and ${personaTag.userId} = ${userId})`;
+
+/**
+ * A condition on the `tag` table: the user may rename the tag. It is one of theirs, not from any global set (nor ever
+ * imported), and nobody else has put it on anything (a use left by a deleted account counts as someone else's).
+ * @param {string} userId
+ */
+const renamableBy = (userId) =>
+	and(
+		eq(tag.imported, false),
+		usedBy(userId),
+		sql`not exists (select 1 from ${tagSetTag} where ${tagSetTag.tagId} = ${tag}.id)`,
+		sql`not exists (select 1 from ${textTag}
+				where ${textTag.tagId} = ${tag}.id and ${textTag.userId} is distinct from ${userId}
+			union all
+			select 1 from ${personaTag}
+				where ${personaTag.tagId} = ${tag}.id and ${personaTag.userId} is distinct from ${userId})`
+	);
+
+/**
+ * Renames a user's tag, where they may. There is still one tag of each name, so it can't take the name of another tag
+ * (see `useInstead`); the same name differently capitalized is a rename like any other.
+ * @param {string} userId
+ * @param {string} tagId
+ * @param {string} name
+ * @returns {Promise<'renamed' | 'blank' | 'taken' | 'refused'>}
+ */
+export async function renameTag(userId, tagId, name) {
+	const clean = cleanTagName(name);
+	if (!clean) return 'blank';
+	try {
+		// (one statement, so the tag can't come to be someone else's between the check and the change)
+		const renamed = await db
+			.update(tag)
+			.set({ name: clean })
+			.where(and(eq(tag.id, tagId), renamableBy(userId)))
+			.returning({ id: tag.id });
+		return renamed.length ? 'renamed' : 'refused';
+	} catch (error) {
+		// another tag has the name (the unique index on `match_name`)
+		if (/** @type {any} */ (error).cause?.code === '23505') return 'taken';
+		throw error;
+	}
+}
+
+/**
+ * The tag of this name, however it is capitalized, and the global sets it is in.
+ * @param {string} name
+ * @returns {Promise<{ id: string, name: string, sets: string[] } | null>}
+ */
+export async function tagCalled(name) {
+	const [found] = await db
+		.select({ id: tag.id, name: tag.name })
+		.from(tag)
+		.where(eq(tag.matchName, tagMatchForm(sql`${cleanTagName(name)}::text`)));
+	if (!found) return null;
+	const sets = await db
+		.select({ name: tagSet.name })
+		.from(tagSetTag)
+		.innerJoin(tagSet, eq(tagSet.id, tagSetTag.tagSetId))
+		.where(and(eq(tagSetTag.tagId, found.id), eq(tagSet.kind, 'global')))
+		.orderBy(tagSet.name);
+	return { ...found, sets: sets.map((s) => s.name) };
+}
+
+/**
+ * Puts an existing tag in place of one the user may rename, on everything that one is on, which leaves it on nothing
+ * (so the database deletes it). This is for a user who renames their tag to the other's name, so the other must be of
+ * the name given.
+ * @param {string} userId
+ * @param {string} tagId the tag being replaced
+ * @param {string} otherId the tag to use
+ * @param {string} name
+ * @returns {Promise<'replaced' | 'refused' | 'gone'>} 'gone' if there is no such other tag of that name
+ */
+export function useInstead(userId, tagId, otherId, name) {
+	return db.transaction(async (tx) => {
+		// (locked first, so nobody else can put it on anything between the check and the change)
+		await tx.select({ id: tag.id }).from(tag).where(eq(tag.id, tagId)).for('update');
+		const [mine] = await tx
+			.select({ id: tag.id })
+			.from(tag)
+			.where(and(eq(tag.id, tagId), renamableBy(userId)));
+		if (!mine) return 'refused';
+		const [other] = await tx
+			.select({ id: tag.id })
+			.from(tag)
+			.where(
+				and(eq(tag.id, otherId), eq(tag.matchName, tagMatchForm(sql`${cleanTagName(name)}::text`)))
+			)
+			.for('key share');
+		if (!other || otherId === tagId) return 'gone';
+		for (const table of [textTag, personaTag]) {
+			const uses = and(eq(table.tagId, tagId), eq(table.userId, userId));
+			const rows = await tx.select().from(table).where(uses);
+			if (!rows.length) continue;
+			// (where the other tag is there already, it stays as it is)
+			await tx
+				.insert(table)
+				.values(/** @type {any} */ (rows.map((row) => ({ ...row, tagId: otherId }))))
+				.onConflictDoNothing();
+			await tx.delete(table).where(uses);
+		}
+		return 'replaced';
+	});
+}
+
+/**
+ * Every tag a user has put on anything, by name: the texts (commentaries apart) and personae they have put it on,
+ * and the global sets it is in (none = a personal tag).
+ * @param {string} userId
+ * @returns {Promise<import('#lib/tagList.js').ListedTag[]>}
+ */
+export async function tagsUsedBy(userId) {
+	const used = await db
+		.select({ id: tag.id, name: tag.name })
+		.from(tag)
+		.where(usedBy(userId))
+		.orderBy(sql`lower(${tag.name})`);
+	if (!used.length) return [];
+	const listed = await db
+		.select({ tagId: tagSetTag.tagId, set: tagSet.name })
+		.from(tagSetTag)
+		.innerJoin(tagSet, eq(tagSet.id, tagSetTag.tagSetId))
+		.where(
+			and(
+				eq(tagSet.kind, 'global'),
+				inArray(
+					tagSetTag.tagId,
+					used.map((t) => t.id)
+				)
+			)
+		)
+		.orderBy(tagSet.name);
+	const sets = Map.groupBy(listed, (row) => row.tagId);
+	const texts = Map.groupBy(await textsTagged(userId), (row) => row.tagId);
+	const personae = Map.groupBy(await personaeTagged(userId), (row) => row.tagId);
+	/** the tag's texts that are, or aren't, commentaries */
+	const ids = (/** @type {string} */ id, /** @type {boolean} */ commentary) =>
+		texts
+			.get(id)
+			?.filter((row) => row.commentary === commentary)
+			.map((row) => row.textId) ?? [];
+	return used.map((t) => ({
+		...t,
+		textIds: ids(t.id, false),
+		commentaryIds: ids(t.id, true),
+		personaIds: personae.get(t.id)?.map((row) => row.id) ?? [],
+		sets: sets.get(t.id)?.map((row) => row.set) ?? []
+	}));
+}
+
+/**
+ * Everything about one of the tags a user has used: its own properties, what each global set says of it, and the
+ * texts, commentaries and personae they have put it on. A text or commentary they may no longer read is counted, but
+ * nothing else about it is told.
+ * @param {string} userId
+ * @param {string} tagId
+ * @returns {Promise<null | {
+ *   id: string, name: string, imported: boolean, createdAt: string, firstUsed: string, editable: boolean,
+ *   sets: { id: string, name: string, description: string | null, version: string | null, sourceUrl: string | null,
+ *     licenseUrl: string | null, attribution: string | null, code: string | null, broader: string | null,
+ *     notes: string | null, records: Record<string, unknown>[] | null }[],
+ *   texts: ({ id: string, title: string, productionStatus: string, visibility: string } | null)[],
+ *   commentaries: ({ id: string, title: string, productionStatus: string, visibility: string } | null)[],
+ *   personae: { id: string, name: string }[]
+ * }>} null if the user has not used the tag
+ */
+export async function usedTag(userId, tagId) {
+	const [row] = await db
+		.select({ id: tag.id, name: tag.name, imported: tag.imported, createdAt: tag.createdAt })
+		.from(tag)
+		.where(and(eq(tag.id, tagId), usedBy(userId)));
+	if (!row) return null;
+	const first = await Promise.all(
+		[textTag, personaTag].map(async (table) => {
+			const [{ at }] = await db
+				.select({ at: min(table.createdAt) })
+				.from(table)
+				.where(and(eq(table.tagId, tagId), eq(table.userId, userId)));
+			return at;
+		})
+	);
+	const [editable] = await db
+		.select({ id: tag.id })
+		.from(tag)
+		.where(and(eq(tag.id, tagId), renamableBy(userId)));
+	const broader = alias(tag, 'broader');
+	const sets = await db
+		.select({
+			id: tagSet.id,
+			name: tagSet.name,
+			description: tagSet.description,
+			version: tagSet.version,
+			sourceUrl: tagSet.sourceUrl,
+			licenseUrl: tagSet.licenseUrl,
+			attribution: tagSet.attribution,
+			code: tagSetTag.code,
+			broader: broader.name,
+			notes: tagSetTag.notes,
+			records: tagSetTag.records
+		})
+		.from(tagSetTag)
+		.innerJoin(tagSet, eq(tagSet.id, tagSetTag.tagSetId))
+		.leftJoin(broader, eq(broader.id, tagSetTag.parentTagId))
+		.where(and(eq(tagSetTag.tagId, tagId), eq(tagSet.kind, 'global')))
+		.orderBy(tagSet.name);
+	const texts = await Promise.all(
+		(await textsTagged(userId, tagId)).map(async ({ textId, commentary }) => {
+			const s = await standing(userId, textId);
+			if (!s?.read) return { commentary, text: null };
+			const { id, title, productionStatus, visibility } = s.row;
+			return { commentary, text: { id, title, productionStatus, visibility } };
+		})
+	);
+	// by title, with those that can't be named last
+	texts.sort(({ text: a }, { text: b }) =>
+		a && b ? a.title.localeCompare(b.title) : a ? -1 : b ? 1 : 0
+	);
+	/** those that are, or aren't, commentaries */
+	const those = (/** @type {boolean} */ commentary) =>
+		texts.filter((t) => t.commentary === commentary).map((t) => t.text);
+	return {
+		...row,
+		createdAt: row.createdAt.toISOString(),
+		firstUsed: new Date(Math.min(...first.filter((at) => at !== null).map(Number))).toISOString(),
+		editable: !!editable,
+		sets: /** @type {any} */ (sets),
+		texts: those(false),
+		commentaries: those(true),
+		personae: (await personaeTagged(userId, tagId)).map(({ id, name }) => ({ id, name }))
+	};
 }
 
 /** The credits and licences of the global sets, each once, to show wherever their tags are offered. */

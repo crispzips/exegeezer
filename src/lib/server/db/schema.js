@@ -527,8 +527,8 @@ export const personaFollow = pgTable(
 // ---------------------------------------------------------------------------
 // Tags. A tag is just a name, and there is one of each name (ignoring case, and with every kind of apostrophe
 // alike) for everyone: no user owns a tag, and the same tag can be in many sets. A set's kind says what it is:
-// - 'global': a set we add deliberately, for everyone (the first is Thema, loaded by scripts/import-thema.mjs). What
-//   is in it is listed in `tag_set_tag`.
+// - 'global': a set we add deliberately, for everyone (Thema, loaded by scripts/import-thema.mjs, and the Isis
+//   Bibliography's, loaded by scripts/import-isiscb.mjs). What is in it is listed in `tag_set_tag`.
 // - 'personal': one for each user, made up of the tags that user has put on anything. Nothing is filed in it by hand:
 //   it is read from the tags on work (`text_tag`, `persona_tag`), so it can't fall out of step with them.
 // `tag_set_member` answers what is in a set of either kind. Users who share tags are neighbors in what they write
@@ -606,6 +606,9 @@ export const tagSetTag = pgTable(
     // the broader tag it falls under in this set (null = top level); it must be in the same set
     parentTagId: uuid("parent_tag_id"),
     notes: text("notes"),
+    // the source's own records behind the tag, with every column of each, for sets that have more to say than the
+    // above (IsisCB: an array, as more than one record can have the name)
+    records: jsonb("records"),
   },
   (table) => [
     primaryKey({ columns: [table.tagSetId, table.tagId] }),

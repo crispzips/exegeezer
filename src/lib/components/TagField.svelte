@@ -1,14 +1,16 @@
 <script>
 	import { untrack } from 'svelte';
 	import { cleanTagName, matchForm } from '#lib/tagNames.js';
+	import TagCredits from '#lib/components/TagCredits.svelte';
 
 	/**
 	 * The tags on one of the user's texts or personae, and the field for adding more. While a name is being typed, tags
-	 * from the global sets that might serve in its place are offered. Changes are saved as they are made.
+	 * from the global sets that might serve in its place are offered. Changes are saved as they are made, and
+	 * `onchange` is run after each.
 	 *
-	 * @type {{ kind: 'text' | 'persona', id: string }}
+	 * @type {{ kind: 'text' | 'persona', id: string, onchange?: () => void }}
 	 */
-	let { kind, id } = $props();
+	let { kind, id, onchange } = $props();
 
 	/** @typedef {{ id: string, name: string, global: boolean }} Tag */
 	/** @typedef {{ id: string, name: string, set: string, broader: string | null, covers: string | null }} Found */
@@ -83,6 +85,7 @@
 			if (at !== url) return false;
 			({ tags, credits } = state);
 			loaded = true;
+			if (method !== 'GET') onchange?.();
 			return true;
 		} catch {
 			if (at === url)
@@ -125,7 +128,6 @@
 	}
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- the licence links leave the app for an outside site -->
 <div class="flex flex-col gap-1.5 text-sm">
 	<span class="text-grey3">Tags</span>
 	{#if tags.length}
@@ -194,14 +196,6 @@
 	{/if}
 	{#if message}<p role="alert" class="text-red">{message}</p>{/if}
 	{#if found.length || tags.some((t) => t.global)}
-		<p class="text-xs text-grey3">
-			{#each credits as credit (credit.attribution)}
-				{#if credit.attribution}
-					<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" class="underline"
-						>{credit.attribution}</a
-					>
-				{/if}
-			{/each}
-		</p>
+		<TagCredits {credits} />
 	{/if}
 </div>

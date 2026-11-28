@@ -70,7 +70,8 @@
 			<button onclick={() => dialogEl?.close()} aria-label="Close" class="ml-2 rounded-md px-2 py-1 text-lg leading-none hover:bg-taupe2">×</button>
 		</div>
 	</div>
-	<div class="mt-3 min-h-0 flex-1 overflow-y-auto">
+	<!-- (in the icon view the sides leave room for an expanded label, which this box would otherwise clip) -->
+	<div class="mt-3 min-h-0 flex-1 overflow-y-auto {view === 'icons' ? 'px-8' : ''}">
 		{#if texts === null}
 			<p class="text-sm text-grey3">Loading…</p>
 		{:else if texts.length}

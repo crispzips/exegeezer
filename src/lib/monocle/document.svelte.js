@@ -6,12 +6,12 @@ import { toItems } from './items.js';
 import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
 
 /**
- * What the user is to the open text and where it stands. A new text is its writer's private manuscript.
+ * What the user is to the open text and where it stands. A new text is its writer's private draft.
  * @typedef {{ access: 'author' | 'editor' | 'reader', type: string, productionStatus: string, visibility: string,
  *   canComment: boolean, repressible: boolean, lockedIds: string[] }} Standing
  */
 /** @returns {Standing} */
-export const newStanding = () => ({ access: 'author', type: 'original', productionStatus: 'manuscript', visibility: 'private', canComment: true, repressible: false, lockedIds: [] });
+export const newStanding = () => ({ access: 'author', type: 'original', productionStatus: 'draft', visibility: 'private', canComment: true, repressible: false, lockedIds: [] });
 
 // ---- The open text is remembered, so a refresh (or coming back by the menu) returns to it ----
 const REMEMBER_TEXT = 'exegeezer.text';

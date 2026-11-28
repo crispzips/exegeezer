@@ -34,7 +34,7 @@
                 <button role="menuitem" onclick={whole.duplicate} aria-label="Duplicate text" use:tip={'Duplicate text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><CopyPlus /></button>
             {/if}
             {#if access !== 'reader' && !whole.permanent}
-                <button role="menuitem" onclick={() => whole.request('delete')} aria-label={access === 'editor' ? 'Propose burning' : 'Burn text'} use:tip={access === 'editor' ? 'Propose burning' : 'Burn text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>
+                <button role="menuitem" onclick={() => whole.request('delete')} aria-label={access === 'editor' ? 'Propose deleting' : 'Delete text'} use:tip={access === 'editor' ? 'Propose deleting' : 'Delete text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>
             {/if}
             {#if access === 'author' && !doc.publicized && !doc.standing.lockedIds.length}
                 <button role="menuitem" onclick={() => !settings.commenting && whole.request('wipe')} aria-label="Wipe clean" aria-disabled={settings.commenting} use:tip={settings.commenting ? "Wipe clean (the text can't be changed while commenting)" : 'Wipe clean'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 {settings.commenting ? 'cursor-not-allowed opacity-60' : 'hover:bg-taupe2'}"><ToiletRoll /></button>

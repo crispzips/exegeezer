@@ -7,7 +7,7 @@ export async function GET({ locals }) {
 	return json(await listTexts(locals));
 }
 
-/** Create a text from `{ title?, visibility, items, importedDetails? }` (visibility is required: 'private' or 'public'; it starts as a manuscript); responds with its id. `rallyStyle` (optional) is its default rally type. */
+/** Create a text from `{ title?, visibility, items, importedDetails? }` (visibility is required: 'private' or 'public'; it starts as a draft); responds with its id. `rallyStyle` (optional) is its default rally type. */
 export async function POST({ request, locals }) {
 	if (!locals.user) error(401, 'Sign in to use your texts');
 	const body = await request.json().catch(() => null);

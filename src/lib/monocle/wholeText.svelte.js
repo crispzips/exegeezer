@@ -1,6 +1,6 @@
 const PERMANENT = ['published', 'recanted', 'burned'];
 
-/** The whole-text menu in the title bar: about, settings, duplicate, burn, wipe clean and repressing. */
+/** The whole-text menu in the title bar: about, settings, duplicate, delete, wipe clean and repressing. */
 export class WholeText {
     /** @type {{ id: string } | null} */
     settingsRequest = $state(null);
@@ -109,10 +109,10 @@ export class WholeText {
         doc.deleteRequest =
             kind === 'delete'
                 ? {
-                      title: proposing ? 'Propose burning this text?' : 'Burn this whole text?',
-                      message: `Burning ${name} destroys everything of it: its words, its details and every commentary on it. This cannot be undone.${proposing ? ' It happens only if its authors agree.' : ''}`,
-                      confirm: proposing ? 'Propose burning' : 'Burn text',
-                      run: () => this.run(`/api/texts/${id}`, 'DELETE', 'burn the text', this.unload)
+                      title: proposing ? 'Propose deleting this text?' : 'Delete this whole text?',
+                      message: `Deleting ${name} destroys everything of it: its words, its details and every commentary on it. This cannot be undone.${proposing ? ' It happens only if its authors agree.' : ''}`,
+                      confirm: proposing ? 'Propose deleting' : 'Delete text',
+                      run: () => this.run(`/api/texts/${id}`, 'DELETE', 'delete the text', this.unload)
                   }
                 : {
                       title: 'Wipe this text clean?',

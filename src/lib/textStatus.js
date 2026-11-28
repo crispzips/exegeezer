@@ -1,12 +1,16 @@
 /**
- * How far along a text is. New texts start as manuscripts. A private text can be circulated (shared with chosen users
- * and groups) but never published; only a public text is published. A published, public text (a publication) can later
- * be repressed: recanted or burned. Those two are set by repressing, never chosen from a list.
+ * How far along a text is. New texts are drafts, and stay so until they are circulated (shared with chosen users and
+ * groups), which makes them manuscripts, or published. Circulating is something done to a private text, not a status of
+ * it. Only a public text is published, but making a text public doesn't publish it: any other status can be public. A published, public text (a publication) can later be repressed: recanted or
+ * burned. Those two are set by repressing, never chosen from a list.
  */
-export const PRODUCTION_STATUSES = ['idea', 'manuscript', 'under review', 'circulated', 'published', 'recanted', 'burned'];
-export const DEFAULT_PRODUCTION_STATUS = 'manuscript';
-/** the statuses a text's settings can choose among */
-export const CHOOSABLE_STATUSES = ['idea', 'manuscript', 'under review', 'circulated', 'published'];
+export const PRODUCTION_STATUSES = ['draft', 'idea', 'manuscript', 'under review', 'published', 'recanted', 'burned'];
+export const DEFAULT_PRODUCTION_STATUS = 'draft';
+/**
+ * The statuses a text's settings can choose among. Which of "draft" and "manuscript" is one of them depends on whether
+ * the text has ever been circulated. @param {boolean} circulated
+ */
+export const choosableStatuses = (circulated) => [circulated ? 'manuscript' : 'draft', 'idea', 'under review', 'published'];
 
 /** Who can see a text. Chosen by the user when the text is created. */
 export const VISIBILITIES = ['private', 'public'];

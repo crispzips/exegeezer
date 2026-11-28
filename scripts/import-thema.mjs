@@ -78,6 +78,8 @@ try {
 		if (new Set(tagOf.values()).size !== entries.length) {
 			throw new Error('Two codes have the same heading, which a tag set cannot hold');
 		}
+		// imported tags are kept for good, those a user had made first included
+		await tx`update tag set imported = true where id in ${tx([...tagOf.values()])} and not imported`;
 		const respelled = await tx`
 			update tag set name = i.name
 			from jsonb_to_recordset(${headings}) as i(code text, name text)

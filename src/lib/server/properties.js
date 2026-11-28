@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { persona, userGroup, user } from '#lib/server/db/schema.js';
+import { userGroup, user } from '#lib/server/db/schema.js';
 import { UUID } from '#lib/server/access.js';
 import { propose } from '#lib/server/consent.js';
 import { planStatus } from '#lib/server/actions.js';
@@ -21,7 +21,8 @@ const share = (s) => ({ userId: s.userId ?? null, groupId: s.groupId ?? null, pr
 const ids = (v) => (Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string' && UUID.test(x)) ? [...new Set(/** @type {string[]} */ (v))] : null);
 
 /**
- * Change a text's settings: any of `Change`'s fields. What needs others' agreement waits for it.
+ * Change a text's settings: any of `Change`'s fields. What needs others' agreement waits for it. An author or editor
+ * named who isn't one yet is invited, each on their own; until they have joined, the rest is saved without them.
  * @param {string} id
  * @param {App.Locals} locals
  * @param {Record<string, unknown>} next
@@ -60,22 +61,27 @@ export async function changeProperties(id, locals, next) {
 		}
 	}
 
+	/** the authors and editors asked for, where they differ from what the text has */
+	let authors = /** @type {string[] | null} */ (null);
+	let editors = /** @type {string[] | null} */ (null);
+	/** @type {Set<string>} */
+	let own = new Set();
 	if (next.personaIds !== undefined) {
 		const list = ids(next.personaIds);
 		if (!list?.length) return bad('Choose at least one author.');
 		if (JSON.stringify(list) !== JSON.stringify(had.personaIds)) {
-			const choices = new Set((await authorChoices(locals)).map((c) => c.id));
-			// only your own personae can be brought in, and one of them stays, so saving never shuts you out of the text
-			if (!list.every((p) => had.personaIds.includes(p) || choices.has(p)) || !list.some((p) => choices.has(p))) return bad('Choose at least one of your personae as an author.');
-			change.personaIds = list;
+			own = new Set((await authorChoices(locals)).map((c) => c.id));
+			// one of your own stays, so saving never shuts you out of the text
+			if (!list.some((p) => own.has(p))) return bad('Choose at least one of your personae as an author.');
+			authors = list;
 		}
 	}
 	if (next.editorIds !== undefined) {
 		const list = ids(next.editorIds);
 		if (!list) return bad('Choose editors from the list.');
 		if (sorted(list) !== sorted(had.editorIds)) {
-			if (list.length && (await db.select({ id: persona.id }).from(persona).where(inArray(persona.id, list))).length !== list.length) return bad('Choose editors from the list.');
-			change.editorIds = list;
+			if (list.some((p) => (authors ?? had.personaIds).includes(p))) return bad('An author needs no editing role as well.');
+			editors = list;
 		}
 	}
 	if (next.shares !== undefined) {
@@ -96,6 +102,33 @@ export async function changeProperties(id, locals, next) {
 		}
 	}
 
-	if (!Object.keys(change).length) return { ok: true, done: true };
-	return propose(uid, { action: 'properties', textId: id, payload: change });
+	const invitations = [
+		...(authors ?? []).filter((p) => !had.personaIds.includes(p)).map((personaId) => ({ role: 'author', personaId })),
+		...(editors ?? []).filter((p) => !had.editorIds.includes(p)).map((personaId) => ({ role: 'editor', personaId }))
+	];
+	let invited = false;
+	for (const payload of invitations) {
+		const asked = await propose(uid, { action: 'invite', textId: id, payload });
+		if ('status' in asked) return asked;
+		if (!asked.done) invited = true;
+	}
+	// those who have joined are now among the authors and editors; what is left to do is order them and take others off
+	const now = invitations.length ? await loadTextProperties(id, locals) : had;
+	if (!now) return { ok: false, status: 404, message: 'No such text' };
+	let held = false;
+	if (authors) {
+		const keep = authors.filter((p) => now.personaIds.includes(p));
+		if (!keep.some((p) => own.has(p))) held = true;
+		else if (JSON.stringify(keep) !== JSON.stringify(now.personaIds)) change.personaIds = keep;
+	}
+	if (editors) {
+		const keep = editors.filter((p) => now.editorIds.includes(p));
+		if (sorted(keep) !== sorted(now.editorIds)) change.editorIds = keep;
+	}
+
+	const waiting = invited ? `Invited. Whoever was invited joins once everyone who has a say has agreed.${held ? ' Until then the authors stay as they are.' : ''}` : '';
+	if (!Object.keys(change).length) return { ok: true, done: !invited, ...(invited ? { message: waiting } : {}) };
+	const outcome = await propose(uid, { action: 'properties', textId: id, payload: change });
+	if (!outcome.ok || !invited) return outcome;
+	return { ok: true, done: false, message: outcome.done ? `Saved. ${waiting}` : `${waiting} ${outcome.message}` };
 }

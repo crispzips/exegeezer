@@ -69,7 +69,7 @@ const PERSONA_FOLLOWS = {
 	10: ['8B', '9A', '3+7']
 };
 
-const STATUSES = ['manuscript', 'published', 'under review', 'manuscript'];
+const STATUSES = ['draft', 'published', 'under review', 'draft'];
 
 const sql = postgres(DATABASE_URL, { onnotice: () => {} });
 try {
@@ -197,8 +197,8 @@ try {
 				by: [mine[j % mine.length]],
 				of: on.id,
 				title: commentaryTitle(on.authors, on.title),
-				// (a private text is never "published": it is circulated)
-				status: j % 11 === 10 && STATUSES[(j + 1) % STATUSES.length] === 'published' ? 'circulated' : STATUSES[(j + 1) % STATUSES.length],
+				// (a private text is never "published")
+				status: j % 11 === 10 && STATUSES[(j + 1) % STATUSES.length] === 'published' ? 'draft' : STATUSES[(j + 1) % STATUSES.length],
 				vis: j % 11 === 10 ? 'private' : 'public',
 				bodies
 			});

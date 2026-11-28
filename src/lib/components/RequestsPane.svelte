@@ -35,8 +35,8 @@
 
 	/** @param {(typeof requests)[number]} r */
 	function agree(r) {
-		const burning = r.what === 'Burn' || r.what.includes('extreme prejudice');
-		if (burning && !confirm(`${r.what}: this can never be undone. Agree?`)) return;
+		const forGood = r.what === 'Burn' || r.what === 'Delete' || r.what.includes('extreme prejudice');
+		if (forGood && !confirm(`${r.what}: this can never be undone. Agree?`)) return;
 		if (r.what.includes('“published”') && !confirm('Publishing is for good: a published, public text can never be deleted. Agree?')) return;
 		send(`/api/proposals/${r.id}`, { agree: true });
 	}

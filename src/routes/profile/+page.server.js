@@ -20,7 +20,7 @@ export const load = async ({ locals }) => {
 	const [row] = await db.select().from(user).where(eq(user.id, locals.user.id));
 	const texts = (
 		await db
-			.select({ id: text_.id, title: text_.title, type: text_.type, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
+			.select({ id: text_.id, title: text_.title, type: text_.type, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 			.from(text_)
 			.where(or(ownedBy(locals.user.id), editedBy(locals.user.id)))
 			.orderBy(desc(text_.updatedAt))
@@ -214,7 +214,7 @@ export const actions = {
 		const s_ = await standing(locals.user.id, id);
 		if (!s_?.read) return fail(404, { textMessage: 'Text not found.' });
 		if (isPermanent(s_.row)) return fail(409, { textMessage: LOCKED_MESSAGE });
-		const asked = await propose(locals.user.id, { action: 'burn', textId: id });
+		const asked = await propose(locals.user.id, { action: 'delete', textId: id });
 		if ('status' in asked) return fail(asked.status, { textMessage: asked.message });
 		return asked.done ? { textDeleted: true } : { notice: asked.message };
 	}

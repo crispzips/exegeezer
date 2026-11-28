@@ -11,7 +11,7 @@
 <p class="text-xs text-grey3">
 	{#each credits as credit (credit.attribution)}
 		{#if credit.attribution}
-			<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" class="underline"
+			<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" class="block underline"
 				>{credit.attribution}</a
 			>
 		{/if}

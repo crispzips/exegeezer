@@ -216,13 +216,13 @@ export async function tagsOnEach(kind, workIds) {
 	return each;
 }
 
-/** The credit and licence of each global set, to show wherever its tags are offered. */
+/** The credits and licences of the global sets, each once, to show wherever their tags are offered. */
 export function globalCredits() {
 	return db
-		.select({ name: tagSet.name, attribution: tagSet.attribution, licenseUrl: tagSet.licenseUrl })
+		.selectDistinct({ attribution: tagSet.attribution, licenseUrl: tagSet.licenseUrl })
 		.from(tagSet)
 		.where(eq(tagSet.kind, 'global'))
-		.orderBy(tagSet.name);
+		.orderBy(tagSet.attribution);
 }
 
 /** the part of a set's notes that lists other names for what a tag covers (Thema's wording) */

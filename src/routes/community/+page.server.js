@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { allIds, cardsFor, personaCardsFor, relatedIds, relatedPersonaIds, searchIds, searchPersonaIds, setFollowingPersona, setFollowingUser } from '#lib/server/community.js';
+import { correspondenceOf } from '#lib/server/correspondence.js';
 
 const uniq = (/** @type {string[][]} */ ...lists) => [...new Set(lists.flat())];
 
@@ -19,6 +20,8 @@ export const load = async ({ locals, url }) => {
 
 	const rel = await relatedIds(me);
 	const personae = await relatedPersonaIds(me);
+	const correspondents = (await correspondenceOf(me)).filter((c) => c.state === 'accepted');
+	const emails = Object.fromEntries(correspondents.map((c) => [c.userId, c.email]));
 	const rows = [
 		{
 			key: 'similarity',
@@ -28,6 +31,7 @@ export const load = async ({ locals, url }) => {
 		},
 		{ key: 'republic', title: 'Republic of letters', note: 'Personae who have commented on your texts, and personae on whose texts you have commented.', users: [], personae: await personaeFor(uniq(personae.commentedOnMine, personae.iCommentedOn)) },
 		{ key: 'amiables', title: 'Amiables', note: 'Users and personae you follow, users who follow you or your personae, and the owners of anthologies and collections you follow.', users: await users(uniq(rel.iFollow, rel.followMe)), personae: await personaeFor(personae.iFollow) },
+		{ key: 'correspondents', title: 'Correspondents', note: 'Users you correspond with: you each see the other’s email address, until either of you ends it.', users: (await users(correspondents.map((c) => c.userId))).map((u) => ({ ...u, email: emails[u.id] })) },
 		// everyone who matches is what the search found
 		{ key: 'everyone', title: 'Everyone', note: 'All users, oldest accounts first.', users: results ?? (await users(await allIds(me))) }
 	];

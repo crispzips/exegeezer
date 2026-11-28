@@ -143,7 +143,7 @@
 		resetPersonaDraft();
 	}
 	const tabs = ['Profile', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation', 'Settings'];
-	const awaiting = $derived(data.requests.filter((r) => r.awaitingMe).length);
+	const awaiting = $derived(data.requests.filter((r) => r.awaitingMe).length + data.correspondence.filter((c) => c.state === 'received').length);
 	// `?tab=settings` (where /settings leads) opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Profile';
 	let tab = $state(tabFor(page.url));
@@ -322,7 +322,7 @@
 			</div>
 		{:else if tab === 'Requests'}
 			<div role="tabpanel" id="panel-Requests" aria-labelledby="tab-Requests">
-				<RequestsPane requests={data.requests} renunciations={data.renunciations} />
+				<RequestsPane requests={data.requests} correspondence={data.correspondence} renunciations={data.renunciations} />
 			</div>
 		{:else if tab === 'Circulation'}
 			<div role="tabpanel" id="panel-Circulation" aria-labelledby="tab-Circulation">

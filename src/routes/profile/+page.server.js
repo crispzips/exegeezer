@@ -7,6 +7,7 @@ import { authorIds, commentaryBy, commentaryOverview, loadText, namedAuthors } f
 import { globalCredits, tagsOnEach, tagsUsedBy } from '#lib/server/tags.js';
 import { changeProperties } from '#lib/server/properties.js';
 import { propose, proposalsFor } from '#lib/server/consent.js';
+import { correspondenceOf } from '#lib/server/correspondence.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { circulatedTo, groupsOf, renunciationsOf } from '#lib/server/circulation.js';
 import { ownedBy } from '#lib/server/ownership.js';
@@ -61,6 +62,8 @@ export const load = async ({ locals }) => {
 	return {
 		hasPassword: credentials.length > 0,
 		requests: await proposalsFor(locals.user.id),
+		// requests to correspond that are waiting (those accepted are listed on the community page)
+		correspondence: (await correspondenceOf(locals.user.id)).filter((c) => c.state !== 'accepted'),
 		circulated: await circulatedTo(locals.user.id),
 		groups: await groupsOf(locals.user.id),
 		renunciations: await renunciationsOf(locals.user.id),

@@ -1,4 +1,5 @@
 <script>
+	import CorrespondenceButton from '#lib/components/CorrespondenceButton.svelte';
 	import FollowButton from '#lib/components/FollowButton.svelte';
 	import PublicTexts from '#lib/components/PublicTexts.svelte';
 	import PersonaCard from '#lib/components/PersonaCard.svelte';
@@ -27,6 +28,9 @@
 			<FollowButton field="userId" id={user.id} {name} following={user.following} />
 		</div>
 		{#if form?.message}<p role="alert" class="mt-3 text-sm text-red">{form.message}</p>{/if}
+		<div class="mt-4 flex">
+			{#key user.id}<CorrespondenceButton userId={user.id} {name} state={data.correspondence?.state ?? null} email={data.correspondence?.email ?? null} />{/key}
+		</div>
 		{#if user.bio}<p class="mt-4 text-sm whitespace-pre-line text-dark">{user.bio}</p>{/if}
 
 		<hr class="my-6 border-taupe3" />

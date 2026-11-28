@@ -474,6 +474,33 @@ export const userPersonaRelations = relations(userPersona, ({ one }) => ({
 }));
 
 // ---------------------------------------------------------------------------
+// Correspondence between two users: one asks for it and the other accepts. From then each is told the other's email
+// address, until either ends it. Declining, withdrawing and ending all remove the row.
+// ---------------------------------------------------------------------------
+
+export const correspondence = pgTable(
+  "correspondence",
+  {
+    requesterId: text("requester_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    recipientId: text("recipient_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    // null while the request waits for an answer
+    acceptedAt: timestamp("accepted_at"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.requesterId, table.recipientId] }),
+    // one row for a pair of users, whichever of them asked
+    uniqueIndex("correspondence_pair_idx").on(sql`least(${table.requesterId}, ${table.recipientId})`, sql`greatest(${table.requesterId}, ${table.recipientId})`),
+    index("correspondence_recipientId_idx").on(table.recipientId),
+    check("correspondence_not_self_check", sql`${table.requesterId} <> ${table.recipientId}`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Following. A user follows another user, or an anthology or a collection (those two don't exist yet, so for now
 // only users can be followed; their ids will simply be stored in `target_id`). `owner_id` is always the user
 // the followed thing belongs to (for a user, themself), so following someone's anthology or collection makes

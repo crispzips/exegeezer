@@ -1,16 +1,18 @@
 <script>
 	import { invalidateAll } from '$app/navigation';
+	import { correspond } from '#lib/correspondence.js';
 
 	/**
-	 * What is waiting for agreement (the user's, or others' on something the user asked), and the renunciations the
-	 * user's personae have made.
+	 * What is waiting for agreement (the user's, or others' on something the user asked), requests to correspond in
+	 * either direction, and the renunciations the user's personae have made.
 	 *
 	 * @type {{
 	 *   requests: { id: string, textId: string | null, title: string | null, authors: string[], persona: string | null, what: string, mine: boolean, agreed: number, needed: number, awaitingMe: boolean }[],
+	 *   correspondence: import('#lib/correspondence.js').Correspondence[],
 	 *   renunciations: { textId: string, personaId: string, persona: string, title: string, visibility: string, extreme: boolean, createdAt: string }[]
 	 * }}
 	 */
-	let { requests, renunciations } = $props();
+	let { requests, correspondence, renunciations } = $props();
 
 	let message = $state('');
 	let busy = $state(false);
@@ -33,6 +35,15 @@
 		}
 	}
 
+	/** @param {string} userId @param {'accept' | 'end'} action */
+	async function answerCorrespondence(userId, action) {
+		if (busy) return;
+		busy = true;
+		message = await correspond(userId, action);
+		await invalidateAll();
+		busy = false;
+	}
+
 	/** @param {(typeof requests)[number]} r */
 	function agree(r) {
 		const forGood = r.what === 'Burn' || r.what === 'Delete' || r.what.includes('extreme prejudice');
@@ -46,7 +57,7 @@
 	{#if message}<p role="status">{message}</p>{/if}
 	<section aria-label="Waiting for agreement">
 		<h2 class="mb-1 font-medium text-dark">Waiting for agreement</h2>
-		{#if requests.length}
+		{#if requests.length || correspondence.length}
 			<ul class="divide-y divide-taupe3">
 				{#each requests as r (r.id)}
 					<li class="flex flex-wrap items-center gap-2 py-2">
@@ -62,6 +73,19 @@
 						{:else}
 							<button type="button" disabled={busy} onclick={() => send(`/api/proposals/${r.id}`, { agree: false })} class="rounded-md border border-taupe3 px-3 py-1 hover:bg-taupe2">{r.mine ? 'Withdraw' : 'Decline'}</button>
 						{/if}
+					</li>
+				{/each}
+				{#each correspondence as c (c.userId)}
+					{@const who = c.name || 'No name'}
+					<li class="flex flex-wrap items-center gap-2 py-2">
+						<p class="min-w-0 flex-1 text-dark">
+							{#if c.state === 'received'}<a href="/user/{encodeURIComponent(c.userId)}" class="underline">{who}</a> asks to correspond with you{:else}You asked to correspond with <a href="/user/{encodeURIComponent(c.userId)}" class="underline">{who}</a>{/if}
+							<span class="block text-xs text-grey3">If accepted, you each see the other's email address.</span>
+						</p>
+						{#if c.state === 'received'}
+							<button type="button" disabled={busy} onclick={() => answerCorrespondence(c.userId, 'accept')} class="rounded-md bg-accent px-3 py-1 font-medium text-on-accent hover:bg-accent/90 disabled:opacity-50">Accept</button>
+						{/if}
+						<button type="button" disabled={busy} onclick={() => answerCorrespondence(c.userId, 'end')} class="rounded-md border border-taupe3 px-3 py-1 hover:bg-taupe2">{c.state === 'received' ? 'Decline' : 'Withdraw'}</button>
 					</li>
 				{/each}
 			</ul>

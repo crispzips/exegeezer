@@ -9,10 +9,10 @@
 	 * used can be renamed here (click its name); given the name of another tag, the user is asked whether to put that
 	 * one in its place. `onrename` is run after either.
 	 *
-	 * With `everyone` (the admin page), it is any tag in use, with everyone's uses of it, and nothing to change; a text
+	 * With `everyone` (the admin page; `'public'` for the search page, which leaves out private texts), it is any tag in use, with everyone's uses of it, and nothing to change; a text
 	 * marked as not `open` to the viewer is named but not linked.
 	 *
-	 * @type {{ onrename?: () => void, everyone?: boolean }}
+	 * @type {{ onrename?: () => void, everyone?: boolean | 'public' }}
 	 */
 	let { onrename, everyone = false } = $props();
 
@@ -44,7 +44,7 @@
 		question = null;
 		dialog?.showModal();
 		try {
-			const res = await fetch(`/api/${everyone ? 'admin/tags' : 'tags/used'}/${id}`);
+			const res = await fetch(`/api/${everyone === 'public' ? 'tags/public' : everyone ? 'admin/tags' : 'tags/used'}/${id}`);
 			if (!res.ok) throw new Error(`${res.status}`);
 			const found = await res.json();
 			if (asked === id) tag = found;

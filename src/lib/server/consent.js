@@ -213,7 +213,7 @@ export async function proposalsFor(uid) {
 	return listed(rows, uid);
 }
 
-/** Everything that is waiting for agreement, whoever it concerns. For admins, who only look. */
+/** Everything that is waiting for agreement, whoever it concerns. For the search and admin pages, which only look. */
 export async function allProposals() {
 	return listed(await db.select().from(proposal).orderBy(asc(proposal.createdAt)), null);
 }

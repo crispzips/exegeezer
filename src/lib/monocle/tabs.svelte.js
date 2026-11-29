@@ -8,6 +8,7 @@ import { splitParagraphs } from '#lib/utilities/splitParagraphs.js';
 import { fetchSaved, newStanding, rememberedText } from './document.svelte.js';
 import { VIEWS } from './settings.svelte.js';
 import { toItems, withFrontmatter } from './items.js';
+import { Saved } from './saved.svelte.js';
 
 // ---- Tabs: up to MAX_TABS texts open at once; only the MAX_LOADED most recently active keep their content in memory ----
 // The active tab's text lives in the Monocle's document (items, history, id ...). Leaving a tab files them away in its record;
@@ -25,7 +26,7 @@ const dissertationFiles = import.meta.glob('/src/lib/assets/Dissertation.md', { 
 /**
  * @typedef {{
  *   key: string, textId: string | null, title: string, view: import('./settings.svelte.js').View, focusId: string | null,
- *   items: any[] | null, history: History<any> | null, lastSaved: string, authors: string[], publicized: boolean,
+ *   items: any[] | null, history: History<any> | null, saved: Saved, authors: string[], publicized: boolean,
  *   rallyStyle: string | null, markdown: boolean, pendingDetails: Record<string, string>[], lastActive: number,
  *   standing: import('./document.svelte.js').Standing
  * }} Tab
@@ -36,7 +37,7 @@ const dissertationFiles = import.meta.glob('/src/lib/assets/Dissertation.md', { 
 export const tabLabel = (t) => (t.textId ? t.title || 'Untitled text' : t.title && t.title !== 'Untitled' ? t.title : 'New tab');
 
 /** Whether a loaded tab (not the active one) has changes the database does not have. @param {Tab} t */
-const isDirty = (t) => t.items !== null && JSON.stringify(toItems(t.items)) !== t.lastSaved;
+const isDirty = (t) => t.items !== null && t.saved.lacks(toItems(t.items));
 
 export class Tabs {
     /** @type {Tab[]} */
@@ -107,7 +108,7 @@ export class Tabs {
 
     /** @param {Partial<Tab>} [from] @returns {Tab} */
     create = (from = {}) => {
-        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, lastSaved: '', authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), ...from };
+        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, saved: new Saved(), authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), ...from };
     };
 
     /** an empty tab: its content is the empty-state tree @returns {Tab} */
@@ -121,7 +122,7 @@ export class Tabs {
     /** File the page's live state away in the active tab's record. */
     captureActive = () => {
         const { doc, settings } = this.monocle;
-        if (this.activeKey) this.patch(this.activeKey, { textId: doc.id, title: doc.title, authors: doc.authors, publicized: doc.publicized, standing: doc.standing, rallyStyle: doc.rallyStyle, markdown: doc.markdown, items: doc.items, history: doc.history, lastSaved: doc.lastSaved, pendingDetails: $state.snapshot(doc.pendingDetails), view: settings.view, focusId: doc.focusId });
+        if (this.activeKey) this.patch(this.activeKey, { textId: doc.id, title: doc.title, authors: doc.authors, publicized: doc.publicized, standing: doc.standing, rallyStyle: doc.rallyStyle, markdown: doc.markdown, items: doc.items, history: doc.history, saved: doc.saved, pendingDetails: $state.snapshot(doc.pendingDetails), view: settings.view, focusId: doc.focusId });
     };
 
     /** Save the active tab's text and wait for it. @returns {Promise<boolean>} whether it is safe to leave the tab */
@@ -130,7 +131,7 @@ export class Tabs {
         doc.save();
         await doc.queue;
         if (doc.newTextRequest) return false; // a new text waiting to be named: it is not saved yet
-        if (doc.id && JSON.stringify(toItems($state.snapshot(doc.items))) !== doc.lastSaved) return confirm('The latest changes to this text could not be saved. Leave it anyway?');
+        if (doc.id && doc.saved.lacks(toItems($state.snapshot(doc.items)))) return confirm('The latest changes to this text could not be saved. Leave it anyway?');
         return true;
     };
 
@@ -143,13 +144,13 @@ export class Tabs {
                 .slice(0, MAX_LOADED)
                 .map((t) => t.key)
         );
-        this.list = this.list.map((t) => (t.textId && t.items !== null && !keep.has(t.key) && !isDirty(t) ? { ...t, items: null, history: null, pendingDetails: [] } : t));
+        this.list = this.list.map((t) => (t.textId && t.items !== null && !keep.has(t.key) && !isDirty(t) ? { ...t, items: null, history: null, saved: new Saved(), pendingDetails: [] } : t));
     };
 
     /** A text changed on the server: a tab holding it (not the active one, and with nothing unsaved) drops its content, to reload.
      * @param {string | undefined} textId */
     deload = (textId) => {
-        this.list = this.list.map((t) => (t.key !== this.activeKey && t.textId === textId && !isDirty(t) ? { ...t, items: null, history: null } : t));
+        this.list = this.list.map((t) => (t.key !== this.activeKey && t.textId === textId && !isDirty(t) ? { ...t, items: null, history: null, saved: new Saved() } : t));
     };
 
     /** Put a tab's own settings in the page (the text itself is already there). @param {Tab} t */
@@ -208,7 +209,7 @@ export class Tabs {
                 doc.rallyStyle = target.rallyStyle;
                 doc.markdown = target.markdown;
                 doc.pendingDetails = target.pendingDetails;
-                doc.lastSaved = target.lastSaved;
+                doc.saved = target.saved;
                 doc.items = items;
                 doc.history = target.history ?? new History();
             }

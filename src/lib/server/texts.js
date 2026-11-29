@@ -8,6 +8,8 @@ import { LIMITS } from '#lib/limits.js';
 import { CREDITED, ownedBy } from '#lib/server/ownership.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { lockedParagraphs, syncCommentary } from '#lib/server/commentaries.js';
+import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
+import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
@@ -20,6 +22,8 @@ import { comment, commentParagraph, paragraph, persona, renunciation, section, t
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHUNK = 5000; // rows per insert (Postgres allows 65535 parameters per statement)
 const COMMENT_TOO_LONG = `A comment can be at most ${LIMITS.comment.toLocaleString('en-US')} characters.`;
+
+/** @typedef {Parameters<Parameters<typeof db.transaction>[0]>[0]} Tx */
 
 /**
  * Check and normalise a list of items sent by the client.
@@ -68,6 +72,18 @@ export function tooLong(items) {
 		if (over) return `The ${over[0]} at place ${i + 1} is too long: it can be at most ${over[2].toLocaleString('en-US')} characters.`;
 	}
 	return null;
+}
+
+/**
+ * Check the shape of a save sent by the client. The changes themselves are checked as they are applied.
+ * @param {unknown} raw
+ * @returns {Parameters<typeof saveText>[2] | null} null when it is malformed
+ */
+export function parseSave(raw) {
+	const { base, save, put, splices, count } = /** @type {Record<string, unknown>} */ (raw ?? {});
+	if (!Number.isInteger(base) || typeof save !== 'string' || !UUID.test(save)) return null;
+	if (!Array.isArray(put) || !Array.isArray(splices) || !Number.isInteger(count)) return null;
+	return { base: /** @type {number} */ (base), save, changes: /** @type {import('#lib/utilities/itemChanges.js').Changes} */ ({ put, splices, count }) };
 }
 
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
@@ -130,7 +146,7 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[] } | null>}
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[] } | null>}
  */
 export async function loadText(id, locals) {
 	const s = await standing(owner(locals), id);
@@ -150,6 +166,8 @@ export async function loadText(id, locals) {
 	const [left] = await db.select({ id: renunciation.textId }).from(renunciation).innerJoin(userPersona, eq(userPersona.personaId, renunciation.personaId)).where(and(eq(renunciation.textId, id), eq(userPersona.userId, /** @type {string} */ (owner(locals))))).limit(1);
 	return {
 		id: row.id,
+		// (read before the items: if they change in between, the page's save is refused, and nothing is written over)
+		version: row.version,
 		title: row.title,
 		rallyStyle: row.rallyStyle,
 		publicized: !canEdit,
@@ -186,10 +204,11 @@ export async function publicAbout(id, uid) {
 /**
  * A text's content, in order. Says nothing about who may read it: the callers check that.
  * @param {string} id
+ * @param {Pick<typeof db, 'select'>} [conn] the database or a transaction
  * @returns {Promise<Item[]>}
  */
-async function itemsOf(id) {
-	const rows = await db
+async function itemsOf(id, conn = db) {
+	const rows = await conn
 		.select({
 			paragraphId: textItem.paragraphId,
 			sectionId: textItem.sectionId,
@@ -230,94 +249,113 @@ async function itemsOf(id) {
  *  - content that this text used and no text uses any more is deleted.
  * Content only texts the writer neither authors nor edits use can't be linked (that would be a way to read it), and
  * content a publication or palimpsest also uses is never rewritten.
+ * The text's version goes up, and so does that of every other text whose words this changes.
+ * @param {Tx} tx
  * @param {string} id
  * @param {Item[]} items
  * @param {string} uid who is writing
- * @returns {Promise<boolean>} false (and nothing is written) when an item belongs to someone else's text
+ * @returns {Promise<number | null>} the text's new version; null (and nothing is written) when an item belongs to someone else's text
  */
-async function writeItems(id, items, uid) {
-	return db.transaction(async (tx) => {
-		const before = await tx
-			.select({ paragraphId: textItem.paragraphId, sectionId: textItem.sectionId })
-			.from(textItem)
-			.where(eq(textItem.textId, id));
-		const hadParagraphs = new Set(before.map((r) => r.paragraphId).filter((x) => x !== null));
-		const hadSections = new Set(before.map((r) => r.sectionId).filter((x) => x !== null));
+async function writeItems(tx, id, items, uid) {
+	const before = await tx
+		.select({ paragraphId: textItem.paragraphId, sectionId: textItem.sectionId })
+		.from(textItem)
+		.where(eq(textItem.textId, id));
+	const hadParagraphs = new Set(before.map((r) => r.paragraphId).filter((x) => x !== null));
+	const hadSections = new Set(before.map((r) => r.sectionId).filter((x) => x !== null));
 
-		for (const [column, had, level] of /** @type {const} */ ([[textItem.paragraphId, hadParagraphs, false], [textItem.sectionId, hadSections, true]])) {
-			const fresh = items.filter((i) => i.level > 0 === level && !had.has(i.id)).map((i) => i.id);
-			for (let k = 0; k < fresh.length; k += CHUNK) {
-				const rows = await tx
-					.select({ id: column, open: sql`bool_or(${or(ownedBy(uid), editedBy(uid))})` })
-					.from(textItem)
-					.innerJoin(text_, eq(text_.id, textItem.textId))
-					.where(inArray(column, fresh.slice(k, k + CHUNK)))
-					.groupBy(column);
-				if (rows.some((r) => !r.open)) return false;
-			}
+	for (const [column, had, level] of /** @type {const} */ ([[textItem.paragraphId, hadParagraphs, false], [textItem.sectionId, hadSections, true]])) {
+		const fresh = items.filter((i) => i.level > 0 === level && !had.has(i.id)).map((i) => i.id);
+		for (let k = 0; k < fresh.length; k += CHUNK) {
+			const rows = await tx
+				.select({ id: column, open: sql`bool_or(${or(ownedBy(uid), editedBy(uid))})` })
+				.from(textItem)
+				.innerJoin(text_, eq(text_.id, textItem.textId))
+				.where(inArray(column, fresh.slice(k, k + CHUNK)))
+				.groupBy(column);
+			if (rows.some((r) => !r.open)) return null;
 		}
-		// what a publication or palimpsest holds stays as it is, whoever else uses it
-		const kept = new Set();
-		for (const column of [textItem.paragraphId, textItem.sectionId]) {
-			const ids = /** @type {string[]} */ ([...(column === textItem.paragraphId ? hadParagraphs : hadSections)]);
-			for (let k = 0; k < ids.length; k += CHUNK) {
-				const rows = await tx
-					.select({ id: column })
-					.from(textItem)
-					.innerJoin(text_, eq(text_.id, textItem.textId))
-					.where(and(inArray(column, ids.slice(k, k + CHUNK)), ne(text_.id, id), eq(text_.visibility, 'public'), inArray(text_.productionStatus, ['published', 'recanted', 'burned'])));
-				for (const r of rows) kept.add(r.id);
-			}
+	}
+	// what a publication or palimpsest holds stays as it is, whoever else uses it
+	const kept = new Set();
+	for (const column of [textItem.paragraphId, textItem.sectionId]) {
+		const ids = /** @type {string[]} */ ([...(column === textItem.paragraphId ? hadParagraphs : hadSections)]);
+		for (let k = 0; k < ids.length; k += CHUNK) {
+			const rows = await tx
+				.select({ id: column })
+				.from(textItem)
+				.innerJoin(text_, eq(text_.id, textItem.textId))
+				.where(and(inArray(column, ids.slice(k, k + CHUNK)), ne(text_.id, id), eq(text_.visibility, 'public'), inArray(text_.productionStatus, ['published', 'recanted', 'burned'])));
+			for (const r of rows) kept.add(r.id);
 		}
+	}
 
-		await tx.delete(textItem).where(eq(textItem.textId, id));
+	// (first, as it holds the text's row until all of this is written)
+	const version = await raiseVersion(tx, id);
+	await tx.delete(textItem).where(eq(textItem.textId, id));
 
-		const paragraphs = items.filter((i) => i.level === 0).map((i) => ({ id: i.id, body: i.text, title: i.title ?? null, description: i.description ?? null }));
-		const sections = items.filter((i) => i.level > 0).map((i) => ({ id: i.id, title: i.text.replace(/^#{1,6}\s*/, '') }));
-		const arranged = items.map((i, position) => ({
-			textId: id,
-			position,
-			paragraphId: i.level === 0 ? i.id : null,
-			sectionId: i.level > 0 ? i.id : null,
-			level: i.level > 0 ? i.level : null,
-			frontmatter: i.level > 0 && i.frontmatter === true,
-			backmatter: i.level > 0 && i.backmatter === true
-		}));
+	const paragraphs = items.filter((i) => i.level === 0).map((i) => ({ id: i.id, body: i.text, title: i.title ?? null, description: i.description ?? null }));
+	const sections = items.filter((i) => i.level > 0).map((i) => ({ id: i.id, title: i.text.replace(/^#{1,6}\s*/, '') }));
+	const arranged = items.map((i, position) => ({
+		textId: id,
+		position,
+		paragraphId: i.level === 0 ? i.id : null,
+		sectionId: i.level > 0 ? i.id : null,
+		level: i.level > 0 ? i.level : null,
+		frontmatter: i.level > 0 && i.frontmatter === true,
+		backmatter: i.level > 0 && i.backmatter === true
+	}));
 
-		// rows this text already had are rewritten (edits); new ids are created; ids that
-		// only other texts use are left exactly as they are
-		for (let k = 0; k < paragraphs.length; k += CHUNK) {
-			const rows = paragraphs.slice(k, k + CHUNK);
-			const own = rows.filter((r) => hadParagraphs.has(r.id) && !kept.has(r.id));
-			const rest = rows.filter((r) => !hadParagraphs.has(r.id));
-			if (own.length) await tx.insert(paragraph).values(own).onConflictDoUpdate({ target: paragraph.id, set: { body: sql`excluded.body`, title: sql`excluded.title`, description: sql`excluded.description` } });
-			if (rest.length) await tx.insert(paragraph).values(rest).onConflictDoNothing();
+	// rows this text already had are rewritten where their words differ (edits); new ids are
+	// created; ids that only other texts use are left exactly as they are
+	const edited = { paragraphs: /** @type {string[]} */ ([]), sections: /** @type {string[]} */ ([]) };
+	for (let k = 0; k < paragraphs.length; k += CHUNK) {
+		const rows = paragraphs.slice(k, k + CHUNK);
+		const own = rows.filter((r) => hadParagraphs.has(r.id) && !kept.has(r.id));
+		const rest = rows.filter((r) => !hadParagraphs.has(r.id));
+		if (own.length) {
+			const changed = await tx.insert(paragraph).values(own).onConflictDoUpdate({
+				target: paragraph.id,
+				set: { body: sql`excluded.body`, title: sql`excluded.title`, description: sql`excluded.description` },
+				setWhere: sql`(${paragraph.body}, ${paragraph.title}, ${paragraph.description}) is distinct from (excluded.body, excluded.title, excluded.description)`
+			}).returning({ id: paragraph.id });
+			for (const r of changed) edited.paragraphs.push(r.id);
 		}
-		for (let k = 0; k < sections.length; k += CHUNK) {
-			const rows = sections.slice(k, k + CHUNK);
-			const own = rows.filter((r) => hadSections.has(r.id) && !kept.has(r.id));
-			const rest = rows.filter((r) => !hadSections.has(r.id));
-			if (own.length) await tx.insert(section).values(own).onConflictDoUpdate({ target: section.id, set: { title: sql`excluded.title` } });
-			if (rest.length) await tx.insert(section).values(rest).onConflictDoNothing();
+		if (rest.length) await tx.insert(paragraph).values(rest).onConflictDoNothing();
+	}
+	for (let k = 0; k < sections.length; k += CHUNK) {
+		const rows = sections.slice(k, k + CHUNK);
+		const own = rows.filter((r) => hadSections.has(r.id) && !kept.has(r.id));
+		const rest = rows.filter((r) => !hadSections.has(r.id));
+		if (own.length) {
+			const changed = await tx.insert(section).values(own).onConflictDoUpdate({
+				target: section.id,
+				set: { title: sql`excluded.title` },
+				setWhere: sql`${section.title} is distinct from excluded.title`
+			}).returning({ id: section.id });
+			for (const r of changed) edited.sections.push(r.id);
 		}
-		for (let k = 0; k < arranged.length; k += CHUNK) await tx.insert(textItem).values(arranged.slice(k, k + CHUNK));
+		if (rest.length) await tx.insert(section).values(rest).onConflictDoNothing();
+	}
+	for (let k = 0; k < arranged.length; k += CHUNK) await tx.insert(textItem).values(arranged.slice(k, k + CHUNK));
+	await raiseVersionsUsing(tx, textItem.paragraphId, edited.paragraphs, id);
+	await raiseVersionsUsing(tx, textItem.sectionId, edited.sections, id);
 
-		// drop content this text used that no text uses now
-		const nowP = new Set(paragraphs.map((p) => p.id));
-		const nowS = new Set(sections.map((s) => s.id));
-		const goneP = [...hadParagraphs].filter((x) => !nowP.has(/** @type {string} */ (x)));
-		const goneS = [...hadSections].filter((x) => !nowS.has(/** @type {string} */ (x)));
-		for (let k = 0; k < goneP.length; k += CHUNK) {
-			const ids = /** @type {string[]} */ (goneP.slice(k, k + CHUNK));
-			await tx.delete(paragraph).where(and(inArray(paragraph.id, ids), notExists(tx.select().from(textItem).where(eq(textItem.paragraphId, paragraph.id)))));
-		}
-		for (let k = 0; k < goneS.length; k += CHUNK) {
-			const ids = /** @type {string[]} */ (goneS.slice(k, k + CHUNK));
-			await tx.delete(section).where(and(inArray(section.id, ids), notExists(tx.select().from(textItem).where(eq(textItem.sectionId, section.id)))));
-		}
-		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, id));
-		return true;
-	});
+	// drop content this text used that no text uses now
+	const nowP = new Set(paragraphs.map((p) => p.id));
+	const nowS = new Set(sections.map((s) => s.id));
+	const goneP = [...hadParagraphs].filter((x) => !nowP.has(/** @type {string} */ (x)));
+	const goneS = [...hadSections].filter((x) => !nowS.has(/** @type {string} */ (x)));
+	for (let k = 0; k < goneP.length; k += CHUNK) {
+		const ids = /** @type {string[]} */ (goneP.slice(k, k + CHUNK));
+		await tx.delete(paragraph).where(and(inArray(paragraph.id, ids), notExists(tx.select().from(textItem).where(eq(textItem.paragraphId, paragraph.id)))));
+	}
+	for (let k = 0; k < goneS.length; k += CHUNK) {
+		const ids = /** @type {string[]} */ (goneS.slice(k, k + CHUNK));
+		await tx.delete(section).where(and(inArray(section.id, ids), notExists(tx.select().from(textItem).where(eq(textItem.sectionId, section.id)))));
+	}
+	await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, id));
+	return version;
 }
 
 /**
@@ -328,51 +366,67 @@ async function writeItems(id, items, uid) {
  * @param {string} visibility 'private' or 'public'
  * @param {string | null} [rallyStyle] the text's default rally type, when it is made by a rally
  * @param {Record<string, string>[]} [importedDetails] where the text was imported from, and its rights (from parseImportedDetails)
+ * @returns {Promise<{ id: string, version: number } | null>} null when an item belongs to someone else's text
  */
 export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = []) {
 	const uid = /** @type {string} */ (owner(locals));
 	const personaId = await selfPersonaId(uid);
 	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null }).returning({ id: text_.id });
 	if (personaId) await setAuthors(db, row.id, [personaId]);
-	if (!(await writeItems(row.id, items, uid))) {
+	const version = await db.transaction((tx) => writeItems(tx, row.id, items, uid));
+	if (version === null) {
 		await db.delete(text_).where(eq(text_.id, row.id));
 		return null;
 	}
-	return row.id;
+	return { id: row.id, version };
 }
 
 /**
- * Replace an existing text's contents. Its authors and editors may, while its words are open to change; in a published
- * commentary the public comments are not.
+ * Save the changes made to a text's contents. Its authors and editors may, while its words are open to change; in a
+ * published commentary the public comments are not. The changes are applied to the text as it is stored and the result
+ * written whole (all or nothing), so only changes made against the current version are taken.
  * @param {string} id
  * @param {App.Locals} locals
- * @param {Item[]} items
+ * @param {{ base: number, save: string, changes: import('#lib/utilities/itemChanges.js').Changes }} request the version
+ * the changes were made against, an id for this save (the same if it is sent again), and the changes
  * @param {Record<string, string>[]} [addDetails] imported details to add to the text's own (an import into an existing text)
- * @returns {Promise<true | false | 'locked' | 'memory' | 'foreign'>} false when the text does not exist or is not the requester's to edit
+ * @returns {Promise<{ version: number } | { problem: string } | false | 'locked' | 'memory' | 'foreign' | 'stale'>} the
+ * text's version once saved; why the changes can't be saved; false when the text does not exist or is not the
+ * requester's to edit; 'stale' when the text has changed since the version the changes were made against
  */
-export async function saveText(id, locals, items, addDetails = []) {
+export async function saveText(id, locals, { base, save, changes }, addDetails = []) {
 	const uid = owner(locals);
 	const s = await standing(uid, id);
 	if (!uid || !s || !(s.author || s.editor)) return false;
-	const { row } = s;
-	if (isLocked(row)) return 'locked';
-	if (row.type === 'commentary') {
-		const locked = await lockedParagraphs(db, id);
-		if (locked.size) {
-			const had = (await itemsOf(id)).filter((i) => locked.has(i.id));
+	return db.transaction(async (tx) => {
+		// the row is held until the end, so no other write comes between reading the text and writing it
+		const [row] = await tx.select().from(text_).where(eq(text_.id, id)).for('update');
+		if (!row) return false;
+		if (row.lastSave === save) return { version: row.version };
+		if (isLocked(row)) return 'locked';
+		if (row.version !== base) return 'stale';
+		const had = await itemsOf(id, tx);
+		const items = parseItems(applyChanges(had, changes));
+		if (!items) return { problem: "The changes don't fit the saved text. Reload the page." };
+		const long = tooLong(items);
+		if (long) return { problem: long };
+		if (row.type === 'commentary') {
+			const locked = await lockedParagraphs(tx, id);
 			const next = new Map(items.map((i) => [i.id, i]));
 			const same = (/** @type {Item} */ a, /** @type {Item | undefined} */ b) => !!b && a.text === b.text && (a.title ?? '') === (b.title ?? '') && (a.description ?? '') === (b.description ?? '');
-			if (!had.every((i) => same(i, next.get(i.id)))) return 'memory';
+			if (!had.every((i) => !locked.has(i.id) || same(i, next.get(i.id)))) return 'memory';
 		}
-	}
-	if (!(await writeItems(id, items, uid))) return 'foreign';
-	if (addDetails.length) {
-		const had = /** @type {Record<string, string>[]} */ (row.importedDetails ?? []);
-		const fresh = addDetails.filter((d) => !had.some((h) => h.source === d.source && h.sourceUrl === d.sourceUrl && h.title === d.title));
-		if (fresh.length) await db.update(text_).set({ importedDetails: [...had, ...fresh].slice(0, MAX_DETAILS) }).where(eq(text_.id, id));
-	}
-	if (row.type === 'commentary') await syncCommentary(db, id);
-	return true;
+		const version = await writeItems(tx, id, items, uid);
+		if (version === null) return 'foreign';
+		const details = /** @type {Record<string, string>[]} */ (row.importedDetails ?? []);
+		const fresh = addDetails.filter((d) => !details.some((h) => h.source === d.source && h.sourceUrl === d.sourceUrl && h.title === d.title));
+		await tx
+			.update(text_)
+			.set({ lastSave: save, ...(fresh.length ? { importedDetails: [...details, ...fresh].slice(0, MAX_DETAILS) } : {}) })
+			.where(eq(text_.id, id));
+		if (row.type === 'commentary') await syncCommentary(tx, id);
+		return { version };
+	});
 }
 
 /** @param {unknown} v */
@@ -585,7 +639,7 @@ async function copyText({ uid, row, items, authors, commentPolicy }) {
 		return copy.id;
 	});
 	await setAuthors(db, id, authors);
-	await writeItems(id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid);
+	await db.transaction((tx) => writeItems(tx, id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid));
 	if (row.type === 'commentary') await syncCommentary(db, id);
 	return id;
 }
@@ -768,6 +822,7 @@ export async function addComment(textId, locals, paragraphIds, body, open = fals
 		if (!commentary) {
 			commentary = await createCommentary(tx, { uid, personaId, textId, title });
 		}
+		await raiseVersion(tx, commentary.id);
 		const [{ n }] = await tx.select({ n: sql`count(*)::int` }).from(textItem).where(eq(textItem.textId, commentary.id));
 		const [para] = await tx.insert(paragraph).values({ body: body.trim(), public: open }).returning({ id: paragraph.id });
 		await tx.insert(textItem).values({ textId: commentary.id, position: Number(n), paragraphId: para.id });
@@ -813,6 +868,8 @@ export async function editComment(textId, locals, commentId, body) {
 	if (!body.trim()) return { ok: false, status: 400, message: 'Write a comment.' };
 	if (body.trim().length > LIMITS.comment) return { ok: false, status: 400, message: COMMENT_TOO_LONG };
 	await db.transaction(async (tx) => {
+		// (the commentary, and any other text that has taken up these words)
+		await raiseVersionsUsing(tx, textItem.paragraphId, [row.paragraphId]);
 		await tx.update(paragraph).set({ body: body.trim() }).where(eq(paragraph.id, row.paragraphId));
 		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, row.commentaryId));
 	});
@@ -831,6 +888,7 @@ export async function deleteComment(textId, locals, commentId) {
 	const row = await ownComment(textId, locals, commentId);
 	if (!row.ok) return row;
 	await db.transaction(async (tx) => {
+		await raiseVersion(tx, row.commentaryId);
 		await tx.delete(comment).where(eq(comment.id, commentId));
 		const inCommentary = eq(textItem.textId, row.commentaryId);
 		const [gone] = await tx.delete(textItem).where(and(inCommentary, eq(textItem.paragraphId, row.paragraphId))).returning({ position: textItem.position });

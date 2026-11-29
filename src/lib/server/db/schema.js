@@ -151,6 +151,12 @@ export const text_ = pgTable(
     // where an imported text came from and its rights: a list with one entry per work imported into the text
     // (source, source url, author, publication details, license, ...). null = the text was not imported.
     importedDetails: jsonb("imported_details"),
+    // goes up whenever the text's words or their arrangement change; a save is refused unless it was made against the
+    // current one (see server/versions.js)
+    version: integer("version").notNull().default(0),
+    // the id the page gave the save that made the current version (null = something else made it), so a save sent again
+    // because its answer was lost is known for one already done
+    lastSave: uuid("last_save"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

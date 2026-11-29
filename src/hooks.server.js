@@ -1,6 +1,7 @@
 import { building } from '$app/env';
 import { auth } from '#lib/server/auth.ts';
 import { CLIENT_ADDRESS_HEADER, addressOf } from '#lib/server/clientAddress.js';
+import { overLimit } from '#lib/server/bodyLimit.js';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */ const handleBetterAuth = async ({
@@ -34,7 +35,8 @@ const SECURITY_HEADERS = {
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 const addSecurityHeaders = async (input) => {
-	const response = await handleBetterAuth(input);
+	const { request, url } = input.event;
+	const response = overLimit(request, url.pathname) ?? (await handleBetterAuth(input));
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
 	return response;
 };

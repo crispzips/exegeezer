@@ -5,6 +5,7 @@ import { withoutMatter, matterSections } from '#lib/utilities/matter.js';
 import { danglingCount, insertAt } from '#lib/utilities/editText.js';
 import { toItems, withFrontmatter } from './items.js';
 import { newStanding } from './document.svelte.js';
+import { Saved } from './saved.svelte.js';
 
 /** a frame is painted and the event loop has had a turn: the overlay is on screen and input has been handled before heavy work starts */
 // (animation frames pause while the tab is hidden, so a short timer stands in for the frame and the work never waits on one)
@@ -234,7 +235,7 @@ export class LoadText {
             doc.standing = newStanding();
             doc.visibility = ''; // asked again for the new text
             doc.title = this.name || 'Untitled';
-            doc.lastSaved = '';
+            doc.saved = new Saved();
         }
         doc.commit(combined.map((p, i) => ({ ...p, originalIndex: i })));
         if (this.previewMarkdown) doc.markdown = true;

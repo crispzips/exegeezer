@@ -16,6 +16,7 @@ import { db } from '#lib/server/db/index.js';
 import { text_, user } from '#lib/server/db/schema.js';
 import { ensureSelfPersona } from '#lib/server/personae.js';
 import { beforeAccountDelete } from '#lib/server/repression.js';
+import { NEW_ACCOUNT } from '#lib/landing.js';
 
 export const auth = betterAuth({
 	baseURL: ORIGIN,
@@ -26,9 +27,9 @@ export const auth = betterAuth({
 		sendOnSignUp: true,
 		sendOnSignIn: true,
 		autoSignInAfterVerification: true,
-		// better-auth builds the link; after clicking it the user lands in the app signed in
+		// better-auth builds the link; after clicking it the new account lands on its profile, signed in
 		sendVerificationEmail: async ({ user, url }) => {
-			const link = url.replace(/callbackURL=[^&]*/, 'callbackURL=' + encodeURIComponent('/exejeeze'));
+			const link = url.replace(/callbackURL=[^&]*/, 'callbackURL=' + encodeURIComponent(NEW_ACCOUNT));
 			sendEmail({
 				to: user.email,
 				subject: 'Confirm your Exegeezer account',

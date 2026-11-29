@@ -22,7 +22,7 @@ export const load = async ({ locals }) => {
 	const [row] = await db.select().from(user).where(eq(user.id, locals.user.id));
 	const texts = (
 		await db
-			.select({ id: text_.id, title: text_.title, type: text_.type, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
+			.select({ id: text_.id, title: text_.title, type: text_.type, commentaryOn: text_.commentaryOn, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 			.from(text_)
 			.where(or(ownedBy(locals.user.id), editedBy(locals.user.id)))
 			.orderBy(desc(text_.updatedAt))

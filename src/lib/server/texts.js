@@ -6,7 +6,7 @@ import { selfPersonaId } from '#lib/server/personae.js';
 import { CREDITED, ownedBy } from '#lib/server/ownership.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { lockedParagraphs, syncCommentary } from '#lib/server/commentaries.js';
-import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textItem, textShare, user, userPersona } from '#lib/server/db/schema.js';
+import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
@@ -84,19 +84,6 @@ export function parseImportedDetails(raw) {
  */
 function owner(locals) {
 	return locals.user?.id ?? null;
-}
-
-/**
- * The text row if the requester may use it: only an owner (see `ownedBy`), who must be signed in. Texts with no
- * owner (saved before accounts existed) are reachable by nobody until someone claims them.
- * @param {string} id
- * @param {App.Locals} locals
- */
-async function accessible(id, locals) {
-	const uid = owner(locals);
-	if (!uid || !UUID.test(id)) return null;
-	const [row] = await db.select().from(text_).where(and(eq(text_.id, id), ownedBy(uid)));
-	return row ?? null;
 }
 
 /**
@@ -550,58 +537,128 @@ export async function authorOptions(textId, locals) {
 }
 
 /**
- * Copy a text into a new one called `COPYOF--<title>`, with the same content. The copy starts over as a private
- * draft (so copying a publication makes nothing permanent). It gets fresh paragraph and section ids, so it shares
- * nothing with the original. Only an author may. The copy is by the original's authors that are the copier's alone
- * (failing any, their "self"): anyone else joins only by invitation.
- * @param {string} id
- * @param {App.Locals} locals
- * @returns {Promise<string | null>} the copy's id; null when the text does not exist or is not the requester's
+ * Save a fork of a text, `COPYOF--<title>`: a private draft with fresh paragraph and section ids, and a record of what
+ * it was forked from. Says nothing about who may fork what: that is `forkText`'s.
+ * @param {{ uid: string, row: typeof text_.$inferSelect, items: Item[], authors: string[], commentPolicy?: string }} from
+ * @returns {Promise<string>} the fork's id
  */
-export async function duplicateText(id, locals) {
-	const row = await accessible(id, locals);
-	if (!row || row.productionStatus === 'burned') return null;
-	const uid = /** @type {string} */ (owner(locals));
-	const items = await itemsOf(id);
-	const had = await authorIds(id);
-	const links = had.length ? await db.select().from(userPersona).where(inArray(userPersona.personaId, had)) : [];
-	const alone = had.filter((p) => links.some((l) => l.personaId === p) && links.every((l) => l.personaId !== p || l.userId === uid));
-	const self = await selfPersonaId(uid);
-	const authors = alone.length || !self ? alone : [self];
-	const [copy] = await db
-		.insert(text_)
-		.values({
-			// the copy is saved under whoever made it
-			userId: uid,
-			personaId: authors[0] ?? null,
-			type: row.type,
-			commentaryOn: row.commentaryOn,
-			commentPolicy: row.commentPolicy,
-			description: row.description,
-			importedDetails: row.importedDetails,
-			title: `COPYOF--${row.title}`.slice(0, 200)
-		})
-		.returning({ id: text_.id });
-	await setAuthors(db, copy.id, authors);
-	await writeItems(copy.id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid);
-	if (row.type === 'commentary') await syncCommentary(db, copy.id);
-	return copy.id;
+async function copyText({ uid, row, items, authors, commentPolicy }) {
+	const id = await db.transaction(async (tx) => {
+		const [copy] = await tx
+			.insert(text_)
+			.values({
+				// the fork is saved under whoever made it
+				userId: uid,
+				personaId: authors[0] ?? null,
+				type: row.type,
+				commentaryOn: row.commentaryOn,
+				commentPolicy,
+				description: row.description,
+				importedDetails: row.importedDetails,
+				title: `COPYOF--${row.title}`.slice(0, 200)
+			})
+			.returning({ id: text_.id });
+		await tx.insert(textFork).values({ textId: copy.id, forkedFrom: row.id });
+		return copy.id;
+	});
+	await setAuthors(db, id, authors);
+	await writeItems(id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid);
+	if (row.type === 'commentary') await syncCommentary(db, id);
+	return id;
 }
 
 /**
- * A user's commentary on a text: the one saved under their account, else the oldest on it that they co-own.
+ * Whether a user may fork a text: they must be able to see what it says. A fork of a commentary is another commentary
+ * on the same text, so unless the commentary is theirs they must also be allowed to comment on that text.
+ * @param {string} uid
+ * @param {import('#lib/server/access.js').Standing} s
+ */
+async function mayFork(uid, s) {
+	if (!s.content) return false;
+	if (s.author || !s.row.commentaryOn) return true;
+	return !!(await standing(uid, s.row.commentaryOn))?.comment;
+}
+
+/**
+ * What a user may do with a text listed on someone's page, whether they have a commentary on it already (`mine`), and
+ * whether they have marked it as read.
+ * @param {string} uid
+ * @param {string} textId
+ * @returns {Promise<{ comment: boolean, fork: boolean, mine: boolean, markedRead: boolean }>}
+ */
+export async function listedActions(uid, textId) {
+	const s = await standing(uid, textId);
+	if (!s?.read) return { comment: false, fork: false, mine: false, markedRead: false };
+	const [mark] = await db.select({ id: textRead.textId }).from(textRead).where(and(eq(textRead.userId, uid), eq(textRead.textId, textId)));
+	return { comment: s.comment, fork: await mayFork(uid, s), mine: !!(await commentaryBy(db, uid, textId)), markedRead: !!mark };
+}
+
+/**
+ * Mark a text the requester may read as read, or take the mark off. The mark is theirs alone.
+ * @param {string} textId
+ * @param {App.Locals} locals
+ * @param {boolean} on
+ * @returns {Promise<boolean>} false when there is no such text for them
+ */
+export async function markRead(textId, locals, on) {
+	const uid = owner(locals);
+	if (!uid || !(await standing(uid, textId))?.read) return false;
+	if (on) await db.insert(textRead).values({ userId: uid, textId }).onConflictDoNothing();
+	else await db.delete(textRead).where(and(eq(textRead.userId, uid), eq(textRead.textId, textId)));
+	return true;
+}
+
+/**
+ * Fork a text the requester may read into their own texts. An author's fork has all of it and its comment policy, and
+ * is by the original's authors that are the author's alone (failing any, their "self"): anyone else joins only by
+ * invitation. Anyone else's fork holds only what they are shown of the text (so, of a commentary, its public comments),
+ * is written as their "self" persona and starts with the usual comment policy.
+ * @param {string} id
+ * @param {App.Locals} locals
+ * @returns {Promise<{ ok: true, id: string } | { ok: false, status: number, message: string }>}
+ */
+export async function forkText(id, locals) {
+	const uid = owner(locals);
+	const s = await standing(uid, id);
+	const missing = /** @type {const} */ ({ ok: false, status: 404, message: 'No such text' });
+	if (!uid || !s?.read) return missing;
+	if (!(await mayFork(uid, s))) return { ok: false, status: 403, message: "You can't fork this." };
+	const self = await selfPersonaId(uid);
+	const selfOnly = self ? [self] : [];
+	if (s.author) {
+		const had = await authorIds(id);
+		const links = had.length ? await db.select().from(userPersona).where(inArray(userPersona.personaId, had)) : [];
+		const alone = had.filter((p) => links.some((l) => l.personaId === p) && links.every((l) => l.personaId !== p || l.userId === uid));
+		return { ok: true, id: await copyText({ uid, row: s.row, items: await itemsOf(id), authors: alone.length ? alone : selfOnly, commentPolicy: s.row.commentPolicy }) };
+	}
+	const shown = await loadText(id, locals);
+	if (!shown) return missing;
+	return { ok: true, id: await copyText({ uid, row: s.row, items: shown.items, authors: selfOnly }) };
+}
+
+/**
+ * A user's commentaries on a text (they may write several): those saved under their account first, then the others
+ * they co-own, oldest first in each.
+ * @param {Pick<typeof db, 'select'>} conn the database or a transaction
+ * @param {string} uid
+ * @param {string} textId the text commented on
+ */
+function commentariesBy(conn, uid, textId) {
+	return conn
+		.select({ id: text_.id, productionStatus: text_.productionStatus, visibility: text_.visibility })
+		.from(text_)
+		.where(and(eq(text_.commentaryOn, textId), ownedBy(uid)))
+		.orderBy(sql`(${text_.userId} = ${uid}) desc nulls last`, asc(text_.createdAt));
+}
+
+/**
+ * The one of a user's commentaries on a text that their tags on it are kept on: the first of `commentariesBy`.
  * @param {Pick<typeof db, 'select'>} conn the database or a transaction
  * @param {string} uid
  * @param {string} textId the text commented on
  */
 export async function commentaryBy(conn, uid, textId) {
-	const [row] = await conn
-		.select({ id: text_.id, productionStatus: text_.productionStatus, visibility: text_.visibility })
-		.from(text_)
-		.where(and(eq(text_.commentaryOn, textId), ownedBy(uid)))
-		.orderBy(sql`(${text_.userId} = ${uid}) desc nulls last`, asc(text_.createdAt))
-		.limit(1);
-	return row ?? null;
+	return (await commentariesBy(conn, uid, textId))[0] ?? null;
 }
 
 /**
@@ -634,11 +691,33 @@ export async function ensureCommentary(uid, original) {
 }
 
 /**
+ * Begin another commentary of the requester's on a text: a new, empty one titled `COMMENTARY ON -- <title>`, however
+ * many they have already.
+ * @param {string} textId the text commented on
+ * @param {App.Locals} locals
+ * @returns {Promise<{ ok: true, id: string } | { ok: false, status: number, message: string }>}
+ */
+export async function newCommentary(textId, locals) {
+	const uid = owner(locals);
+	const s = await standing(uid, textId);
+	if (!uid || !s?.read) return { ok: false, status: 404, message: 'No such text' };
+	if (!s.comment) return { ok: false, status: 403, message: "You can't comment on this text." };
+	const personaId = await selfPersonaId(uid);
+	const title = `COMMENTARY ON -- ${s.row.title}`.slice(0, 200);
+	const id = await db.transaction(async (tx) => {
+		const commentary = await createCommentary(tx, { uid, personaId, textId, title });
+		await syncCommentary(tx, commentary.id);
+		return commentary.id;
+	});
+	return { ok: true, id };
+}
+
+/**
  * Leave a comment on one or more paragraphs of a text (a section is commented on by naming all its paragraphs). A commentary
- * is a text too, so it can be commented on in turn. The comment is a paragraph in the requester's commentary on that text;
- * the commentary is created (named "Commentary on <authors>'s <title>") by the first comment, so a comment never
- * exists without a text to belong to. Who may comment is `standing`'s answer. A comment is private (for the authors'
- * and editors' eyes) unless marked public. Which commentary is the requester's is `commentaryBy`'s answer.
+ * is a text too, so it can be commented on in turn. The comment is a paragraph in a commentary of the requester's on that
+ * text: the first of `commentariesBy` that isn't repressed. If there is none, one is created (named "Commentary on
+ * <authors>'s <title>"), so a comment never exists without a text to belong to. Who may comment is `standing`'s answer.
+ * A comment is private (for the authors' and editors' eyes) unless marked public.
  * @param {string} textId the text commented on
  * @param {App.Locals} locals
  * @param {string[]} paragraphIds the paragraphs commented on (paragraphs of that text)
@@ -660,8 +739,7 @@ export async function addComment(textId, locals, paragraphIds, body, open = fals
 	const title = commentaryTitle(await authorNames(textId), s.row.title);
 
 	return db.transaction(async (tx) => {
-		let commentary = await commentaryBy(tx, uid, textId);
-		if (commentary && isPalimpsest(commentary)) return { ok: false, status: 409, message: 'You have repressed your commentary on this text, so nothing more goes into it.' };
+		let commentary = (await commentariesBy(tx, uid, textId)).find((c) => !isPalimpsest(c));
 		const created = !commentary;
 		if (!commentary) {
 			commentary = await createCommentary(tx, { uid, personaId, textId, title });

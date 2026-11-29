@@ -151,11 +151,15 @@
 	let tagView = $state(freshTagView());
 	/** id of the tag that the Texts, Commentaries and Personae tabs are narrowed to ('' = none) */
 	let taggedId = $state('');
+	/** id of the text that the Commentaries tab is narrowed to the user's commentaries on ('' = none): `&on=<id>` */
+	const onFor = (/** @type {URL} */ url) => url.searchParams.get('on') ?? '';
+	let onId = $state(onFor(page.url));
 	// following a link here picks the tab afresh; a form's own navigation (it drops the query) leaves it be
 	afterNavigate(({ type, to }) => {
 		if (type !== 'form' && to) {
 			tab = tabFor(to.url);
 			taggedId = '';
+			onId = onFor(to.url);
 		}
 	});
 	/** 'list' | 'icons' */
@@ -172,11 +176,13 @@
 	const taggedTexts = $derived(new Set([...(tagged?.textIds ?? []), ...(tagged?.commentaryIds ?? [])]));
 	const narrowed = (/** @type {typeof data.texts} */ list) => (tagged ? list.filter((t) => taggedTexts.has(t.id)) : list);
 	const shownOriginals = $derived(narrowed(originals));
-	const shownCommentaries = $derived(narrowed(commentaries));
+	// (those the user only edits are someone else's)
+	const shownCommentaries = $derived(narrowed(commentaries).filter((t) => !onId || (t.commentaryOn === onId && !t.editorOnly)));
 	const shownPersonae = $derived(tagged ? data.personae.filter((pa) => tagged.personaIds.includes(pa.id)) : data.personae);
 	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae' });
 	function showTagged(/** @type {keyof typeof tabOf} */ what, /** @type {string} */ id) {
 		taggedId = id;
+		onId = '';
 		tab = tabOf[what];
 	}
 
@@ -251,7 +257,7 @@
 					id="tab-{t}"
 					aria-selected={tab === t}
 					aria-controls="panel-{t}"
-					onclick={() => { tab = t; taggedId = ''; }}
+					onclick={() => { tab = t; taggedId = ''; onId = ''; }}
 					class="-mb-px rounded-t-md border-b-2 px-4 py-2 text-sm font-medium {tab === t ? 'border-dark text-dark' : 'border-transparent text-grey3 hover:bg-taupe2'}"
 				>
 					{t}{#if t === 'Requests' && awaiting}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{awaiting}</span>{/if}
@@ -304,6 +310,14 @@
 		{:else if tab === 'Commentaries'}
 			<div role="tabpanel" id="panel-Commentaries" aria-labelledby="tab-Commentaries">
 				{@render tagFilter()}
+				{#if onId}
+					<div class="my-3 flex text-sm">
+						<span class="flex min-w-0 items-center gap-1 rounded-full bg-taupe2 py-0.5 pr-1 pl-3">
+							<span class="min-w-0 break-words">On “{shownCommentaries[0]?.referent?.title ?? 'one text'}”</span>
+							<button type="button" onclick={() => (onId = '')} aria-label="Stop filtering by this text" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
+						</span>
+					</div>
+				{/if}
 				{#if shownCommentaries.length}
 					<div class="mb-3 flex justify-end">
 						{@render viewToggle()}
@@ -313,7 +327,7 @@
 					</TextsBrowser>
 					{#if view === 'list'}{@render tagCredits(shownCommentaries)}{/if}
 				{:else}
-					<p class="text-sm text-grey3">{tagged ? 'None of your commentaries has this tag.' : 'You have no commentaries yet. One begins when you first comment on a text.'}</p>
+					<p class="text-sm text-grey3">{onId ? 'You have no commentaries on this text.' : tagged ? 'None of your commentaries has this tag.' : 'You have no commentaries yet. One begins when you first comment on a text.'}</p>
 				{/if}
 			</div>
 		{:else if tab === 'Tags'}

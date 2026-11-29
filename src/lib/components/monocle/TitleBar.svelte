@@ -1,7 +1,7 @@
 <!-- the text's title bar: floats above every view, never part of the text; with the byline, the whole-text menu and what is picked to comment on -->
 <script>
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { Scroll, FileCog, CopyPlus, Trash, ToiletRoll, X, InfoCircle } from '@boxicons/svelte';
+    import { Scroll, FileCog, GitBranch, Trash, ToiletRoll, X, InfoCircle } from '@boxicons/svelte';
     import RepressMenu from './RepressMenu.svelte';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
@@ -31,7 +31,7 @@
                 <button role="menuitem" onclick={whole.openSettings} aria-label="Text settings" use:tip={access === 'editor' ? 'Text settings (propose changes)' : 'Text settings'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><FileCog /></button>
             {/if}
             {#if access === 'author' && doc.standing.productionStatus !== 'burned'}
-                <button role="menuitem" onclick={whole.duplicate} aria-label="Duplicate text" use:tip={'Duplicate text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><CopyPlus /></button>
+                <button role="menuitem" onclick={whole.fork} aria-label="Fork text" use:tip={'Fork text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><GitBranch /></button>
             {/if}
             {#if access !== 'reader' && !whole.permanent}
                 <button role="menuitem" onclick={() => whole.request('delete')} aria-label={access === 'editor' ? 'Propose deleting' : 'Delete text'} use:tip={access === 'editor' ? 'Propose deleting' : 'Delete text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>

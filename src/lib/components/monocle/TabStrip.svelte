@@ -6,7 +6,7 @@
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
-    const { tabs } = $derived(monocle);
+    const { tabs, doc } = $derived(monocle);
 </script>
 
 <div class="relative shrink-0">
@@ -26,3 +26,10 @@
         <p role="status" class="raised absolute top-full right-3 z-20 mt-1 rounded-md px-3 py-1.5 text-sm text-dark shadow-lg">{tabs.notice}</p>
     {/if}
 </div>
+<!-- stays while it is so: nothing of this text is saved until it is read again. A row of its own, so it hides nothing -->
+{#if doc.saved.stale}
+    <div role="alert" class="raised mx-3 mt-2 flex shrink-0 flex-wrap items-center justify-center gap-3 rounded-md px-3 py-1.5 text-sm text-dark shadow-lg">
+        <p>Not saved: this text has been changed somewhere else.</p>
+        <button onclick={doc.requestReload} class="rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90">Load the saved version</button>
+    </div>
+{/if}

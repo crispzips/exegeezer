@@ -23,6 +23,10 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
+# Creating or importing a text sends all of it at once, so the server takes requests this large. Every other request is
+# still held to 512K (src/lib/server/bodyLimit.js). Without this setting adapter-node allows 512K for everything.
+ENV BODY_SIZE_LIMIT=16M
+
 # Create non-root user
 RUN addgroup -S -g 1001 sveltekit
 RUN adduser -S -u 1001 -G sveltekit sveltekit

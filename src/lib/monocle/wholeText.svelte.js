@@ -65,15 +65,18 @@ export class WholeText {
         if (tabs.activeKey) tabs.remove(tabs.activeKey);
     };
 
-    /** After a wipe: the same text stays loaded (title, authors, settings), with no content. */
-    blank = () => {
-        const { doc, seeding } = this.monocle;
-        doc.items = [];
-        doc.lastSaved = JSON.stringify([]); // so autosave sees nothing to save
+    /** After a wipe: the same text stays loaded (title, authors, settings), with no content. It is read again, for its
+     * new version. @param {string} id the text wiped */
+    blank = async (id) => {
+        const { doc, seeding, tabs } = this.monocle;
+        if (doc.id !== id) return tabs.deload(id);
         seeding.step = 'idle';
-        doc.history.clear();
-        doc.focusId = null;
-        doc.startEditId = null;
+        try {
+            await doc.showSaved(id);
+        } catch (err) {
+            console.warn('Could not reload the text', err);
+            tabs.notify('Wiped, but the text could not be loaded again.');
+        }
     };
 
     /**
@@ -118,7 +121,7 @@ export class WholeText {
                       title: 'Wipe this text clean?',
                       message: `This permanently erases all of the content of ${name}. The text itself and its settings stay, as a blank slate. This cannot be undone.`,
                       confirm: 'Wipe clean',
-                      run: () => this.run(`/api/texts/${id}/wipe`, 'POST', 'wipe the text', this.blank)
+                      run: () => this.run(`/api/texts/${id}/wipe`, 'POST', 'wipe the text', () => this.blank(id))
                   };
     };
 

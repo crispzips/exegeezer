@@ -4,6 +4,7 @@ import { setAuthors } from '#lib/server/texts.js';
 import { selfPersonaId } from '#lib/server/personae.js';
 import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
 import { destroyText, dropUnused, eraseContent } from '#lib/server/repression.js';
+import { raiseVersion } from '#lib/server/versions.js';
 import { COMMENT_POLICIES, LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
 
 /**
@@ -216,6 +217,7 @@ const wipe = {
 	},
 	async run(tx, p) {
 		const id = /** @type {string} */ (p.textId);
+		await raiseVersion(tx, id);
 		const items = await tx.select({ p: textItem.paragraphId, s: textItem.sectionId }).from(textItem).where(eq(textItem.textId, id));
 		await tx.delete(textItem).where(eq(textItem.textId, id));
 		await dropUnused(tx, /** @type {string[]} */ (items.map((i) => i.p).filter(Boolean)), /** @type {string[]} */ (items.map((i) => i.s).filter(Boolean)));

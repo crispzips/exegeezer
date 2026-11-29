@@ -2,6 +2,7 @@ import { and, eq, inArray, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { commentParagraph, paragraph, section, text_, textItem } from '#lib/server/db/schema.js';
 import { handOverSharedTexts } from '#lib/server/ownership.js';
+import { raiseVersion } from '#lib/server/versions.js';
 import { isPermanent } from '#lib/textStatus.js';
 
 /** @typedef {Parameters<Parameters<typeof db.transaction>[0]>[0]} Tx */
@@ -46,6 +47,7 @@ export async function dropUnused(tx, ps, ss) {
  * @param {string} id
  */
 export async function eraseContent(tx, id) {
+	await raiseVersion(tx, id);
 	const items = await tx.select().from(textItem).where(eq(textItem.textId, id));
 	for (const item of items) {
 		const column = item.paragraphId ? textItem.paragraphId : textItem.sectionId;

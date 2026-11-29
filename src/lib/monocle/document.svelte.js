@@ -3,6 +3,8 @@ import { History } from '#lib/utilities/history.svelte.js';
 import { withoutMatter, matterSections } from '#lib/utilities/matter.js';
 import { danglingCount } from '#lib/utilities/editText.js';
 import { toItems } from './items.js';
+import { Saved } from './saved.svelte.js';
+import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
 import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
 
 /**
@@ -70,8 +72,8 @@ export class TextDocument {
     /** a just-injected empty paragraph the view should start editing at once (its body field, or a section's title), or null
      * @type {string | null} */
     startEditId = $state(null);
-    /** the list last loaded or saved, as JSON, so an unchanged text is not saved again */
-    lastSaved = '';
+    /** what the database holds of the open text */
+    saved = $state.raw(new Saved());
     /** saves run one after another */
     queue = Promise.resolve();
 
@@ -109,30 +111,30 @@ export class TextDocument {
         this.apply(await fetchSaved(id));
     };
 
-    /** Make a fetched saved text the one in the main pane. @param {any} saved */
-    apply = (saved) => {
+    /** Make a fetched saved text the one in the main pane. @param {any} text */
+    apply = (text) => {
         this.pendingDetails = []; // those belonged to the text that was showing
-        this.id = saved.id;
-        this.markdown = saved.items.some((/** @type {any} */ p) => p.level > 0);
-        this.title = saved.title;
-        this.rallyStyle = saved.rallyStyle ?? null;
-        this.publicized = !!saved.publicized;
-        this.standing = { access: saved.access, type: saved.type, productionStatus: saved.productionStatus, visibility: saved.visibility, canComment: saved.canComment, repressible: saved.repressible, lockedIds: saved.lockedIds };
-        this.authors = saved.authors ?? [];
-        this.items = saved.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }));
-        this.lastSaved = JSON.stringify(toItems(this.items));
+        this.id = text.id;
+        this.markdown = text.items.some((/** @type {any} */ p) => p.level > 0);
+        this.title = text.title;
+        this.rallyStyle = text.rallyStyle ?? null;
+        this.publicized = !!text.publicized;
+        this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, lockedIds: text.lockedIds };
+        this.authors = text.authors ?? [];
+        this.items = text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }));
+        this.saved = new Saved(text.id, text.version, toItems(text.items));
         this.history = new History();
         this.focusId = null;
         this.startEditId = null;
-        replaceState(`/exejeeze?text=${saved.id}`, {});
+        replaceState(`/exejeeze?text=${text.id}`, {});
     };
 
-    /** Save the main text: create it the first time, replace its contents afterwards. */
+    /** Save the main text: create it the first time, send what has changed afterwards. */
     save = () => {
-        if (this.publicized) return;
+        const saved = this.saved;
+        if (this.publicized || saved.stale) return;
         const items = toItems($state.snapshot(this.items));
-        const json = JSON.stringify(items);
-        if (json === this.lastSaved || (!items.length && !this.id)) return;
+        if (!saved.lacks(items) || (!items.length && !this.id)) return;
         if (!this.id && !this.visibility) {
             // a new text: ask for its name and visibility first, then save
             if (!this.newTextRequest) {
@@ -147,28 +149,86 @@ export class TextDocument {
             }
             return;
         }
+        const { title, visibility } = this;
         this.queue = this.queue.then(async () => {
-            const details = $state.snapshot(this.pendingDetails);
             try {
-                const res = this.id
-                    ? await fetch(`/api/texts/${this.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, addImportedDetails: details }) })
-                    : await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: this.title, visibility: this.visibility, items, importedDetails: details }) });
-                if (!res.ok) {
-                    // refused for what it holds (such as something too long): say so, or it would look saved
-                    const reason = res.status === 400 || res.status === 413 ? (await res.json().catch(() => null))?.message : null;
-                    if (reason) this.notify(`Not saved. ${reason}`);
-                    throw new Error(`${res.status}`);
-                }
-                this.pendingDetails = this.pendingDetails.slice(details.length); // saved with the text
-                if (!this.id) {
-                    this.id = (await res.json()).id;
-                    replaceState(`/exejeeze?text=${this.id}`, {}); // so a refresh stays on it
-                }
-                this.lastSaved = json;
+                if (saved.id) await this.sendChanges(saved, items);
+                else await this.create(saved, items, title, visibility);
             } catch (err) {
                 console.warn('Could not save the text', err);
             }
         });
+    };
+
+    /** the imported details waiting to go with a save of this text (none while the page shows another) @param {Saved} saved */
+    detailsFor = (saved) => (this.saved === saved ? $state.snapshot(this.pendingDetails) : []);
+
+    /** @param {Saved} saved @param {ReturnType<typeof toItems>} items @param {string} title @param {string} visibility */
+    create = async (saved, items, title, visibility) => {
+        const details = this.detailsFor(saved);
+        const res = await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility, items, importedDetails: details }) });
+        if (!res.ok) return this.refused(saved, res);
+        const { id, version } = await res.json();
+        Object.assign(saved, { id, version, items });
+        if (this.saved !== saved) return;
+        this.pendingDetails = this.pendingDetails.slice(details.length); // saved with the text
+        this.id = id;
+        replaceState(`/exejeeze?text=${id}`, {}); // so a refresh stays on it
+    };
+
+    /** Send the database what it lacks of the list. @param {Saved} saved @param {ReturnType<typeof toItems>} items */
+    sendChanges = async (saved, items) => {
+        if (saved.stale) return;
+        // a save that was never answered goes again as it was (the server knows it if it has it) before anything newer
+        if (saved.unanswered) await this.put(saved, saved.unanswered);
+        if (sameItems(saved.items, items)) return;
+        const details = this.detailsFor(saved);
+        const body = JSON.stringify({ base: saved.version, save: crypto.randomUUID(), ...diffItems(saved.items, items), addImportedDetails: details });
+        await this.put(saved, { body, items, details: details.length });
+    };
+
+    /** @param {Saved} saved @param {NonNullable<Saved['unanswered']>} request */
+    put = async (saved, request) => {
+        saved.unanswered = request; // until an answer says otherwise
+        const res = await fetch(`/api/texts/${saved.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: request.body });
+        if ([502, 503, 504].includes(res.status)) throw new Error(`${res.status}`); // no word from the app itself
+        if (!res.ok) {
+            saved.unanswered = null;
+            return this.refused(saved, res);
+        }
+        const { version } = await res.json();
+        Object.assign(saved, { version, items: request.items, unanswered: null });
+        if (this.saved === saved) this.pendingDetails = this.pendingDetails.slice(request.details); // saved with the text
+    };
+
+    /** The server would not save: say why, or it would look saved. @param {Saved} saved @param {Response} res @returns {Promise<never>} */
+    refused = async (saved, res) => {
+        if (res.status === 412) saved.stale = true; // the page says so for as long as it is so
+        else if (res.status === 400 || res.status === 413) {
+            const reason = (await res.json().catch(() => null))?.message;
+            if (reason) this.notify(`Not saved. ${reason}`);
+        }
+        throw new Error(`${res.status}`);
+    };
+
+    /** Give up the unsaved changes of a text that was changed somewhere else, and read it again, once confirmed. */
+    requestReload = () => {
+        const id = this.id;
+        if (!id) return;
+        this.deleteRequest = {
+            title: 'Load the saved version?',
+            message: 'The saved text replaces the one on the page. Your unsaved changes will be lost.',
+            confirm: 'Load saved version',
+            run: async () => {
+                try {
+                    const text = await fetchSaved(id);
+                    if (this.id === id) this.apply(text);
+                } catch (err) {
+                    console.warn('Could not load the text', err);
+                    this.notify('Could not load the saved version.');
+                }
+            }
+        };
     };
 
     /**

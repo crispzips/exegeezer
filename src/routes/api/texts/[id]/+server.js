@@ -1,9 +1,9 @@
 import { json, error } from '@sveltejs/kit';
 import { LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, isPermanent } from '#lib/textStatus.js';
-import { isRallyStyle, loadText, parseImportedDetails, parseItems, saveText, setRallyStyle, tooLong } from '#lib/server/texts.js';
+import { isRallyStyle, loadText, parseImportedDetails, parseSave, saveText, setRallyStyle } from '#lib/server/texts.js';
 import { standing } from '#lib/server/access.js';
 import { propose } from '#lib/server/consent.js';
-import { reply, signedIn } from '#lib/server/reply.js';
+import { jsonOf, reply, signedIn } from '#lib/server/reply.js';
 
 /** A text with its paragraphs and sections arranged in order, as the requester may read it. */
 export async function GET({ params, locals }) {
@@ -13,22 +13,30 @@ export async function GET({ params, locals }) {
 	return json(text);
 }
 
-/** Replace a text's contents with `{ items, addImportedDetails? }` (addImportedDetails: details of texts just imported into it, added to its own). Its settings change through `properties`. */
+/**
+ * Save changes to a text's contents: `{ base, save, put, splices, count, addImportedDetails? }`. `base` is the version
+ * of the text they were made against, `save` an id for this save (see `saveText`), `put`, `splices` and `count` the
+ * changes (see `itemChanges.js`), and addImportedDetails the details of texts just imported into it, added to its own.
+ * Responds with the new `version`; 412 when the text has changed since `base`, and nothing is written. Its settings
+ * change through `properties`.
+ */
 export async function PUT({ params, request, locals }) {
 	signedIn(locals);
-	const body = await request.json().catch(() => null);
-	const items = parseItems(body?.items);
-	if (!items) error(400, 'items must be a list of { id, text, level }');
-	const long = tooLong(items);
-	if (long) error(400, long);
+	const body = await jsonOf(request, 'This change is too large to save.');
+	// a page loaded before saves held only changes sends the whole list
+	if (body?.items) error(400, 'This page is out of date. Reload it to go on saving.');
+	const save = parseSave(body);
+	if (!save) error(400, 'A save must be { base, save, put, splices, count }');
 	const addDetails = parseImportedDetails(body.addImportedDetails);
 	if (!addDetails) error(400, 'addImportedDetails must be a list of entries with short text fields');
-	const saved = await saveText(params.id, locals, items, addDetails);
+	const saved = await saveText(params.id, locals, save, addDetails);
+	if (saved === 'stale') error(412, 'This text has been changed somewhere else since this page read it.');
 	if (saved === 'locked') error(409, LOCKED_MESSAGE);
 	if (saved === 'memory') error(409, PUBLIC_MEMORY_MESSAGE);
 	if (saved === 'foreign') error(400, "Some of that content belongs to someone else's text");
 	if (!saved) error(404, 'No such text');
-	return json({ ok: true });
+	if ('problem' in saved) error(400, saved.problem);
+	return json(saved);
 }
 
 /** Give a text its default rally type: `{ rallyStyle }`. */

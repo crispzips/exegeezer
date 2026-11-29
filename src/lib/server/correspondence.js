@@ -48,6 +48,16 @@ export async function requestCorrespondence(me, other) {
 }
 
 /**
+ * Take back a request that is still waiting. Once it has been accepted this changes nothing, so it never ends a
+ * correspondence.
+ * @param {string} me
+ * @param {string} other
+ */
+export async function withdrawCorrespondence(me, other) {
+	await db.delete(correspondence).where(and(eq(requesterId, me), eq(recipientId, other), isNull(acceptedAt)));
+}
+
+/**
  * Accept what another user has asked. False when they are not waiting for this user's answer.
  * @param {string} me
  * @param {string} other

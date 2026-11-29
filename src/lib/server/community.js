@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { follow, persona, personaFollow, user, userPersona } from '#lib/server/db/schema.js';
-import { publicAbout } from '#lib/server/texts.js';
+import { listedActions, publicAbout } from '#lib/server/texts.js';
 import { CREDITED, OWNERS } from '#lib/server/ownership.js';
 
 /**
@@ -17,13 +17,19 @@ import { CREDITED, OWNERS } from '#lib/server/ownership.js';
 
 const LIMIT = 60;
 
-/** The public texts a `where` picks out (publications, palimpsests and others), newest first, to be listed on a page. */
-async function publicTexts(/** @type {any} */ where) {
-	return /** @type {{ id: string, title: string, status: string, commentary: boolean }[]} */ ([
+/**
+ * The public texts a `where` picks out (publications, palimpsests and others), newest first, to be listed on a page.
+ * With a `viewer`, each says what they may do with it (`can`).
+ * @param {any} where
+ * @param {string | null} viewer
+ */
+async function publicTexts(where, viewer) {
+	const rows = /** @type {{ id: string, title: string, status: string, commentary: boolean }[]} */ ([
 		...(await db.execute(sql`
 			select t.id, t.title, t.production_status as status, t.type = 'commentary' as commentary from text t
 			where t.visibility = 'public' and ${where} order by t.created_at desc limit ${LIMIT}`))
 	]);
+	return viewer ? Promise.all(rows.map(async (t) => ({ ...t, can: await listedActions(viewer, t.id) }))) : rows;
 }
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -184,7 +190,8 @@ export async function personaPage(id, me) {
 	if (self) return { selfOf: self.userId };
 	const pseudonymous = holders.some((h) => h.pseudonymous);
 	// nothing about a pseudonymous persona's users leaves the server
-	const texts = await publicTexts(sql`exists (select 1 from text_author a where a.text_id = t.id and a.persona_id = ${id})`);
+	// (the viewer's own persona's page offers nothing to do with its texts)
+	const texts = await publicTexts(sql`exists (select 1 from text_author a where a.text_id = t.id and a.persona_id = ${id})`, card.mine ? null : me);
 	return { selfOf: null, persona: card, pseudonymous, texts, users: pseudonymous ? [] : await cardsFor(holders.map((h) => h.userId), me) };
 }
 
@@ -209,7 +216,7 @@ export async function userPage(id, me) {
 		about: { markdown: row.about ?? '', text: row.aboutTextId ? await publicAbout(row.aboutTextId, id) : null },
 		personae: await personaCardsFor(shown.map((p) => p.id), me),
 		// only what is credited to them, so no pseudonymous persona is given away
-		texts: await publicTexts(sql`exists (select 1 from ${CREDITED} c where c.text_id = t.id and c.user_id = ${id})`)
+		texts: await publicTexts(sql`exists (select 1 from ${CREDITED} c where c.text_id = t.id and c.user_id = ${id})`, me)
 	};
 }
 

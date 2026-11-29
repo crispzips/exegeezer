@@ -5,9 +5,9 @@
  */
 
 /**
- * Ask, accept, or end (which also declines and withdraws).
+ * Ask, withdraw what was asked, accept, or end (which also declines and withdraws).
  * @param {string} userId the other user
- * @param {'request' | 'accept' | 'end'} action
+ * @param {'request' | 'withdraw' | 'accept' | 'end'} action
  * @returns {Promise<string>} what went wrong, or ''
  */
 export async function correspond(userId, action) {

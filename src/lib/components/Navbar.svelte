@@ -1,6 +1,6 @@
 <script>
 	import { page } from '$app/state';
-	import { Superset, UserIdCard, Earth, Microscope, Core, Key } from '@boxicons/svelte';
+	import { Superset, UserIdCard, Earth, Binocular, Core, Key } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import SignInDialog from './SignInDialog.svelte';
 
@@ -12,7 +12,7 @@
 		{ href: '/exejeeze', label: 'Texts', Icon: Superset },
 		{ href: '/profile', label: 'Profile', Icon: UserIdCard },
 		{ href: '/community', label: 'Community', Icon: Earth },
-		{ href: '/search', label: 'Search', Icon: Microscope },
+		{ href: '/search', label: 'Search', Icon: Binocular },
 		...(user?.admin ? [{ href: '/admin', label: 'Admin', Icon: Core }] : [])
 	]);
 	/** a persona's or another user's page belongs to the community */

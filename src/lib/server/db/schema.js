@@ -474,6 +474,43 @@ export const userPersonaRelations = relations(userPersona, ({ one }) => ({
 }));
 
 // ---------------------------------------------------------------------------
+// Forking history: what each forked text was forked from, so that a chain of forks can be walked back to its first
+// text. Rows are written once and never changed or deleted, and hold ids alone, with no foreign keys: a text that is
+// destroyed stays a link in the chain, with nothing else kept of it.
+// ---------------------------------------------------------------------------
+
+export const textFork = pgTable(
+  "text_fork",
+  {
+    textId: uuid("text_id").primaryKey(),
+    forkedFrom: uuid("forked_from").notNull(),
+    forkedAt: timestamp("forked_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("text_fork_forkedFrom_idx").on(table.forkedFrom),
+    check("text_fork_not_self_check", sql`${table.textId} <> ${table.forkedFrom}`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// The texts a user has marked as read: a row while the mark is on.
+// ---------------------------------------------------------------------------
+
+export const textRead = pgTable(
+  "text_read",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.textId] }), index("text_read_textId_idx").on(table.textId)],
+);
+
+// ---------------------------------------------------------------------------
 // Correspondence between two users: one asks for it and the other accepts. From then each is told the other's email
 // address, until either ends it. Declining, withdrawing and ending all remove the row.
 // ---------------------------------------------------------------------------

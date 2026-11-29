@@ -1,6 +1,6 @@
 const PERMANENT = ['published', 'recanted', 'burned'];
 
-/** The whole-text menu in the title bar: about, settings, duplicate, delete, wipe clean and repressing. */
+/** The whole-text menu in the title bar: about, settings, fork, delete, wipe clean and repressing. */
 export class WholeText {
     /** @type {{ id: string } | null} */
     settingsRequest = $state(null);
@@ -43,19 +43,19 @@ export class WholeText {
         }
     };
 
-    /** Make an identical copy (COPYOF--<name>) and show it in place of the original. */
-    duplicate = async () => {
+    /** Fork the text (COPYOF--<name>) and show the fork in place of the original. */
+    fork = async () => {
         const { doc } = this.monocle;
         const id = doc.id;
         if (!id) return;
         try {
             await doc.queue; // let any save in flight finish first
-            const res = await fetch(`/api/texts/${id}/duplicate`, { method: 'POST' });
+            const res = await fetch(`/api/texts/${id}/fork`, { method: 'POST' });
             if (!res.ok) throw new Error(`${res.status}`);
             await doc.showSaved((await res.json()).id);
         } catch (err) {
-            console.warn('Could not duplicate the text', err);
-            alert('Could not duplicate the text.');
+            console.warn('Could not fork the text', err);
+            alert('Could not fork the text.');
         }
     };
 

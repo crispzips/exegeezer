@@ -39,7 +39,7 @@ export class Monocle {
         this.appearance = new Appearance(this);
         /** the rally view */
         this.rally = new Rally(this);
-        /** the whole-text menu: settings, duplicate, delete, wipe */
+        /** the whole-text menu: settings, fork, delete, wipe */
         this.whole = new WholeText(this);
     }
 

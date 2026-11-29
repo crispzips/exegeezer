@@ -1,23 +1,13 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { SourceError, getUserAgent } from './http.js';
+import { isPrivateAddress } from './privateAddress.js';
 
 /**
  * A fetch for sites the user names (not a fixed list), so it only goes to public web servers:
  * https only, never an address on this machine or a private network, and every redirect is checked again.
  * (The address is checked just before the request is made; a site that changes its address in between could slip past.)
  */
-
-/** @param {string} ip */
-function isPrivateAddress(ip) {
-	const v = ip.toLowerCase();
-	if (v.startsWith('::ffff:')) return isPrivateAddress(v.slice(7));
-	if (isIP(v) === 4) {
-		const [a, b] = v.split('.').map(Number);
-		return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || a >= 224;
-	}
-	return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb') || v.startsWith('ff');
-}
 
 /**
  * @param {URL} url

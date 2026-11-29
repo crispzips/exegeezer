@@ -1,4 +1,6 @@
 <script>
+	import { isWebAddress } from '#lib/utilities/webAddress.js';
+
 	/**
 	 * A text's head (its metadata), which anyone who may read the text may read, whatever has become of its words.
 	 * Open it by setting `request` to `{ id }`.
@@ -96,7 +98,7 @@
 								{#if entry.source}
 									<dt class="text-grey3">Source</dt>
 									<dd class="break-words">
-										{#if entry.sourceUrl}<a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">{entry.source}</a>{:else}{entry.source}{/if}
+										{#if isWebAddress(entry.sourceUrl)}<a href={entry.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">{entry.source}</a>{:else}{entry.source}{/if}
 									</dd>
 								{/if}
 							</dl>

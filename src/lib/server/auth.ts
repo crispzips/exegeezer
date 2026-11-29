@@ -12,6 +12,10 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { count, isNull } from 'drizzle-orm';
 import { sendEmail } from '#lib/server/email.ts';
+import { verificationEmail } from '#lib/server/verificationEmail.js';
+import { after, before, tidyNewUser } from '#lib/server/authGuards.js';
+import { mayMail } from '#lib/server/authLimits.js';
+import { CLIENT_ADDRESS_HEADER } from '#lib/server/clientAddress.js';
 import { db } from '#lib/server/db/index.js';
 import { text_, user } from '#lib/server/db/schema.js';
 import { ensureSelfPersona } from '#lib/server/personae.js';
@@ -22,6 +26,8 @@ export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg' }),
+	// the address the app puts on each request (hooks.server.js): X-Forwarded-For could be set by anyone
+	advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },
 	emailAndPassword: { enabled: true, requireEmailVerification: true },
 	emailVerification: {
 		sendOnSignUp: true,
@@ -30,12 +36,9 @@ export const auth = betterAuth({
 		// better-auth builds the link; after clicking it the new account lands on its profile, signed in
 		sendVerificationEmail: async ({ user, url }) => {
 			const link = url.replace(/callbackURL=[^&]*/, 'callbackURL=' + encodeURIComponent(NEW_ACCOUNT));
-			sendEmail({
-				to: user.email,
-				subject: 'Confirm your Exegeezer account',
-				text: `Hi ${user.name},\n\nConfirm your email to finish setting up Exegeezer:\n${link}\n\nIf you didn't sign up, ignore this message.`,
-				html: `<p>Hi ${user.name},</p><p><a href="${link}">Confirm your email</a> to finish setting up Exegeezer.</p><p>If you didn't sign up, ignore this message.</p>`
-			}).catch((e) => console.error('[email] failed to send verification email:', e.message));
+			// skipped without saying so, so the answer is the same however often it is asked
+			if (!mayMail(user.email)) return console.warn('[email] too many verification emails asked for; none sent');
+			sendEmail({ to: user.email, ...verificationEmail(user.name, link) }).catch((e) => console.error('[email] failed to send verification email:', e.message));
 		}
 	},
 	socialProviders: {
@@ -44,6 +47,8 @@ export const auth = betterAuth({
             clientSecret: GOOGLE_CLIENT_SECRET as string, 
         }, 
 	},
+	// limits on how often signing in and up may be tried, and checks on what an account may be named (see authGuards.js)
+	hooks: { before, after },
 	databaseHooks: {
 		user: {
 			delete: {
@@ -54,6 +59,7 @@ export const auth = betterAuth({
 				}
 			},
 			create: {
+				before: async (made) => ({ data: tidyNewUser(made) }),
 				// every account (email or Google sign-up) starts with the persona "self";
 				// the very first account also adopts every text saved before accounts existed
 				after: async (created) => {

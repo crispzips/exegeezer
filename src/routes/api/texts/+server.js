@@ -1,5 +1,5 @@
 import { json, error } from '@sveltejs/kit';
-import { createText, isRallyStyle, isVisibility, listTexts, parseImportedDetails, parseItems } from '#lib/server/texts.js';
+import { createText, isRallyStyle, isVisibility, listTexts, parseImportedDetails, parseItems, tooLong } from '#lib/server/texts.js';
 
 /** The requester's texts, most recently changed first. */
 export async function GET({ locals }) {
@@ -13,6 +13,8 @@ export async function POST({ request, locals }) {
 	const body = await request.json().catch(() => null);
 	const items = parseItems(body?.items);
 	if (!items) error(400, 'items must be a list of { id, text, level }');
+	const long = tooLong(items);
+	if (long) error(400, long);
 	if (!isVisibility(body.visibility)) error(400, "visibility must be 'private' or 'public'");
 	// every text has a title
 	const title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : '';

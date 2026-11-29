@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, isPermanent } from '#lib/textStatus.js';
-import { isRallyStyle, loadText, parseImportedDetails, parseItems, saveText, setRallyStyle } from '#lib/server/texts.js';
+import { isRallyStyle, loadText, parseImportedDetails, parseItems, saveText, setRallyStyle, tooLong } from '#lib/server/texts.js';
 import { standing } from '#lib/server/access.js';
 import { propose } from '#lib/server/consent.js';
 import { reply, signedIn } from '#lib/server/reply.js';
@@ -19,6 +19,8 @@ export async function PUT({ params, request, locals }) {
 	const body = await request.json().catch(() => null);
 	const items = parseItems(body?.items);
 	if (!items) error(400, 'items must be a list of { id, text, level }');
+	const long = tooLong(items);
+	if (long) error(400, long);
 	const addDetails = parseImportedDetails(body.addImportedDetails);
 	if (!addDetails) error(400, 'addImportedDetails must be a list of entries with short text fields');
 	const saved = await saveText(params.id, locals, items, addDetails);

@@ -3,6 +3,8 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
 import { selfPersonaId } from '#lib/server/personae.js';
+import { isWebAddress } from '#lib/utilities/webAddress.js';
+import { LIMITS } from '#lib/limits.js';
 import { CREDITED, ownedBy } from '#lib/server/ownership.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { lockedParagraphs, syncCommentary } from '#lib/server/commentaries.js';
@@ -17,6 +19,7 @@ import { comment, commentParagraph, paragraph, persona, renunciation, section, t
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHUNK = 5000; // rows per insert (Postgres allows 65535 parameters per statement)
+const COMMENT_TOO_LONG = `A comment can be at most ${LIMITS.comment.toLocaleString('en-US')} characters.`;
 
 /**
  * Check and normalise a list of items sent by the client.
@@ -49,6 +52,24 @@ export function parseItems(raw) {
 	return items;
 }
 
+/**
+ * Why a list of items (from parseItems) is more than may be saved, if it is. Only saving asks: content already stored
+ * is read as it is.
+ * @param {Item[]} items
+ * @returns {string | null}
+ */
+export function tooLong(items) {
+	for (const [i, it] of items.entries()) {
+		const over = /** @type {const} */ ([
+			[it.level > 0 ? 'section heading' : 'paragraph', it.text, it.level > 0 ? LIMITS.section : LIMITS.paragraph],
+			['paragraph title', it.title, LIMITS.paragraphTitle],
+			['paragraph description', it.description, LIMITS.paragraphDescription]
+		]).find(([, value, max]) => (value?.length ?? 0) > max);
+		if (over) return `The ${over[0]} at place ${i + 1} is too long: it can be at most ${over[2].toLocaleString('en-US')} characters.`;
+	}
+	return null;
+}
+
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
 const DETAIL_FIELDS = ['source', 'sourceUrl', 'title', 'author', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
 const MAX_DETAILS = 100;
@@ -71,6 +92,8 @@ export function parseImportedDetails(raw) {
 			const v = /** @type {Record<string, unknown>} */ (entry)[field];
 			if (v === undefined || v === null || v === '') continue;
 			if (typeof v !== 'string') return null;
+			// it is shown as a link, so only a web address is kept (a "javascript:" one would run)
+			if (field === 'sourceUrl' && !isWebAddress(v.slice(0, 2000))) continue;
 			clean[field] = v.slice(0, 2000);
 		}
 		if (Object.keys(clean).length) entries.push(clean);
@@ -731,6 +754,7 @@ export async function addComment(textId, locals, paragraphIds, body, open = fals
 	if (!uid || !s?.read) return { ok: false, status: 404, message: 'No such text' };
 	if (!s.comment) return { ok: false, status: 403, message: isPalimpsest(s.row) ? "A repressed text takes no new comments." : "You can't comment on this text." };
 	if (!body.trim()) return { ok: false, status: 400, message: 'Write a comment.' };
+	if (body.trim().length > LIMITS.comment) return { ok: false, status: 400, message: COMMENT_TOO_LONG };
 	const targets = [...new Set(paragraphIds)];
 	if (!targets.length || targets.length > CHUNK || !targets.every((id) => UUID.test(id))) return { ok: false, status: 400, message: 'Choose a paragraph.' };
 	const onText = await db.select({ p: textItem.paragraphId }).from(textItem).where(and(eq(textItem.textId, textId), inArray(textItem.paragraphId, targets)));
@@ -787,6 +811,7 @@ export async function editComment(textId, locals, commentId, body) {
 	const row = await ownComment(textId, locals, commentId);
 	if (!row.ok) return row;
 	if (!body.trim()) return { ok: false, status: 400, message: 'Write a comment.' };
+	if (body.trim().length > LIMITS.comment) return { ok: false, status: 400, message: COMMENT_TOO_LONG };
 	await db.transaction(async (tx) => {
 		await tx.update(paragraph).set({ body: body.trim() }).where(eq(paragraph.id, row.paragraphId));
 		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, row.commentaryId));

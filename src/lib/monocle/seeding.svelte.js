@@ -111,7 +111,7 @@ export class Seeding {
             const body = JSON.stringify({ title, visibility, items: toItems(list), importedDetails: $state.snapshot(load.details) });
             await breathe();
             const res = await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-            if (!res.ok) throw new Error(`${res.status}`);
+            if (!res.ok) throw Object.assign(new Error(`${res.status}`), { reason: (await res.json().catch(() => null))?.message });
             await doc.showSaved((await res.json()).id);
             this.step = 'idle';
             load.keepCopy = false;
@@ -121,7 +121,7 @@ export class Seeding {
             load.dialog?.close();
         } catch (err) {
             console.warn('Could not seed the text', err);
-            alert('Could not seed a text from that one.');
+            alert(['Could not seed a text from that one.', /** @type {any} */ (err).reason].filter(Boolean).join(' '));
         }
     };
 

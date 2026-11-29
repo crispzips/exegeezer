@@ -15,6 +15,16 @@ import { LOCKED_MESSAGE, isPermanent, isPublication } from '#lib/textStatus.js';
 import { isReservedName } from '#lib/server/personae.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { APIError } from 'better-auth/api';
+import { LIMITS } from '#lib/limits.js';
+
+/** Why a persona's fields are more than may be saved, if they are. */
+const personaTooLong = (/** @type {string} */ name, /** @type {string} */ description, image = '') => {
+	if (name.length > LIMITS.name) return `A name can be at most ${LIMITS.name} characters.`;
+	// (a form sends each line break as two characters; the field counts one)
+	if (description.replace(/\r\n/g, '\n').length > LIMITS.personaDescription) return `A description can be at most ${LIMITS.personaDescription.toLocaleString('en-US')} characters.`;
+	if (image.length > LIMITS.address) return `An image address can be at most ${LIMITS.address.toLocaleString('en-US')} characters.`;
+	return null;
+};
 
 export const load = async ({ locals }) => {
 	if (!locals.user) redirect(302, '/login');
@@ -155,6 +165,8 @@ export const actions = {
 		const pseudonymous = formData.get('pseudonymous') === '1';
 		if (!name) return fail(400, { personaMessage: 'Enter a name for the persona.', personaName: name, personaDescription: description });
 		if (isReservedName(name)) return fail(400, { personaMessage: '"self" is reserved for your default persona.', personaName: name, personaDescription: description });
+		const long = personaTooLong(name, description);
+		if (long) return fail(400, { personaMessage: long, personaName: name, personaDescription: description });
 		await db.transaction(async (tx) => {
 			const [created] = await tx.insert(persona).values({ name, description: description || null, pseudonymous }).returning({ id: persona.id });
 			await tx.insert(userPersona).values({ userId: locals.user.id, personaId: created.id });
@@ -192,6 +204,8 @@ export const actions = {
 			if (isReservedName(name)) return fail(400, { ...keep, personaMessage: '"self" is reserved for your default persona.' });
 		}
 		if (image && !/^https?:\/\/\S+$/i.test(image)) return fail(400, { ...keep, personaMessage: 'The image must be a web address starting with http:// or https://.' });
+		const long = personaTooLong(link.isSelf ? '' : name, description, image);
+		if (long) return fail(400, { ...keep, personaMessage: long });
 		// a "self" keeps its name and is never pseudonymous
 		const next = { ...(link.isSelf ? {} : { name, ...(pseudonymous === '1' || pseudonymous === '0' ? { pseudonymous: pseudonymous === '1' } : {}) }), description: description || null, image: image || null };
 		const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== link[/** @type {keyof typeof next} */ (k)]));

@@ -15,6 +15,7 @@
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import { caretAtEnd } from '#lib/utilities/caretAtEnd.js';
 	import { choosableStatuses, LOCKED_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
 	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, Edit, Trash, Key } from '@boxicons/svelte';
 
@@ -22,6 +23,8 @@
 	let busy = $state(false);
 	let editing = $state(false);
 	let draft = $state('');
+	/** why the name could not be saved ('' = no trouble) */
+	let nameError = $state('');
 	let formEl;
 	/** @type {HTMLDialogElement | undefined} */
 	let personaDialog;
@@ -160,6 +163,12 @@
 			tab = tabFor(to.url);
 			taggedId = '';
 			onId = onFor(to.url);
+			// a new account arrives with the cursor at the end of its name. The mark then leaves the address, so
+			// that reloading the page doesn't do it again
+			if (to.url.searchParams.has('welcome')) {
+				startEdit();
+				goto(to.url.pathname, { shallow: true, replace: true });
+			}
 		}
 	});
 	/** 'list' | 'icons' */
@@ -192,6 +201,7 @@
 	}
 	function cancel() {
 		draft = p.name; // so the blur from removing the input doesn't save
+		nameError = '';
 		editing = false;
 	}
 </script>
@@ -208,20 +218,23 @@
 			use:enhance={() => {
 				busy = true;
 				return async ({ result, update }) => {
-					await update({ reset: false });
-					await invalidateAll();
-					if (result.type === 'success') editing = false;
+					nameError = result.type === 'failure' ? String(result.data?.message ?? 'Could not save.') : '';
+					// a save is not applied as a form result, which would pull the cursor out of whatever is being typed in next
+					if (result.type === 'success') {
+						await invalidateAll();
+						editing = false;
+					} else await update({ reset: false });
 					busy = false;
 				};
 			}}
 			class="min-w-0 flex-1"
 		>
 			{#if editing}
-				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					name="name"
+					aria-label="Name"
 					autocomplete="name"
-					autofocus
+					use:caretAtEnd
 					bind:value={draft}
 					onkeydown={(e) => {
 						if (e.key === 'Enter') { e.preventDefault(); formEl.requestSubmit(); }
@@ -230,7 +243,6 @@
 					onblur={() => (draft.trim() === p.name ? cancel() : formEl.requestSubmit())}
 					class="w-full rounded-md px-2 py-1 text-2xl font-semibold"
 				/>
-				<p class="mt-1 text-xs text-grey3">Enter to save, Esc to cancel.</p>
 			{:else}
 				<h1 class="text-2xl font-semibold text-dark">
 					<button
@@ -243,7 +255,8 @@
 					</button>
 				</h1>
 			{/if}
-			{#if form?.message}<p role="alert" class="mt-2 text-sm text-red">{form.message}</p>{/if}
+			<p class="mt-1 px-2 text-xs text-grey3">Name</p>
+			{#if nameError}<p role="alert" class="mt-2 text-sm text-red">{nameError}</p>{/if}
 		</form>
 		<form method="post" action="/logout" class="shrink-0">
 			<button class="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent/90"><Key width={18} height={18} class="shrink-0 text-inherit!" aria-hidden="true" />Sign out</button>
@@ -270,7 +283,7 @@
 
 		{#if tab === 'Profile'}
 			<div role="tabpanel" id="panel-Profile" aria-labelledby="tab-Profile">
-				<AboutMe about={data.about} message={form?.aboutMessage} draftMarkdown={form?.aboutMarkdown} />
+				<AboutMe about={data.about} />
 				<hr class="my-6 border-taupe3" />
 				<div class="flex flex-col gap-1 text-sm">
 					<span class="font-medium text-dark">Email</span>

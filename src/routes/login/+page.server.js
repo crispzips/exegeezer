@@ -5,8 +5,9 @@ import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
 import { account, user } from '#lib/server/db/schema.js';
 import { APIError } from 'better-auth/api';
+import { NEW_ACCOUNT } from '#lib/landing.js';
 
-/** where signing in or up lands */
+/** where signing in lands */
 const HOME = '/exejeeze';
 
 export const load = (event) => {
@@ -48,7 +49,7 @@ export const actions = {
 		if (!name || !email || !password) return fail(400, { message: 'Enter your name, email and a password.', email, name, signup: true });
 		if (password.length < 8) return fail(400, { message: 'Use a password of at least 8 characters.', email, name, signup: true });
 		try {
-			await auth.api.signUpEmail({ body: { name, email, password, callbackURL: HOME } });
+			await auth.api.signUpEmail({ body: { name, email, password, callbackURL: NEW_ACCOUNT } });
 		} catch (error) {
 			return fail(error instanceof APIError ? 400 : 500, { message: message(error, 'Sign up failed.'), email, name, signup: true });
 		}
@@ -56,8 +57,9 @@ export const actions = {
 		return { step: 'verify', email };
 	},
 	signInGoogle: async () => {
-		const result = await auth.api.signInSocial({ body: { provider: 'google', callbackURL: HOME, newUserCallbackURL: HOME } });
-		if (result.url) redirect(302, result.url);
+		const result = await auth.api.signInSocial({ body: { provider: 'google', callbackURL: HOME, newUserCallbackURL: NEW_ACCOUNT } });
+		// SvelteKit refuses to leave the site unless the destination is allowed by name
+		if (result.url) redirect(302, result.url, { external: ['https://accounts.google.com'] });
 		return fail(400, { message: 'Google sign-in is not available right now.' });
 	}
 };

@@ -1,25 +1,32 @@
 <script>
+	import { LIMITS } from '#lib/limits.js';
 	import { Key } from '@boxicons/svelte';
 	import { deserialize } from '$app/forms';
 
 	let dialog;
-	/** 'email' (ask for the address) → 'signin' (known account: password) or 'signup' (new: name and password) */
-	let step = $state('email');
+	/** 'signin', 'signup' (name too), or 'verify' (a new account was asked for: check the email) */
+	let mode = $state('signin');
 	let email = $state('');
 	let message = $state('');
 	let busy = $state(false);
 
 	export function show() {
-		step = 'email';
+		mode = 'signin';
 		email = '';
 		message = '';
 		dialog.showModal();
 	}
 
+	/** @param {'signin' | 'signup'} next */
+	function change(next) {
+		mode = next;
+		message = '';
+	}
+
 	const field = 'rounded-md px-3 py-2';
 
 	/** post the form to a /login action; a redirect (signed in, or off to Google) leaves the page */
-	async function submit(e, next) {
+	async function submit(e) {
 		e.preventDefault();
 		busy = true;
 		message = '';
@@ -31,8 +38,8 @@
 				window.location.href = result.location;
 				return;
 			}
-			if (result.type === 'success' && (next || result.data?.step === 'verify')) {
-				step = result.data.step;
+			if (result.type === 'success' && result.data?.step === 'verify') {
+				mode = 'verify';
 				email = result.data.email;
 			} else if (result.type === 'failure') {
 				message = result.data?.message ?? 'Something went wrong.';
@@ -47,18 +54,20 @@
 
 <dialog bind:this={dialog} class="m-auto w-full max-w-sm rounded-2xl border border-taupe3 bg-taupe1 p-8 text-dark shadow-xl backdrop:bg-dark/40">
 	<div class="mb-1 flex items-start justify-between">
-		<h2 class="text-xl font-semibold">Sign In</h2>
+		<h2 class="text-xl font-semibold">{mode === 'signin' ? 'Sign In' : 'Create account'}</h2>
 		<button onclick={() => dialog.close()} aria-label="Close" class="-mt-1 -mr-2 rounded-md px-2 text-xl text-grey3 hover:bg-taupe2">×</button>
 	</div>
 	<p class="mb-5 text-sm text-grey3">
-		{#if step === 'verify'}We sent a confirmation link to {email}. Click it to finish, then sign in.
-		{:else if step === 'signup'}No account for {email} yet. Add your name and a password to create one.
-		{:else if step === 'signin'}Welcome back. Enter your password for {email}.
-		{:else}Enter your email. We'll sign you in, or set up your account if you're new.{/if}
+		{#if mode === 'verify'}If {email} is new here, we've sent it a confirmation link: click it to finish, then sign in. If you already have an account, just sign in.
+		{:else if mode === 'signup'}Sign up to load, edit and keep your own texts.
+		{:else}Sign in to open your texts.{/if}
 	</p>
 
-	{#if step === 'email'}
-		<form method="post" action="/login?/signInGoogle" onsubmit={(e) => submit(e)} class="mb-4">
+	{#if mode === 'verify'}
+		<button onclick={() => dialog.close()} class="w-full rounded-md bg-dark px-4 py-2.5 font-medium text-taupe1 hover:bg-taupe5">Done</button>
+		<button type="button" onclick={() => change('signin')} class="mt-4 w-full text-sm text-grey3 underline">Sign in</button>
+	{:else}
+		<form method="post" action="/login?/signInGoogle" onsubmit={submit} class="mb-4">
 			<button disabled={busy} class="flex w-full items-center justify-center gap-3 rounded-md border border-taupe3 bg-taupe0/70 px-4 py-2.5 font-medium hover:bg-taupe2 disabled:opacity-50">
 				<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
 					<path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
@@ -70,40 +79,38 @@
 			</button>
 		</form>
 		<div class="mb-4 flex items-center gap-3 text-xs text-grey3"><hr class="flex-1 border-taupe3" /> or <hr class="flex-1 border-taupe3" /></div>
-		<form method="post" action="/login?/checkEmail" onsubmit={(e) => submit(e, true)} class="flex flex-col gap-4">
+		<form
+			method="post"
+			action={mode === 'signup' ? '/login?/signUpEmail' : '/login?/signInEmail'}
+			onsubmit={submit}
+			class="flex flex-col gap-4"
+		>
+			{#if mode === 'signup'}
+				<label class="flex flex-col gap-1 text-sm font-medium">
+					Name
+					<input name="name" autocomplete="name" maxlength={LIMITS.name} class={field} />
+				</label>
+			{/if}
 			<label class="flex flex-col gap-1 text-sm font-medium">
 				Email
 				<input type="email" name="email" autocomplete="email" bind:value={email} class={field} />
 			</label>
-			{#if message}<p role="alert" class="text-sm text-red">{message}</p>{/if}
-			<button disabled={busy} class="rounded-md bg-dark px-4 py-2.5 font-medium text-taupe1 hover:bg-taupe5 disabled:opacity-50">Continue</button>
-		</form>
-	{:else if step === 'verify'}
-		<button onclick={() => dialog.close()} class="w-full rounded-md bg-dark px-4 py-2.5 font-medium text-taupe1 hover:bg-taupe5">Done</button>
-	{:else}
-		<form
-			method="post"
-			action={step === 'signup' ? '/login?/signUpEmail' : '/login?/signInEmail'}
-			onsubmit={(e) => submit(e)}
-			class="flex flex-col gap-4"
-		>
-			<input type="hidden" name="email" value={email} />
-			{#if step === 'signup'}
-				<label class="flex flex-col gap-1 text-sm font-medium">
-					Name
-					<input name="name" autocomplete="name" class={field} />
-				</label>
-			{/if}
 			<label class="flex flex-col gap-1 text-sm font-medium">
 				Password
-				<input type="password" name="password" autocomplete={step === 'signup' ? 'new-password' : 'current-password'} class={field} />
-				{#if step === 'signup'}<span class="text-xs font-normal text-grey3">At least 8 characters.</span>{/if}
+				<input type="password" name="password" autocomplete={mode === 'signup' ? 'new-password' : 'current-password'} class={field} />
+				{#if mode === 'signup'}<span class="text-xs font-normal text-grey3">At least 8 characters.</span>{/if}
 			</label>
 			{#if message}<p role="alert" class="text-sm text-red">{message}</p>{/if}
 			<button disabled={busy} class="flex items-center justify-center gap-2 rounded-md bg-dark px-4 py-2.5 font-medium text-taupe1 hover:bg-taupe5 disabled:opacity-50">
-				{#if step === 'signup'}Create account{:else}<Key width={18} height={18} class="shrink-0 text-inherit!" aria-hidden="true" />Sign In{/if}
+				{#if mode === 'signup'}Create account{:else}<Key width={18} height={18} class="shrink-0 text-inherit!" aria-hidden="true" />Sign In{/if}
 			</button>
-			<button type="button" onclick={() => { step = 'email'; message = ''; }} class="text-sm text-grey3 underline">Use a different email</button>
 		</form>
+		<p class="mt-5 text-center text-sm text-grey3">
+			{#if mode === 'signup'}
+				Already have an account? <button type="button" onclick={() => change('signin')} class="font-medium text-dark underline">Sign in</button>
+			{:else}
+				New here? <button type="button" onclick={() => change('signup')} class="font-medium text-dark underline">Create an account</button>
+			{/if}
+		</p>
 	{/if}
 </dialog>

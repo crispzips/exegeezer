@@ -1,4 +1,5 @@
 <script>
+	import { LIMITS } from '#lib/limits.js';
 	import { noLineBreaks } from '#lib/utilities/editable.js';
 	import { tick } from 'svelte';
 	import { X } from '@boxicons/svelte';
@@ -235,6 +236,7 @@
 							bind:this={titleEl}
 							type="text"
 							bind:value={title}
+							maxlength={request.kind === 'section' ? LIMITS.section - 7 : LIMITS.paragraphTitle}
 							class="rounded-md px-2 py-1.5 font-normal"
 						/>
 					</label>
@@ -246,6 +248,7 @@
 						<textarea
 							bind:this={textEl}
 							bind:value={text}
+							maxlength={LIMITS.paragraph}
 							use:noLineBreaks
 							rows="7"
 							class="resize-y rounded-md px-2 py-1.5 font-normal leading-relaxed"
@@ -255,6 +258,7 @@
 						Description
 						<textarea
 							bind:value={description}
+							maxlength={LIMITS.paragraphDescription}
 							rows="3"
 							class="resize-y rounded-md px-2 py-1.5 font-normal"
 						></textarea>

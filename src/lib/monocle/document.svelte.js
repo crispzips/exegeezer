@@ -82,7 +82,9 @@ export class TextDocument {
     /** nothing loaded */
     noText = $derived(this.ready && this.items.length === 0);
 
-    constructor() {
+    /** @param {(message: string) => void} notify shows the user a short message */
+    constructor(notify) {
+        this.notify = notify;
         $effect(() => {
             const id = this.id;
             if (!id) return;
@@ -151,7 +153,12 @@ export class TextDocument {
                 const res = this.id
                     ? await fetch(`/api/texts/${this.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items, addImportedDetails: details }) })
                     : await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: this.title, visibility: this.visibility, items, importedDetails: details }) });
-                if (!res.ok) throw new Error(`${res.status}`);
+                if (!res.ok) {
+                    // refused for what it holds (such as something too long): say so, or it would look saved
+                    const reason = res.status === 400 || res.status === 413 ? (await res.json().catch(() => null))?.message : null;
+                    if (reason) this.notify(`Not saved. ${reason}`);
+                    throw new Error(`${res.status}`);
+                }
                 this.pendingDetails = this.pendingDetails.slice(details.length); // saved with the text
                 if (!this.id) {
                     this.id = (await res.json()).id;

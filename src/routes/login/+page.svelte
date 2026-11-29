@@ -1,4 +1,5 @@
 <script>
+	import { LIMITS } from '#lib/limits.js';
 	import { Key } from '@boxicons/svelte';
 	import { enhance } from '$app/forms';
 
@@ -54,7 +55,7 @@
 			{#if signup}
 				<label class="flex flex-col gap-1 text-sm font-medium text-dark">
 					Name
-					<input name="name" autocomplete="name" value={form?.name ?? ''} class={field} />
+					<input name="name" autocomplete="name" maxlength={LIMITS.name} value={form?.name ?? ''} class={field} />
 				</label>
 			{/if}
 			<label class="flex flex-col gap-1 text-sm font-medium text-dark">
@@ -67,7 +68,7 @@
 				{#if signup}<span class="text-xs font-normal text-grey3">At least 8 characters.</span>{/if}
 			</label>
 
-			{#if form?.step === 'verify'}<p class="text-sm text-dark">We sent a confirmation link to {form.email}. Click it, then sign in.</p>{/if}
+			{#if form?.step === 'verify'}<p class="text-sm text-dark">If {form.email} is new here, we've sent it a confirmation link: click it, then sign in. If you already have an account, just sign in.</p>{/if}
 			{#if form?.message}<p role="alert" class="text-sm text-red">{form.message}</p>{/if}
 
 			<button disabled={busy} class="flex items-center justify-center gap-2 rounded-md bg-dark px-4 py-2.5 font-medium text-taupe1 hover:bg-taupe5 disabled:opacity-50">

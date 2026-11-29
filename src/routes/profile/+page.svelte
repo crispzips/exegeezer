@@ -1,4 +1,5 @@
 <script>
+	import { LIMITS } from '#lib/limits.js';
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
@@ -234,6 +235,7 @@
 					name="name"
 					aria-label="Name"
 					autocomplete="name"
+					maxlength={LIMITS.name}
 					use:caretAtEnd
 					bind:value={draft}
 					onkeydown={(e) => {
@@ -439,6 +441,7 @@
 										<input
 											autofocus
 											bind:value={pdraft.name}
+											maxlength={LIMITS.name}
 											aria-label="Name"
 											onkeydown={(e) => {
 												if (e.key === 'Enter') { e.preventDefault(); commitPersonaField(); }
@@ -468,6 +471,7 @@
 										type="url"
 										placeholder="https://…"
 										bind:value={pdraft.image}
+										maxlength={LIMITS.address}
 										aria-label="Image address"
 										onkeydown={(e) => {
 											if (e.key === 'Enter') { e.preventDefault(); commitPersonaField(); }
@@ -489,6 +493,7 @@
 										autofocus
 										rows="3"
 										bind:value={pdraft.description}
+										maxlength={LIMITS.personaDescription}
 										aria-label="Description"
 										onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelPersonaField(); } }}
 										onblur={commitPersonaField}
@@ -562,8 +567,8 @@
 					class="flex flex-col gap-2 text-sm"
 				>
 					<h2 class="text-base font-semibold text-dark">New persona</h2>
-					<input name="name" placeholder="Name" value={form?.personaName ?? ''} class="rounded-md px-2 py-1" />
-					<textarea name="description" rows="2" placeholder="Description (optional)" class="rounded-md px-2 py-1">{form?.personaDescription ?? ''}</textarea>
+					<input name="name" maxlength={LIMITS.name} placeholder="Name" value={form?.personaName ?? ''} class="rounded-md px-2 py-1" />
+					<textarea name="description" maxlength={LIMITS.personaDescription} rows="2" placeholder="Description (optional)" class="rounded-md px-2 py-1">{form?.personaDescription ?? ''}</textarea>
 					<label class="flex items-center gap-2">
 						<input type="checkbox" name="pseudonymous" value="1" checked />
 						Pseudonymous

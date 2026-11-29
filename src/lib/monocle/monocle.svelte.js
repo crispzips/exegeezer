@@ -22,7 +22,7 @@ export class Monocle {
     constructor(data) {
         this.#data = data;
         /** the open text, its undo history and its saving */
-        this.doc = new TextDocument();
+        this.doc = new TextDocument((message) => this.tabs.notify(message));
         /** the tab strip and restoring the page */
         this.tabs = new Tabs(this);
         /** changes made to the text in the views and the map */

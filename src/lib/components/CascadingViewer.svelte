@@ -1,4 +1,5 @@
 <script>
+	import { LIMITS } from '#lib/limits.js';
 	import { caretOffsetAt, editable, noLineBreaks } from '#lib/utilities/editable.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { tick, untrack } from 'svelte';
@@ -1336,15 +1337,15 @@
 				<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 					<label class="flex flex-col gap-1 text-xs text-grey3">
 						Title
-						<input bind:this={titleInput} type="text" bind:value={draftTitle} class="rounded-xl px-3 py-1.5 text-base" />
+						<input bind:this={titleInput} type="text" bind:value={draftTitle} maxlength={LIMITS.paragraphTitle} class="rounded-xl px-3 py-1.5 text-base" />
 					</label>
 					<label class="flex flex-col gap-1 text-xs text-grey3">
 						Description
-						<textarea rows="2" bind:value={draftDescription} class="resize-none rounded-xl px-3 py-1.5 text-base"></textarea>
+						<textarea rows="2" bind:value={draftDescription} maxlength={LIMITS.paragraphDescription} class="resize-none rounded-xl px-3 py-1.5 text-base"></textarea>
 					</label>
 					<label class="flex min-h-32 flex-1 flex-col gap-1 text-xs text-grey3">
 						Body
-						<textarea bind:this={bodyInput} bind:value={draftBody} use:noLineBreaks class="min-h-0 flex-1 resize-none rounded-xl px-3 py-2 text-base leading-relaxed"></textarea>
+						<textarea bind:this={bodyInput} bind:value={draftBody} maxlength={LIMITS.paragraph} use:noLineBreaks class="min-h-0 flex-1 resize-none rounded-xl px-3 py-2 text-base leading-relaxed"></textarea>
 					</label>
 				</div>
 				<div class="mt-3 flex shrink-0 justify-center gap-2">
@@ -1381,7 +1382,7 @@
 			<form class="flex min-h-0 w-full flex-1 flex-col justify-center gap-3" onsubmit={(e) => { e.preventDefault(); saveSectionSettings(); }}>
 				<label class="flex flex-col gap-1 text-xs text-grey3">
 					Title
-					<input bind:this={sectionTitleInput} type="text" placeholder="Untitled section" bind:value={draftSectionTitle} class="rounded-xl px-3 py-1.5 text-base" />
+					<input bind:this={sectionTitleInput} type="text" placeholder="Untitled section" bind:value={draftSectionTitle} maxlength={LIMITS.section - 7} class="rounded-xl px-3 py-1.5 text-base" />
 				</label>
 				<div class="mt-3 flex shrink-0 justify-center gap-2">
 					<button type="button" onclick={closeSectionSettings} class="rounded-md px-3 py-1.5 text-sm text-dark hover:bg-taupe2">Cancel</button>

@@ -780,8 +780,8 @@
 
 <!-- the buttons at the end of a row of texts or commentaries -->
 {#snippet textActions(t)}
-	<!-- a publication or palimpsest is never deleted (it is repressed, from the text editor); an editor proposes there too -->
-	{#if !t.publicized && !t.editorOnly}
+	<!-- a publication or palimpsest is never deleted, nor a text held as a bead (it is repressed, from the text editor); an editor proposes there too -->
+	{#if !t.publicized && !t.held && !t.editorOnly}
 		<button type="button" onclick={(e) => { e.stopPropagation(); askDelete(t); }} aria-label="Delete {t.title}" use:tip={'Delete'} class="rounded-md p-1 hover:bg-taupe3"><Trash width={18} height={18} /></button>
 	{/if}
 	<a href="/exejeeze?text={t.id}" onclick={(e) => e.stopPropagation()} aria-label="Open {t.title} in the text editor" use:tip={'Open in the text editor'} class="rounded-md p-1 hover:bg-taupe3"><Edit width={18} height={18} /></a>

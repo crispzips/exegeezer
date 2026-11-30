@@ -1,6 +1,10 @@
 import { and, eq, inArray, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { commentParagraph, paragraph, section, text_, textItem } from '#lib/server/db/schema.js';
+import { burnBeadwork } from '#lib/server/beadwork.js';
+import { namedAuthors } from '#lib/server/texts.js';
+import { syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
+import { isHeld } from '#lib/server/holding.js';
 import { handOverSharedTexts } from '#lib/server/ownership.js';
 import { raiseVersion } from '#lib/server/versions.js';
 import { isPermanent } from '#lib/textStatus.js';
@@ -11,7 +15,7 @@ const CHUNK = 5000;
 
 /**
  * Destroy a text that was never published, with its words, its head and its tail: every commentary on it goes too
- * (and theirs). A publication or palimpsest is never destroyed.
+ * (and theirs). A publication or palimpsest is never destroyed, nor is a text that is held (see holding.js).
  * @param {Tx} tx
  * @param {string} id
  */
@@ -19,7 +23,8 @@ export async function destroyText(tx, id) {
 	const [row] = await tx.select().from(text_).where(eq(text_.id, id));
 	if (!row) return;
 	// (a commentary on an unpublished text can't have been published, so this never trips on one)
-	if (isPermanent(row)) throw new Error('A published, public text is never deleted');
+	if (isPermanent(row)) throw new Error('A published or repressed text is never deleted');
+	if (await isHeld(id, tx)) throw new Error('A text held as a bead is never deleted');
 	for (const c of await tx.select({ id: text_.id }).from(text_).where(eq(text_.commentaryOn, id))) await destroyText(tx, c.id);
 	const items = await tx.select({ p: textItem.paragraphId, s: textItem.sectionId }).from(textItem).where(eq(textItem.textId, id));
 	await tx.delete(text_).where(eq(text_.id, id)); // its text_item rows go with it
@@ -72,17 +77,49 @@ export async function eraseContent(tx, id) {
 	}
 }
 
+/** A text's authors' names as anyone is shown them now, to keep with it once repressed. @param {string} id */
+export async function authorsShown(id) {
+	return (await namedAuthors([id])).get(id)?.map((a) => a.name) ?? [];
+}
+
+/**
+ * Burn a text: its content goes (`eraseContent`, and a beadwork's besides), and the text stays, marked burned.
+ * @param {Tx} tx
+ * @param {string} id
+ */
+export async function burnText(tx, id) {
+	const [row] = await tx.select().from(text_).where(eq(text_.id, id));
+	const repressedAuthors = row.repressedAuthors ?? (await authorsShown(id));
+	await eraseContent(tx, id);
+	await burnBeadwork(tx, id);
+	// (a recanted text keeps what it was before it was recanted; a sealed one is no longer to be published)
+	const repressedFrom = row.productionStatus === 'recanted' ? row.repressedFrom : row.productionStatus;
+	await tx.update(text_).set({ productionStatus: 'burned', repressedFrom, repressedAuthors, publishAt: null }).where(eq(text_.id, id));
+	await syncCommentaries(tx, id);
+	if (row.commentaryOn) await syncCommentary(tx, id);
+}
+
 /**
  * Before an account is deleted (which would delete the texts saved under it): shared texts move to another of their
- * owners; unpublished ones left are destroyed; publications and palimpsests are cut loose from the account, so they
- * stay in the database.
+ * owners; unpublished ones left are destroyed, except those that are held, which are burned; publications and
+ * palimpsests are cut loose from the account, so they stay in the database.
  * @param {string} uid
  */
 export async function beforeAccountDelete(uid) {
 	await handOverSharedTexts(uid);
 	await db.transaction(async (tx) => {
-		const mine = await tx.select().from(text_).where(eq(text_.userId, uid));
-		for (const row of mine) if (!isPermanent(row)) await destroyText(tx, row.id);
+		const unpublished = async () => (await tx.select().from(text_).where(eq(text_.userId, uid))).filter((row) => !isPermanent(row));
+		// destroying a beadwork may leave others of theirs held by nothing, so go on while anything goes
+		for (let gone = true; gone; ) {
+			gone = false;
+			for (const row of await unpublished()) {
+				const [still] = await tx.select({ id: text_.id }).from(text_).where(eq(text_.id, row.id));
+				if (!still || (await isHeld(row.id, tx))) continue;
+				await destroyText(tx, row.id);
+				gone = true;
+			}
+		}
+		for (const row of await unpublished()) await burnText(tx, row.id);
 		await tx.update(text_).set({ userId: null }).where(eq(text_.userId, uid));
 	});
 }

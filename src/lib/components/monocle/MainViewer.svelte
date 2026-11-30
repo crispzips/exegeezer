@@ -1,4 +1,4 @@
-<!-- The open text in whichever view is chosen, each wired to what the mode allows -->
+<!-- The open text: a beadwork on its board; a linear text in whichever view is chosen, each wired to what the mode allows -->
 <script>
     import { tip } from '#lib/utilities/menuTip.svelte.js';
     import { FlagChequered } from '@boxicons/svelte';
@@ -7,11 +7,12 @@
     import HierarchyViewer from '#lib/components/HierarchyViewer.svelte';
     import RallyViewer from '#lib/components/RallyViewer.svelte';
     import RallyWriter from '#lib/components/RallyWriter.svelte';
+    import BeadBoard from '#lib/components/BeadBoard.svelte';
     import { ZOOMS } from '#lib/monocle/settings.svelte.js';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
-    const { doc, tabs, settings, appearance, edits, commenting, rally } = $derived(monocle);
+    const { doc, tabs, settings, appearance, edits, commenting, rally, beading } = $derived(monocle);
     const authed = $derived(monocle.authed);
     const editing = $derived(settings.editing);
     /** a double-click writes, while reading */
@@ -21,6 +22,13 @@
     const onstartedit = () => (doc.startEditId = null);
 </script>
 
+{#if settings.beading}
+    <!-- (an empty tab shows only the tree of buttons) -->
+    {#if doc.tessellation}
+        <!-- a board per text: each is shown whole when it is opened -->
+        {#key doc.id}<BeadBoard {monocle} bind:this={beading.board} />{/key}
+    {/if}
+{:else}
 <!-- Text appearance (every view): the settings reach the views as CSS variables, which app.css turns into sizes and spacing -->
 {#key tabs.activeKey}
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -53,3 +61,4 @@
 {/if}
 </div>
 {/key}
+{/if}

@@ -15,7 +15,7 @@ export async function publishDue() {
 	const published = await db.transaction(async (tx) => {
 		const rows = await tx
 			.update(text_)
-			.set({ productionStatus: 'published', visibility: 'public', publishAt: null, updatedAt: sql`${text_.publishAt}` })
+			.set({ productionStatus: 'published', visibility: 'public', publishAt: null, publishedAt: sql`${text_.publishAt}`, updatedAt: sql`${text_.publishAt}` })
 			.where(due)
 			.returning({ id: text_.id });
 		for (const r of rows) await syncCommentaries(tx, r.id);

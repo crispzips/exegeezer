@@ -4,9 +4,12 @@ import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 
 /** @typedef {'linear' | 'hierarchical' | 'cascading' | 'rally'} View */
 /** @typedef {'reading' | 'writing' | 'commenting'} Mode */
+/** the interface for a kind of text: stringing for linear texts, beading for non-linear ones
+ * @typedef {'stringing' | 'beading'} Craft */
 
-/** @type {View[]} */
-export const VIEWS = ['linear', 'hierarchical', 'cascading', 'rally'];
+/** stringing's views. Rally is left out for now (its parts remain, to come back as a game of its own).
+ * @type {View[]} */
+export const VIEWS = ['linear', 'hierarchical', 'cascading'];
 /** reading (default), editing, or commenting (the toggle's order)
  * @type {Mode[]} */
 const MODES = ['reading', 'writing', 'commenting'];
@@ -40,6 +43,16 @@ export class Settings {
     sizeOpen = $state(false);
     speedOpen = $state(false);
 
+    /** the interface an empty tab offers (an open text decides for itself)
+     * @type {Craft} */
+    emptyCraft = $state('stringing');
+    /** which interface is showing: the open text's own, or what an empty tab is set to */
+    craft = $derived.by(() => {
+        const { doc } = this.monocle;
+        if (doc.tessellation) return /** @type {Craft} */ ('beading');
+        return !this.monocle.authed || doc.id || doc.items.length ? /** @type {Craft} */ ('stringing') : this.emptyCraft;
+    });
+    beading = $derived(this.craft === 'beading');
     /** whether the text can be changed (writing mode) */
     editing = $derived(this.mode === 'writing');
     commenting = $derived(this.mode === 'commenting');
@@ -54,12 +67,14 @@ export class Settings {
         $effect(() => {
             if (this.monocle.doc.noText) this.mode = 'writing';
             else if (!this.monocle.authed || (this.monocle.doc.publicized && this.mode === 'writing')) this.mode = 'reading';
+            // commenting on beadwork isn't built yet
+            else if (this.beading && this.mode === 'commenting') this.mode = 'reading';
         });
 
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { view: this.view, mode: this.chosenMode, exploded: this.exploded, commentsLeft: this.commentsLeft, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, commentsLeft: this.commentsLeft, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -73,6 +88,7 @@ export class Settings {
         try {
             const saved = JSON.parse(localStorage.getItem(REMEMBER) ?? '{}');
             if (VIEWS.includes(saved.view)) this.view = saved.view;
+            if (saved.craft === 'beading' || saved.craft === 'stringing') this.emptyCraft = saved.craft;
             if (MODES.includes(saved.mode)) {
                 this.chosenMode = saved.mode;
                 if (this.monocle.authed) this.mode = saved.mode;
@@ -101,7 +117,7 @@ export class Settings {
     /** the triple toggle (editing, reading, commenting): each click moves to the next mode */
     cycleMode = () => {
         if (this.modeLocked) return;
-        const order = this.monocle.doc.publicized ? MODES.filter((m) => m !== 'writing') : MODES;
+        const order = MODES.filter((m) => !(m === 'writing' && this.monocle.doc.publicized) && !(m === 'commenting' && this.beading));
         this.mode = order[(order.indexOf(this.mode) + 1) % order.length];
         this.chosenMode = this.mode;
     };

@@ -3,8 +3,10 @@ import { paragraph, persona, proposal, renunciation, text_, textAuthor, textEdit
 import { setAuthors } from '#lib/server/texts.js';
 import { selfPersonaId } from '#lib/server/personae.js';
 import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
-import { destroyText, dropUnused, eraseContent } from '#lib/server/repression.js';
+import { authorsShown, burnText, destroyText, dropUnused } from '#lib/server/repression.js';
 import { raiseVersion } from '#lib/server/versions.js';
+import { wipeBeadwork } from '#lib/server/beadwork.js';
+import { HELD_MESSAGE, HELD_TAIL_MESSAGE, isBubbled, isHeld } from '#lib/server/holding.js';
 import { COMMENT_POLICIES, LOCKED_MESSAGE, POSTPONE_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, UNSEAL_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 
 /**
@@ -122,6 +124,7 @@ const properties = {
 				...(description !== undefined ? { description: description || null } : {}),
 				...(commentPolicy !== undefined ? { commentPolicy } : {}),
 				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility, publishAt: planned.publishAt } : {}),
+				...(planned?.productionStatus === 'published' && row.productionStatus !== 'published' ? { publishedAt: new Date() } : {}),
 				...(circulating && !row.circulatedAt ? { circulatedAt: new Date() } : {})
 			})
 			.where(eq(text_.id, row.id));
@@ -179,45 +182,70 @@ const invite = {
 };
 
 /**
- * Recanting and derecanting: a publication's words are hidden from the public, or shown again.
- * @param {'published' | 'recanted'} from @param {'published' | 'recanted'} to @param {string} problem
- * @returns {Action}
+ * A text can be repressed once it is permanent (a publication or palimpsest), or while it is held (see holding.js), as
+ * it can't be deleted then.
+ * @param {Conn} conn @param {typeof text_.$inferSelect} row
  */
-const turn = (from, to, problem) => ({
+const repressible = async (conn, row) => isPermanent(row) || (await isHeld(row.id, conn));
+
+/** Bring a repressed (or restored) text's commentaries up to date, and itself if it is one. @param {Tx} tx @param {typeof text_.$inferSelect} row */
+async function follow(tx, row) {
+	await syncCommentaries(tx, row.id);
+	if (row.commentaryOn) await syncCommentary(tx, row.id);
+}
+
+/** Recanting: a text's words are hidden from all but its authors and editors. @type {Action} */
+const recant = {
 	async check(conn, p) {
 		const row = await textRow(conn, p.textId);
 		if (!row) return 'No such text';
-		return row.visibility === 'public' && row.productionStatus === from ? null : problem;
+		if (isPalimpsest(row)) return 'This text has been recanted or burned already.';
+		// (a sealed text is published at its time, and nothing unseals it)
+		if (isSealed(row)) return "A sealed text can't be recanted. It can be burned, or recanted once published.";
+		return (await repressible(conn, row)) ? null : 'Only a publication, or a text held as a bead, can be recanted.';
 	},
 	async run(tx, p) {
-		const id = /** @type {string} */ (p.textId);
-		await tx.update(text_).set({ productionStatus: to }).where(eq(text_.id, id));
-		await syncCommentaries(tx, id);
+		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
+		await tx.update(text_).set({ productionStatus: 'recanted', repressedFrom: row.productionStatus, repressedAuthors: await authorsShown(row.id) }).where(eq(text_.id, row.id));
+		await follow(tx, row);
 	}
-});
+};
 
-/** Burning: a publication, recanted or not, loses its words for good. Only this one text's: nothing else is destroyed. @type {Action} */
+/** Derecanting: a recanted text is as it was before. @type {Action} */
+const derecant = {
+	async check(conn, p) {
+		const row = await textRow(conn, p.textId);
+		if (!row) return 'No such text';
+		return row.productionStatus === 'recanted' ? null : 'Only a recanted text can be derecanted.';
+	},
+	async run(tx, p) {
+		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
+		await tx.update(text_).set({ productionStatus: row.repressedFrom ?? 'published', repressedFrom: null, repressedAuthors: null }).where(eq(text_.id, row.id));
+		await follow(tx, row);
+	}
+};
+
+/** Burning: a text, recanted or not, loses its words for good. Only this one text's: nothing else is destroyed. @type {Action} */
 const burn = {
 	async check(conn, p) {
 		const row = await textRow(conn, p.textId);
 		if (!row) return 'No such text';
 		if (row.productionStatus === 'burned') return 'This text has been burned already.';
-		return isPermanent(row) ? null : 'Only a published, public text can be burned.';
+		return (await repressible(conn, row)) ? null : 'Only a publication, or a text held as a bead, can be burned.';
 	},
 	async run(tx, p) {
-		const id = /** @type {string} */ (p.textId);
-		await eraseContent(tx, id);
-		await tx.update(text_).set({ productionStatus: 'burned' }).where(eq(text_.id, id));
-		await syncCommentaries(tx, id);
+		await burnText(tx, /** @type {string} */ (p.textId));
 	}
 };
 
-/** Deleting a text that was never published: all of it goes, and the commentaries on it. @type {Action} */
+/** Deleting a text that was never published: all of it goes, and the commentaries on it. Not while it is held. @type {Action} */
 const remove = {
 	async check(conn, p) {
 		const row = await textRow(conn, p.textId);
 		if (!row) return 'No such text';
-		return isPermanent(row) ? LOCKED_MESSAGE : null;
+		if (isPermanent(row)) return LOCKED_MESSAGE;
+		if (await isBubbled(row.id, conn)) return HELD_MESSAGE;
+		return (await isHeld(row.id, conn)) ? HELD_TAIL_MESSAGE : null;
 	},
 	async run(tx, p) {
 		await destroyText(tx, /** @type {string} */ (p.textId));
@@ -238,6 +266,7 @@ const wipe = {
 		const id = /** @type {string} */ (p.textId);
 		await raiseVersion(tx, id);
 		const items = await tx.select({ p: textItem.paragraphId, s: textItem.sectionId }).from(textItem).where(eq(textItem.textId, id));
+		await wipeBeadwork(tx, id);
 		await tx.delete(textItem).where(eq(textItem.textId, id));
 		await dropUnused(tx, /** @type {string[]} */ (items.map((i) => i.p).filter(Boolean)), /** @type {string[]} */ (items.map((i) => i.s).filter(Boolean)));
 		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, id));
@@ -342,7 +371,7 @@ const persona_delete = {
 		if (!link) return 'Persona not found.';
 		if (link.isSelf) return 'Your "self" persona can\'t be deleted.';
 		const rows = await conn.select({ productionStatus: text_.productionStatus, visibility: text_.visibility }).from(textAuthor).innerJoin(text_, eq(textAuthor.textId, text_.id)).where(eq(textAuthor.personaId, id));
-		if (rows.some(isPermanent)) return "This persona is the author of a published, public text, so it can't be deleted.";
+		if (rows.some(isPermanent)) return "This persona is the author of a published or repressed text, so it can't be deleted.";
 		const [gone] = await conn.select({ id: renunciation.textId }).from(renunciation).where(eq(renunciation.personaId, id)).limit(1);
 		return gone ? "This persona has renounced a text, which stays on record, so it can't be deleted." : null;
 	},
@@ -375,8 +404,8 @@ const persona_delete = {
 export const ACTIONS = {
 	properties,
 	invite,
-	recant: turn('published', 'recanted', 'Only a published, public text can be recanted.'),
-	derecant: turn('recanted', 'published', 'Only a recanted text can be derecanted.'),
+	recant,
+	derecant,
 	burn,
 	delete: remove,
 	wipe,

@@ -118,6 +118,8 @@ export async function standing(uid, textId) {
 	const comment =
 		read &&
 		!isPalimpsest(row) &&
+		// (commenting on beadwork isn't built yet)
+		!row.tessellation &&
 		(inside ||
 			// whoever it was circulated to with comment privileges; once public, they count as invited
 			(shared === 'comment' && (row.visibility === 'private' || row.commentPolicy !== 'authors')) ||

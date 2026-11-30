@@ -1,7 +1,7 @@
 <script>
 	import { tick, untrack } from 'svelte';
 	import { LayersDownRight, Undo, Redo } from '@boxicons/svelte';
-	import { buildSections } from '#lib/utilities/buildSections.js';
+	import { ancestorsOf, buildSections } from '#lib/utilities/buildSections.js';
 	import { colorSections, MATTER_COLOR } from '#lib/utilities/sectionColor.js';
 	import MinimapTooltip from '#lib/components/MinimapTooltip.svelte';
 	import { tip as hint } from '#lib/utilities/menuTip.svelte.js';
@@ -40,7 +40,13 @@
 	 * In writing mode only one top-level section is open at a time, the first until another is chosen:
 	 * the others are drawn closed. A click on a closed top-level section opens it (and closes the open one) and shows it in the bubble.
 	 *
-	 * In `mode="matter"` the map is not a modal but a column of the Load Text modal, where front and
+	 * In `mode="pick"` the map is a column of the window that loads a paragraph into a bead. It shows sections, stacks and
+ * paragraphs as in writing mode, with nothing to change and no preview bubble (the window has the text beside it). A
+ * click on a closed top-level section opens it, on a stack spreads it, and on a paragraph chooses it (`onchoose` is not
+ * used: `onpickitem` is called with the id of what was clicked, and whether it is a paragraph). The `chosen` paragraph
+ * is marked, and the map opens the way to `focus`.
+ *
+ * In `mode="matter"` the map is not a modal but a column of the Load Text modal, where front and
 	 * back matter are chosen beside the preview of the text. It shows only the top-level row, without
 	 * any children. A switch says which kind a click marks; clicking a section marks it (or unmarks it,
 	 * or moves it from the other kind) and calls `onchoose` at once with both lists of section ids, so
@@ -52,7 +58,10 @@
 	 *   title?: string,
 	 *   paragraphs: { id: string, originalIndex: number, text: string, level?: number, frontmatter?: boolean, backmatter?: boolean }[],
 	 *   onnavigate?: (ids: string[]) => void,
-	 *   mode?: 'navigate' | 'matter',
+	 *   mode?: 'navigate' | 'matter' | 'pick',
+	 *   chosen?: string | null,
+	 *   focus?: string | null,
+	 *   onpickitem?: (id: string, paragraph: boolean) => void,
 	 *   writing?: boolean,
 	 *   onchoose?: (choice: { front: string[], back: string[] }) => void,
 	 *   onhover?: (id: string | null) => void,
@@ -64,10 +73,14 @@
 	 *   canredo?: boolean
 	 * }}
 	 */
-	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, onundo, onredo, canundo = false, canredo = false } = $props();
+	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, onundo, onredo, canundo = false, canredo = false, chosen = null, focus = null, onpickitem } = $props();
 	const picking = $derived(mode === 'matter');
-	/** the writing-mode map: paragraphs and stacks as well as sections, with the preview bubble */
-	const full = $derived(writing && !picking);
+	/** choosing one paragraph, for a bead */
+	const choosing = $derived(mode === 'pick');
+	/** the map is a column of another window, not a modal of its own */
+	const column = $derived(picking || choosing);
+	/** paragraphs and stacks as well as sections: the writing-mode map (which has the preview bubble), and choosing a paragraph */
+	const full = $derived((writing && !picking) || choosing);
 
 	// ---- Paragraphs (writing mode) ----
 	/** the stacks spread out into their paragraphs (by stack key) */
@@ -138,7 +151,7 @@
 	let step = $state('front');
 
 	$effect(() => {
-		if (!picking && open && dialogEl && !dialogEl.open) dialogEl.showModal();
+		if (!column && open && dialogEl && !dialogEl.open) dialogEl.showModal();
 	});
 
 	let tree = $derived(buildSections(paragraphs));
@@ -575,7 +588,28 @@
 		void layoutKey; // (not the sizes, so marking back matter does not reset the zoom)
 		void box.w;
 		void box.h;
-		if (open || picking) tick().then(fit);
+		if (open || column) tick().then(fit);
+	});
+
+	// choosing a paragraph: the way to the one in focus is opened (its top-level section and any stack it is in), and it is brought into view
+	$effect(() => {
+		const id = focus;
+		void paragraphs;
+		if (!choosing || !id) return;
+		untrack(() => {
+			const at = paragraphs.findIndex((p) => p.id === id);
+			if (at < 0) return;
+			const top = tree.find((t) => t.kind === 'section' && (t.id === id || ancestorsOf([t], id) !== null));
+			if (top?.kind === 'section') openTop = top.id;
+			if ((paragraphs[at].level ?? 0) === 0) {
+				// a stack is named for the first paragraph of its run
+				let first = at;
+				while (first > 0 && (paragraphs[first - 1].level ?? 0) === 0) first--;
+				expanded = new Set([...expanded, `stack:${paragraphs[first].id}`]);
+			}
+			// (after the map has been laid out again, and fitted if it opened a section)
+			tick().then(tick).then(() => reveal([id]));
+		});
 	});
 
 	/** @param {number} cx @param {number} cy @param {number} factor */
@@ -786,6 +820,13 @@
 		if (picked.size) picked = new Set();
 		anchor = node.key;
 		anchorLive = true;
+		if (choosing) {
+			if (node.kind === 'stack') toggle(node);
+			else if (node.kind === 'section' && node.depth === 1 && !node.open && node.id) openTop = node.id;
+			const id = node.kind === 'section' ? node.id : node.items[0].id;
+			if (id) onpickitem?.(id, node.kind === 'paragraph');
+			return;
+		}
 		if (full && node.kind === 'paragraph' && node.group) {
 			// a paragraph of a spread-out stack: the preview still carries the whole stack, at this paragraph
 			select(node.group);
@@ -825,7 +866,7 @@
 			expanded = new Set([...expanded, n.key]);
 			anchor = n.items[0].id; // (a shift-click then reaches from its first paragraph)
 			anchorLive = true;
-			select(n.key); // (the preview keeps showing the whole stack: spreading it out only changes the map)
+			if (!choosing) select(n.key); // (the preview keeps showing the whole stack: spreading it out only changes the map)
 			// once the map has been laid out again, bring all the paragraphs into view
 			const keys = n.items.map((p) => p.id);
 			tick().then(() => reveal(keys));
@@ -927,7 +968,7 @@
 </script>
 
 {#snippet stageView()}
-	<div class="relative {picking ? 'mt-2' : 'mt-3'} flex min-h-0 flex-1 gap-8">
+	<div class="relative {column ? (choosing ? '' : 'mt-2') : 'mt-3'} flex min-h-0 flex-1 gap-8">
 	<div
 		bind:this={stage}
 		bind:clientWidth={box.w}
@@ -960,7 +1001,7 @@
 
 					{#each graph.nodes as n (n.key)}
 						{@const rows = n.kind === 'section' && n.depth <= 1 ? labelLines(n) : []}
-						{@const lit = hover === n || n.key === selected || n.key === target || picked.has(n.key) || (shown?.key === selected && n.group === selected && n.key === current?.id)}
+						{@const lit = hover === n || n.key === selected || n.key === chosen || n.key === target || picked.has(n.key) || (shown?.key === selected && n.group === selected && n.key === current?.id)}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 						<g
 							role="presentation"
@@ -968,7 +1009,7 @@
 							onpointerenter={() => !carry && (hover = n)}
 							onpointerleave={() => (hover = null)}
 							onclick={(e) => pick(n, e)}
-							ondblclick={() => toggle(n)}
+							ondblclick={() => !choosing && toggle(n)}
 							class="cursor-pointer"
 						>
 							<rect x={n.x - n.r} y={n.y - n.r} width={n.r * 2} height={n.r * 2} rx={n.r * 0.7} style="fill: {n.kind === 'section' ? (n.aside ? MATTER : sectionFill(n.id)) : n.kind === 'stack' ? 'var(--color-taupe1)' : 'var(--color-taupe3)'}; filter: {shadow(n.x)}{n.kind !== 'section' ? `; stroke: ${leafColor(n)}` : ''}" class={n.kind === 'stack' ? 'stroke-taupe3' : 'stroke-taupe1'} stroke-width="1.5" />
@@ -1035,7 +1076,7 @@
 		{/if}
 	</div>
 
-	{#if full}
+	{#if full && !choosing}
 		<!-- the preview bubble: the chosen stack or paragraph, text in 12 pt -->
 		<aside use:trackBubble class="mt-auto flex h-[min(calc(100%-3.5rem),34rem)] w-[min(24rem,32%)] shrink-0 flex-col rounded-2xl border border-taupe3 bg-taupe1 p-4 shadow-lg">
 			{#if shown && current}
@@ -1102,7 +1143,12 @@
 
 {/snippet}
 
-{#if picking}
+{#if choosing}
+	<div class="flex h-full min-h-0 flex-col">
+		<p class="mb-2 shrink-0 text-xs text-grey3">Click a section to go to it, a stack to spread it out, and a paragraph to choose it.</p>
+		{@render stageView()}
+	</div>
+{:else if picking}
 	<div class="flex h-full min-h-0 flex-col">
 		<div class="flex shrink-0 flex-wrap items-center gap-2 text-xs">
 			<span>Click a section to mark it as</span>

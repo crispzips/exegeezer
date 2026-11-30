@@ -39,11 +39,14 @@
         const { me, productionStatus: status, visibility } = head;
         /** @type {Choice[]} */
         const list = [];
-        const permanent = visibility === 'public' && ['published', 'recanted', 'burned'].includes(status);
-        if (permanent && me.access !== 'reader') {
+        const repressed = status === 'recanted' || status === 'burned';
+        // publications and palimpsests, and texts held as beads (which can't be deleted)
+        const open = repressed || (visibility === 'public' && status === 'published') || head.held;
+        if (open && me.access !== 'reader') {
             // an editor proposes; one of several authors requests
             const ask = (/** @type {string} */ verb, /** @type {string} */ noun) => (me.access === 'editor' ? `Propose ${noun}` : me.coAuthored ? `Request ${noun}` : verb);
-            if (status === 'published') list.push({ label: ask('Recant', 'recantation'), run: () => whole.repress('recant', head) });
+            // (a sealed text is published at its time, and nothing unseals it)
+            if (!repressed && status !== 'sealed') list.push({ label: ask('Recant', 'recantation'), run: () => whole.repress('recant', head) });
             if (status === 'recanted') list.push({ label: ask('Derecant', 'derecantation'), run: () => whole.repress('derecant', head) });
             if (status !== 'burned') list.push({ label: ask('Burn', 'burning'), run: () => whole.repress('burn', head) });
         }

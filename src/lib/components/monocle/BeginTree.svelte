@@ -1,9 +1,12 @@
+<!-- Beading: Seed a beadwork (then its tessellation, which it keeps) or load one of your own. -->
 <!-- Nothing is loaded: a tree of round buttons to begin. Each choice opens the next layer beneath it (the layers stay, with the choices made in violet) until a modal has to open, which appears over the tree.
      Layer 1: Seed a text, Load a text. Seed a text leads to a fresh text (then its first heading level) or seeding from an existing text (then where it comes from); Load a text leads to your own texts or other exegeezers' texts. -->
 <script>
     import { ArrowOutDownCircleHalf, Swatch, Sapling, Mesh, GlobeAlt2, Clipboard, ClipboardPlus } from '@boxicons/svelte';
     import UploadButton from '#lib/components/UploadButton.svelte';
     import SourceButton from '#lib/components/SourceButton.svelte';
+    import TessellationIcon from '#lib/components/icons/TessellationIcon.svelte';
+    import { TESSELLATIONS } from '#lib/tiling.js';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
@@ -11,7 +14,25 @@
 </script>
 
 <div class="pointer-events-none absolute inset-x-0 top-0 bottom-0 z-10 flex items-start justify-center overflow-y-auto pt-[12%]">
-    {#if doc.id && settings.view !== 'rally'}
+    {#if settings.beading}
+        <div class="pointer-events-auto flex flex-col items-center gap-14">
+            <div class="pop-in flex items-center gap-6">
+                <SourceButton name="Seed a beadwork" active={seeding.root === 'seed'} onclick={() => seeding.chooseRoot('seed')}><Sapling width={36} height={36} /></SourceButton>
+                <SourceButton name="Load a beadwork" active={seeding.root === 'load'} onclick={() => seeding.chooseRoot('load')}><ArrowOutDownCircleHalf width={36} height={36} /></SourceButton>
+            </div>
+            {#if seeding.root === 'seed'}
+                <div class="pop-in flex items-center gap-6">
+                    {#each TESSELLATIONS as shape (shape)}
+                        <SourceButton name="{shape[0].toUpperCase()}{shape.slice(1)}" onclick={() => seeding.seedBeadwork(shape)}><TessellationIcon tessellation={shape} width={36} height={36} /></SourceButton>
+                    {/each}
+                </div>
+            {:else if seeding.root === 'load'}
+                <div class="pop-in flex items-center gap-6">
+                    <SourceButton name="From Your Texts" active={seeding.source === 'own'} onclick={() => seeding.openPicker('own', false)}><Swatch width={36} height={36} /></SourceButton>
+                </div>
+            {/if}
+        </div>
+    {:else if doc.id && settings.view !== 'rally'}
         <!-- a blank text is open: only its first heading level is left to choose -->
         <div class="pointer-events-auto flex items-center gap-5">
             {#each seeding.levels as n (n)}

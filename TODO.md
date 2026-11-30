@@ -8,3 +8,4 @@
 - [ ] Obelisms
 - [x] Fix Google sign in
 - [ ] Groups
+- [ ] Reintegrate rally mode

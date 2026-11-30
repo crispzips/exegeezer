@@ -8,6 +8,7 @@ import { Settings } from './settings.svelte.js';
 import { Appearance } from './appearance.svelte.js';
 import { Rally } from './rally.svelte.js';
 import { WholeText } from './wholeText.svelte.js';
+import { Beading } from './beading.svelte.js';
 
 /**
  * The Monocle (the `/exejeeze` page): everything it holds and does, in parts that reach one another through this object.
@@ -41,6 +42,8 @@ export class Monocle {
         this.rally = new Rally(this);
         /** the whole-text menu: settings, fork, delete, wipe */
         this.whole = new WholeText(this);
+        /** changes to a beadwork, and the windows open over its board */
+        this.beading = new Beading(this);
     }
 
     get authed() {

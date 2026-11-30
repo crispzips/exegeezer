@@ -7,9 +7,12 @@
 	 * setting `open` to true. Choosing a text loads it and calls
 	 * `onchoose({ id, title, items })`, then closes.
 	 *
-	 * @type {{ open: boolean, onchoose?: (t: { id: string, title: string, items: any[] }) => void }}
+	 * It lists linear texts, or (with `beading`) non-linear ones: the two don't go into each other. With `copying`, the
+	 * chosen text's words are to be copied, so only public texts are listed: a private text is never copied from.
+	 *
+	 * @type {{ open: boolean, beading?: boolean, copying?: boolean, onchoose?: (t: { id: string, title: string, items: any[] }) => void }}
 	 */
-	let { open = $bindable(false), onchoose } = $props();
+	let { open = $bindable(false), beading = false, copying = false, onchoose } = $props();
 
 	/** @type {HTMLDialogElement | undefined} */
 	let dialogEl = $state();
@@ -32,7 +35,7 @@
 		try {
 			const res = await fetch('/api/texts');
 			if (!res.ok) throw new Error(`${res.status}`);
-			texts = await res.json();
+			texts = (await res.json()).filter((/** @type {any} */ t) => !!t.tessellation === beading && (!copying || t.visibility === 'public'));
 		} catch {
 			texts = [];
 			message = 'Could not load your texts.';
@@ -61,7 +64,7 @@
 	class="m-auto h-[70vh] w-[min(92vw,48rem)] overflow-hidden rounded-lg border border-taupe2 bg-taupe1 p-4 text-dark backdrop:bg-black/40 open:flex open:flex-col"
 >
 	<div class="flex shrink-0 items-center justify-between gap-2">
-		<h2 class="text-base font-semibold">Import from your texts</h2>
+		<h2 class="text-base font-semibold">{beading ? 'Load your beadwork' : 'Import from your texts'}</h2>
 		<div class="flex items-center gap-1">
 			<div class="flex gap-1" role="group" aria-label="View">
 				<button onclick={() => (view = 'list')} aria-label="List view" aria-pressed={view === 'list'} title="List view" class="rounded-md p-1 {view === 'list' ? 'bg-taupe2' : 'hover:bg-taupe2'}"><ListUl width={18} height={18} /></button>
@@ -77,7 +80,7 @@
 		{:else if texts.length}
 			<TextsBrowser {texts} {view} onselect={choose} />
 		{:else}
-			<p class="text-sm text-grey3">{message || 'You have no texts yet.'}</p>
+			<p class="text-sm text-grey3">{message || (beading ? 'You have no beadwork yet.' : copying ? 'You have no public texts to copy from.' : 'You have no texts yet.')}</p>
 		{/if}
 	</div>
 	{#if message && texts?.length}<p class="mt-2 shrink-0 text-sm text-red-700">{message}</p>{/if}

@@ -4,6 +4,9 @@
  * it. Only a public text is published, but making a text public doesn't publish it: any other status can be public. A published, public text (a publication) can later be repressed: recanted or
  * burned. Those two are set by repressing, never chosen from a list.
  *
+ * A text held as a bead (in anybody's beadwork) can't be deleted, nor can one with a commentary that can't be. It can
+ * be recanted or burned instead, published or not, public or private.
+ *
  * A sealed text is one set with a time at which it is published, by itself (server/sealed.js), becoming public if it
  * wasn't. It is a status of texts not yet published: a publication or palimpsest can't be sealed. Sealing is one-way:
  * nobody can edit a sealed text (its words, title and description stay as they are) or unseal it. All that can become
@@ -42,10 +45,16 @@ export const COMMENT_POLICY_LABELS = /** @type {Record<string, string>} */ ({
 /** A publication: public and published. It is never deleted. @param {Standing} t */
 export const isPublication = (t) => t.visibility === 'public' && t.productionStatus === 'published';
 
-/** A palimpsest: what is left of a repressed publication. Its head (metadata) and tail (commentaries) remain. @param {Standing} t */
-export const isPalimpsest = (t) => t.visibility === 'public' && (t.productionStatus === 'recanted' || t.productionStatus === 'burned');
+/** A palimpsest: what is left of a repressed text. Its head (metadata) and tail (commentaries) remain. @param {Standing} t */
+export const isPalimpsest = (t) => t.productionStatus === 'recanted' || t.productionStatus === 'burned';
 
-/** A publication or a palimpsest: it is in the public record for good, and can't be deleted. @param {Standing} t */
+/**
+ * Whether a text has entered the public record: it is a publication, or a public palimpsest of one.
+ * @param {Standing & { repressedFrom?: string | null }} t
+ */
+export const wasPublished = (t) => t.visibility === 'public' && (t.productionStatus === 'published' || (isPalimpsest(t) && (t.repressedFrom ?? 'published') === 'published'));
+
+/** A publication or a palimpsest: it is kept for good, and can't be deleted. @param {Standing} t */
 export const isPermanent = (t) => isPublication(t) || isPalimpsest(t);
 
 /** A sealed text (a commentary on one has the status too, but isn't itself sealed). @param {Standing} t */

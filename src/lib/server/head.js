@@ -5,6 +5,7 @@ import { standing } from '#lib/server/access.js';
 import { namePersonae } from '#lib/server/circulation.js';
 import { namedAuthors } from '#lib/server/texts.js';
 import { globalCredits } from '#lib/server/tags.js';
+import { isHeld } from '#lib/server/holding.js';
 
 /**
  * A text's head: its metadata, which anyone who may read the text may read, whatever has become of its words. With it,
@@ -33,6 +34,8 @@ export async function textHead(id, locals) {
 		type: row.type,
 		productionStatus: row.productionStatus,
 		visibility: row.visibility,
+		// it can't be deleted, but can be recanted or burned: a bead stands for it, or for a commentary on it
+		held: await isHeld(id),
 		authors: authors.map((a) => a.name),
 		editors: (await namePersonae(editors.map((e) => e.id))).map((e) => e.name),
 		renunciations: left.map((r) => ({ name: names.get(r.personaId) ?? 'A persona', extreme: r.extreme, on: r.createdAt.toISOString() })),

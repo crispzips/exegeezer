@@ -1,4 +1,4 @@
-<!-- The search page: begun as a copy of the admin page, and lists no private text, email address, role or email confirmation. It has its own users table; the other tables and windows are the admin page's. -->
+<!-- The search page: begun as a copy of the admin page, and lists no private text, circulation, group, email address, role or email confirmation. It has its own users table; the other tables and windows are the admin page's. -->
 <script>
 	import { page } from '$app/state';
 	import TagsPane from '#lib/components/TagsPane.svelte';
@@ -6,7 +6,6 @@
 	import AdminTexts from '#lib/components/admin/AdminTexts.svelte';
 	import AdminPersonae from '#lib/components/admin/AdminPersonae.svelte';
 	import AdminRequests from '#lib/components/admin/AdminRequests.svelte';
-	import AdminCirculation from '#lib/components/admin/AdminCirculation.svelte';
 	import AdminTextModal from '#lib/components/admin/AdminTextModal.svelte';
 	import { freshView, narrowedTo } from '#lib/listView.js';
 	import { freshTagView } from '#lib/tagList.js';
@@ -15,7 +14,7 @@
 
 	let { data } = $props();
 
-	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation'];
+	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests'];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Users';
 	let tab = $state(tabFor(page.url));
@@ -26,8 +25,7 @@
 		commentaries: freshView(),
 		personae: freshView(),
 		requests: freshView(),
-		renunciations: freshView(),
-		groups: freshView()
+		renunciations: freshView()
 	});
 	let tagView = $state(freshTagView());
 	// coming back (from a user's page, say) finds the tab and its tables as they were left
@@ -93,10 +91,8 @@
 				<AdminPersonae personae={data.personae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Tags'}
 				<TagsPane everyone="public" tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={(what, id) => show(what, 'tag', id, 'Tags')} />
-			{:else if tab === 'Requests'}
-				<AdminRequests requests={data.requests} renunciations={data.renunciations} bind:requestView={views.requests} bind:renunciationView={views.renunciations} />
 			{:else}
-				<AdminCirculation groups={data.groups} bind:groupView={views.groups} />
+				<AdminRequests requests={data.requests} renunciations={data.renunciations} bind:requestView={views.requests} bind:renunciationView={views.renunciations} />
 			{/if}
 		</div>
 	</div>

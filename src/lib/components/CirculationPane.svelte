@@ -57,7 +57,7 @@
 	<hr class="border-taupe3" />
 	<section aria-label="Your groups" class="flex flex-col gap-2">
 		<h2 class="font-medium text-dark">Your groups</h2>
-		<p class="text-xs text-grey3">Only you see your groups. Circulate a text to one from the text's settings.</p>
+		<p class="text-xs text-grey3">Only you and administrators can see who is in your groups. Circulate a text to one from the text's settings.</p>
 		{#each groups as g (g.id)}
 			<div class="flex flex-col gap-1 rounded-md border border-taupe3 p-2">
 				<div class="flex items-center justify-between gap-2">

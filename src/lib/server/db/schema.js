@@ -246,7 +246,7 @@ export const renunciation = pgTable(
   ],
 );
 
-// A user's own named group of users, to circulate texts to. Only its owner sees it.
+// A user's own named group of users, to circulate texts to. Only its owner, and admins, see who is in it.
 export const userGroup = pgTable(
   "user_group",
   {

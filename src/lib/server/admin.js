@@ -13,7 +13,7 @@ import { isPermanent, isPublication } from '#lib/textStatus.js';
 /**
  * The admin page: what the profile shows of one user, for all of them. It is there to be looked at: nothing here
  * changes anything, and being an admin gives no further right to open or change a text. The search page lists the same
- * for every signed-in user, without private texts.
+ * for every signed-in user, without private texts or anyone's groups.
  */
 
 /**
@@ -30,7 +30,7 @@ export function requireAdmin(locals) {
 /**
  * Everything the admin and search pages list.
  * @param {string} viewerId whoever is looking: what they may already open is marked so
- * @param {{ publicOnly?: boolean }} [options] `publicOnly`: nothing of any private text, whoever's it is
+ * @param {{ publicOnly?: boolean }} [options] `publicOnly`: nothing of any private text, whoever's it is, and no groups
  */
 export async function everything(viewerId, { publicOnly = false } = {}) {
 	// every list of texts, and every count of them, comes from these rows
@@ -138,6 +138,6 @@ export async function everything(viewerId, { publicOnly = false } = {}) {
 		renunciations: (await allRenunciations()).filter(listed).map((r) => ({ ...r, open: openText(r) })),
 		// (only private texts are circulated)
 		circulated: publicOnly ? [] : (await allCirculated()).map((t) => ({ ...t, open: open.has(t.id) })),
-		groups: await allGroups()
+		groups: publicOnly ? [] : await allGroups()
 	};
 }

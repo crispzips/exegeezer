@@ -158,7 +158,7 @@ export async function allCirculated() {
 	}));
 }
 
-/** Every user's groups, with whose each is and its members. For the search and admin pages. */
+/** Every user's groups, with whose each is and its members. For the admin page. */
 export async function allGroups() {
 	const groups = await db
 		.select({ id: userGroup.id, name: userGroup.name, owner: user.name })

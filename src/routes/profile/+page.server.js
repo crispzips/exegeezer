@@ -32,11 +32,11 @@ export const load = async ({ locals }) => {
 	const [row] = await db.select().from(user).where(eq(user.id, locals.user.id));
 	const texts = (
 		await db
-			.select({ id: text_.id, title: text_.title, type: text_.type, commentaryOn: text_.commentaryOn, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
+			.select({ id: text_.id, title: text_.title, type: text_.type, commentaryOn: text_.commentaryOn, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, publishAt: text_.publishAt, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 			.from(text_)
 			.where(or(ownedBy(locals.user.id), editedBy(locals.user.id)))
 			.orderBy(desc(text_.updatedAt))
-	).map((t) => ({ ...t, createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString() }));
+	).map((t) => ({ ...t, publishAt: t.publishAt?.toISOString() ?? null, createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString() }));
 	const personae = (
 		await db
 			.select({ id: persona.id, name: persona.name, description: persona.description, image: persona.image, pseudonymous: persona.pseudonymous, createdAt: persona.createdAt, isSelf: userPersona.isSelf })
@@ -222,6 +222,8 @@ export const actions = {
 		const title = formData.get('title')?.toString().trim().slice(0, 200) ?? '';
 		const productionStatus = formData.get('productionStatus')?.toString() ?? '';
 		const visibility = formData.get('visibility')?.toString() ?? '';
+		// sent only when a text is being sealed, or a sealed one given another time
+		const publishAt = formData.get('publishAt')?.toString() ?? '';
 		const personaId = formData.get('personaId')?.toString() ?? '';
 		const keep = { textEditId: id, textTitle: title, textProductionStatus: productionStatus, textVisibility: visibility, textPersonaId: personaId };
 		if (!UUID.test(id)) return fail(404, { ...keep, textMessage: 'Text not found.' });
@@ -229,7 +231,7 @@ export const actions = {
 		const had = await authorIds(id);
 		const next = !personaId || personaId === had[0] ? had : [personaId, ...had.slice(1).filter((x) => x !== personaId)];
 		// (a status or visibility left as it was is not a change, so a commentary or publication can still be saved)
-		const asked = await changeProperties(id, locals, { title, ...(productionStatus ? { productionStatus } : {}), ...(visibility ? { visibility } : {}), ...(next.length ? { personaIds: next } : {}) });
+		const asked = await changeProperties(id, locals, { title, ...(productionStatus ? { productionStatus } : {}), ...(visibility ? { visibility } : {}), ...(publishAt ? { publishAt } : {}), ...(next.length ? { personaIds: next } : {}) });
 		if ('status' in asked) return fail(asked.status, { ...keep, textMessage: asked.message });
 		return asked.done ? { textUpdated: true } : { notice: asked.message };
 	},

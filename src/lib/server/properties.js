@@ -10,7 +10,7 @@ import { PRIVILEGES } from '#lib/textStatus.js';
 /**
  * The settings a request changes, checked, as a proposal's payload holds them: only what differs.
  * @typedef {{ title?: string, description?: string, commentPolicy?: string, productionStatus?: string, visibility?: string,
- *   personaIds?: string[], editorIds?: string[], shares?: { userId: string | null, groupId: string | null, privilege: string }[] }} Change
+ *   publishAt?: string, personaIds?: string[], editorIds?: string[], shares?: { userId: string | null, groupId: string | null, privilege: string }[] }} Change
  */
 
 const sorted = (/** @type {unknown[]} */ list) => JSON.stringify(list.map((x) => JSON.stringify(x)).sort());
@@ -51,13 +51,16 @@ export async function changeProperties(id, locals, next) {
 	if (had.type !== 'commentary') {
 		const wanted = {
 			...(typeof next.productionStatus === 'string' && next.productionStatus !== had.productionStatus ? { productionStatus: next.productionStatus } : {}),
-			...(typeof next.visibility === 'string' && next.visibility !== had.visibility ? { visibility: next.visibility } : {})
+			...(typeof next.visibility === 'string' && next.visibility !== had.visibility ? { visibility: next.visibility } : {}),
+			...(typeof next.publishAt === 'string' && next.publishAt !== had.publishAt ? { publishAt: next.publishAt } : {})
 		};
 		if (Object.keys(wanted).length) {
 			const planned = planStatus(/** @type {any} */ (had), wanted);
 			if ('error' in planned) return bad(planned.error);
 			if (planned.productionStatus !== had.productionStatus) change.productionStatus = planned.productionStatus;
 			if (planned.visibility !== had.visibility) change.visibility = planned.visibility;
+			const publishAt = planned.publishAt?.toISOString();
+			if (publishAt && publishAt !== had.publishAt) change.publishAt = publishAt;
 		}
 	}
 

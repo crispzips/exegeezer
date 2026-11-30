@@ -1,0 +1,43 @@
+<!-- The tabs of the search, admin and profile pages: a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
+<script>
+	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear } from '@boxicons/svelte';
+	import { tip } from '#lib/utilities/menuTip.svelte.js';
+
+	const icons = /** @type {Record<string, typeof Earth>} */ ({
+		Profile: UserIdCard,
+		Users: Earth,
+		Texts: Scroll,
+		Commentaries: MessageBubbleCaptions,
+		Personae: Feather,
+		Tags: Hashtag,
+		Requests: EnvelopeAlt,
+		Circulation: Hurricane,
+		Settings: Gear
+	});
+
+	/**
+	 * `counts` puts a number beside the icon of the tab it is keyed by, when above nought.
+	 * @type {{ label: string, tabs: string[], tab: string, counts?: Record<string, number>, onchoose: (tab: string) => void }}
+	 */
+	let { label, tabs, tab, counts = {}, onchoose } = $props();
+</script>
+
+<div role="tablist" aria-label={label} class="sunk-gutter mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-0.5">
+	{#each tabs as t (t)}
+		{@const Icon = icons[t]}
+		<button
+			type="button"
+			role="tab"
+			id="tab-{t}"
+			aria-selected={tab === t}
+			aria-controls="panel-{t}"
+			aria-label={counts[t] ? `${t} (${counts[t]})` : t}
+			use:tip={t}
+			data-tip-place="below"
+			onclick={() => onchoose(t)}
+			class="inline-flex items-center justify-center rounded-md p-1.5 text-dark {tab === t ? 'bg-taupe3' : ''}"
+		>
+			<Icon width={28} height={28} aria-hidden="true" />{#if counts[t]}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-on-accent">{counts[t]}</span>{/if}
+		</button>
+	{/each}
+</div>

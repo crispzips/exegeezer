@@ -11,6 +11,7 @@
 	import { freshView, narrowedTo } from '#lib/listView.js';
 	import { freshTagView } from '#lib/tagList.js';
 	import { Key } from '@boxicons/svelte';
+	import TabMenu from '#lib/components/TabMenu.svelte';
 
 	let { data } = $props();
 
@@ -74,20 +75,7 @@
 			</form>
 		</div>
 
-		<div role="tablist" aria-label="Admin sections" class="mb-5 flex flex-wrap gap-1 border-b border-taupe3">
-			{#each tabs as t (t)}
-				<button
-					role="tab"
-					id="tab-{t}"
-					aria-selected={tab === t}
-					aria-controls="panel-{t}"
-					onclick={() => choose(t)}
-					class="-mb-px rounded-t-md border-b-2 px-4 py-2 text-sm font-medium {tab === t ? 'border-dark text-dark' : 'border-transparent text-grey3 hover:bg-taupe2'}"
-				>
-					{t}{#if t === 'Requests' && data.requests.length}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{data.requests.length}</span>{/if}
-				</button>
-			{/each}
-		</div>
+		<TabMenu label="Admin sections" {tabs} {tab} counts={{ Requests: data.requests.length }} onchoose={choose} />
 
 		<div role="tabpanel" id="panel-{tab}" aria-labelledby="tab-{tab}">
 			{#if tab === 'Users'}

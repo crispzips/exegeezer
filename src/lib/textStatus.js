@@ -3,14 +3,19 @@
  * groups), which makes them manuscripts, or published. Circulating is something done to a private text, not a status of
  * it. Only a public text is published, but making a text public doesn't publish it: any other status can be public. A published, public text (a publication) can later be repressed: recanted or
  * burned. Those two are set by repressing, never chosen from a list.
+ *
+ * A sealed text is one set with a time at which it is published, by itself (server/sealed.js), becoming public if it
+ * wasn't. It is a status of texts not yet published: a publication or palimpsest can't be sealed. Sealing is one-way:
+ * nobody can edit a sealed text (its words, title and description stay as they are) or unseal it. All that can become
+ * of it is publication, at its time or sooner (its time can be brought forward, never put off), or deletion.
  */
-export const PRODUCTION_STATUSES = ['draft', 'idea', 'manuscript', 'under review', 'published', 'recanted', 'burned'];
+export const PRODUCTION_STATUSES = ['draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed'];
 export const DEFAULT_PRODUCTION_STATUS = 'draft';
 /**
  * The statuses a text's settings can choose among. Which of "draft" and "manuscript" is one of them depends on whether
  * the text has ever been circulated. @param {boolean} circulated
  */
-export const choosableStatuses = (circulated) => [circulated ? 'manuscript' : 'draft', 'idea', 'under review', 'published'];
+export const choosableStatuses = (circulated) => [circulated ? 'manuscript' : 'draft', 'scribble', 'under review', 'sealed', 'published'];
 
 /** Who can see a text. Chosen by the user when the text is created. */
 export const VISIBILITIES = ['private', 'public'];
@@ -43,14 +48,27 @@ export const isPalimpsest = (t) => t.visibility === 'public' && (t.productionSta
 /** A publication or a palimpsest: it is in the public record for good, and can't be deleted. @param {Standing} t */
 export const isPermanent = (t) => isPublication(t) || isPalimpsest(t);
 
+/** A sealed text (a commentary on one has the status too, but isn't itself sealed). @param {Standing} t */
+export const isSealed = (t) => t.productionStatus === 'sealed' && t.type !== 'commentary';
+
 /**
- * Whether a text's words can't be changed. A publication or palimpsest is locked. A published commentary is not locked
- * as a whole: each of its public paragraphs is, and the rest stay open (until the commentary itself is repressed).
+ * Whether a text's words can't be changed. A publication, palimpsest or sealed text is locked. A published commentary is
+ * not locked as a whole: each of its public paragraphs is, and the rest stay open (until the commentary itself is
+ * repressed). A commentary on a sealed text stays open.
  * @param {Standing} t
  */
-export const isLocked = (t) => (t.type === 'commentary' ? isPalimpsest(t) : isPermanent(t));
+export const isLocked = (t) => (t.type === 'commentary' ? isPalimpsest(t) : isPermanent(t) || isSealed(t));
 
 export const LOCKED_MESSAGE = "A published, public text can't be altered. It can only be repressed.";
+export const SEALED_MESSAGE = "A sealed text can't be edited.";
+/** why a locked text is locked @param {Standing} t */
+export const lockedMessage = (t) => (isSealed(t) ? SEALED_MESSAGE : LOCKED_MESSAGE);
+export const UNSEAL_MESSAGE = "A sealed text can't be unsealed.";
+export const POSTPONE_MESSAGE = "A sealed text's publication can be brought forward, but not put off.";
+/** what someone about to seal a text is asked @param {string} when */
+export const sealWarning = (when) => `Sealing can't be undone: nobody can edit or unseal this text, though it can be deleted until it is published. On ${when} it is published and made public, and can then never be deleted, only recanted or burned. Seal it?`;
+/** what someone about to bring a sealed text's publication forward is asked @param {string} when */
+export const advanceWarning = (when) => `Publish this text on ${when} instead? It can't be put off again.`;
 export const PUBLIC_MEMORY_MESSAGE = "A public comment on a published text has entered public memory: it can't be changed, hidden or deleted.";
 
 /** "A", "A and B", "A, B, and C" @param {string[]} names */

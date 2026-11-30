@@ -1,6 +1,7 @@
 <script>
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import TagDetailModal from '#lib/components/TagDetailModal.svelte';
+	import SortCaret from '#lib/components/admin/SortCaret.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { filterTags, freshTagView } from '#lib/tagList.js';
 
@@ -65,12 +66,12 @@
 				? ' (sorted downwards)'
 				: ' (sorted upwards)'
 			: ''}"
-		class="rounded-md py-0.5 whitespace-nowrap hover:bg-taupe2 {end
+		class="inline-flex items-center rounded-md py-0.5 whitespace-nowrap hover:bg-taupe2 {end
 			? 'justify-self-end'
 			: 'justify-self-start'} {view.sort === column ? 'font-semibold text-dark' : ''}"
 	>
-		{label}<span aria-hidden="true" class="inline-block w-3 text-[0.6rem]"
-			>{view.sort === column ? (view.down ? '▼' : '▲') : ''}</span
+		{label}<span class="inline-flex w-4"
+			>{#if view.sort === column}<SortCaret down={view.down} />{/if}</span
 		>
 	</button>
 {/snippet}

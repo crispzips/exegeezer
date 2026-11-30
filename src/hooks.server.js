@@ -2,6 +2,7 @@ import { building } from '$app/env';
 import { auth } from '#lib/server/auth.ts';
 import { CLIENT_ADDRESS_HEADER, addressOf } from '#lib/server/clientAddress.js';
 import { overLimit } from '#lib/server/bodyLimit.js';
+import { publishDue } from '#lib/server/sealed.js';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */ const handleBetterAuth = async ({
@@ -11,6 +12,9 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 	// better-auth reads the client's address from this header: for its own limiter and for session records. It is set
 	// here from the connection, replacing anything the client sent, so it can't be made up
 	event.request.headers.set(CLIENT_ADDRESS_HEADER, addressOf(event));
+
+	// sealed texts whose time has come are published first (a failure here fails no request)
+	if (!building) await publishDue().catch((e) => console.error('Publishing sealed texts failed', e));
 
 	const session = await auth.api.getSession({ headers: event.request.headers });
 

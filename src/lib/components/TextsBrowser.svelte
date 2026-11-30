@@ -1,22 +1,29 @@
+<script module>
+	/** what else a heading is told: `name` where its words are only a sign, and the `Icon` to show for them
+	 * @typedef {{ name?: string, Icon?: typeof import('@boxicons/svelte').Scroll }} HeadingExtras */
+</script>
+
 <script>
-	import { Scroll, MessageCircleReply, BookLibrary } from '@boxicons/svelte';
+	import { Scroll, MessageCircleReply, BookLibrary, TextUnderline, Hashtag, Feather, WorkflowAlt, History, Eye, EyeAlt, EyeClosed } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import TagBubbles from '#lib/components/TagBubbles.svelte';
+	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
 
 	/**
-	 * A user's texts as a list (title, author, status, visibility, created) or as icons.
+	 * A user's texts as a list (title, author, status, visibility, created) or as icons. Headings are icons, with the
+	 * words as their tooltips, and so are each text's status and visibility.
 	 * Shared by the profile's Texts and Commentaries tabs and the import modal's "From Your Texts".
 	 * Texts that say whether they are `commented` get a column after the title, headed with a diple (⸖), marking those
 	 * with a commentary.
 	 * Texts that come with `tags` get a column showing them in the list.
 	 * With `glosses`, the texts are commentaries: each row names what it glosses (its `referent`, with the icon for its
-	 * kind) and counts its `comments`, in place of the author. A commentary with a commentary of its own is marked too.
+	 * kind). Its number of `comments` is told in the icon view. A commentary with a commentary of its own is marked too.
 	 * `view` is 'list' or 'icons' (where a label shows the whole title while its icon is hovered or focused).
 	 * `onselect(text)` runs when a row is clicked, and
 	 * `oniconselect(text)` (default: `onselect`) when an icon is. `actions` (optional) draws
 	 * extra buttons at the end of each list row, shown on hover or keyboard focus.
-	 * `heading` (optional) draws each column's heading in place of its words, being told the column's key, its words and,
-	 * where those are only a sign, its name.
+	 * `heading` (optional) draws each column's heading in place of this list's, being told the column's key, its words and
+	 * its `HeadingExtras`.
 	 *
 	 * @type {{
 	 *   texts: { id: string, title: string, type: string, author?: string | null, productionStatus: string, visibility: string, createdAt: string, commented?: boolean, tags?: { id: string, name: string }[], referent?: { kind: 'text' | 'commentary' | 'anthology', title: string | null }, comments?: number }[],
@@ -25,7 +32,7 @@
 	 *   onselect?: (t: any) => void,
 	 *   oniconselect?: (t: any) => void,
 	 *   actions?: import('svelte').Snippet<[any]>,
-	 *   heading?: import('svelte').Snippet<[string, string, string?]>
+	 *   heading?: import('svelte').Snippet<[string, string, HeadingExtras]>
 	 * }}
 	 */
 	let { texts, view = 'list', glosses = false, onselect, oniconselect, actions, heading } = $props();
@@ -51,7 +58,7 @@
 			'minmax(0,1fr)',
 			...(marks ? ['2.25rem'] : []),
 			...(tagged ? ['minmax(0,1fr)'] : []),
-			...(glosses ? ['4.5rem', '5rem'] : marks ? ['5.5rem', '5rem'] : ['6.5rem', '5.5rem']),
+			...(marks ? ['5.5rem', '5rem'] : ['6.5rem', '5.5rem']),
 			'4rem',
 			'5rem',
 			...(actions ? ['3.5rem'] : [])
@@ -59,9 +66,15 @@
 	);
 </script>
 
-<!-- a column's heading: its words, unless the list's user draws it -->
-{#snippet column(/** @type {string} */ key, /** @type {string} */ words)}
-	{#if heading}{@render heading(key, words)}{:else}{words}{/if}
+<!-- a column's heading: its icon or words, unless the list's user draws it -->
+{#snippet column(/** @type {string} */ key, /** @type {string} */ words, /** @type {HeadingExtras} */ extras = {})}
+	{#if heading}
+		{@render heading(key, words, extras)}
+	{:else if extras.Icon}
+		<span class="inline-block align-middle" role="img" aria-label={words} use:tip={words} data-tip-place="below"><extras.Icon size="sm" class="text-inherit!" aria-hidden="true" /></span>
+	{:else}
+		{words}
+	{/if}
 {/snippet}
 
 {#if view === 'list'}
@@ -69,11 +82,12 @@
 	<div class={tagged ? 'overflow-x-auto' : ''}>
 	<div class={tagged ? 'min-w-[46rem]' : ''}>
 	<div style:grid-template-columns={cols} class="grid items-center gap-x-2 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
-		<span></span><span>{@render column('title', glosses ? 'Title and what it glosses' : 'Title')}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}>{#if heading}{@render heading('commented', '⸖', 'Commented on')}{:else}<span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span>{/if}</span>{/if}{#if tagged}<span>{@render column('tags', 'Tags')}</span>{/if}<span class={glosses ? 'text-center' : ''}>{#if glosses}{@render column('comments', 'Comments')}{:else}{@render column('author', 'Author')}{/if}</span><span>{@render column('status', 'Status')}</span><span>{@render column('visibility', 'Visibility')}</span><span class="text-right">{@render column('created', 'Created')}</span>{#if actions}<span></span>{/if}
+		<span></span><span>{@render column('title', glosses ? 'Title and what it glosses' : 'Title', { Icon: TextUnderline })}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}>{#if heading}{@render heading('commented', '⸖', { name: 'Commented on' })}{:else}<span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span>{/if}</span>{/if}{#if tagged}<span>{@render column('tags', 'Tags', { Icon: Hashtag })}</span>{/if}<span>{@render column('author', 'Author', { Icon: Feather })}</span><span>{@render column('status', 'Status', { Icon: WorkflowAlt })}</span><span>{@render column('visibility', 'Visibility', { Icon: EyeAlt })}</span><span class="text-right">{@render column('created', 'Created', { Icon: History })}</span>{#if actions}<span></span>{/if}
 	</div>
 	<ul class="divide-y divide-taupe3 text-sm">
 		{#each texts as t (t.id)}
 			{@const Icon = t.type === 'commentary' ? MessageCircleReply : Scroll}
+			{@const Seen = t.visibility === 'public' ? Eye : EyeClosed}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<li onclick={() => onselect?.(t)} style:grid-template-columns={cols} class="group grid cursor-pointer items-center gap-x-2 rounded-md px-1 hover:bg-taupe2 {tagged ? 'min-h-12' : ''}">
 				<span title={typeLabel[t.type] ?? t.type}><Icon size="sm" /></span>
@@ -98,13 +112,9 @@
 				{#if tagged}
 					<span class="min-w-0"><TagBubbles tags={t.tags ?? []} /></span>
 				{/if}
-				{#if glosses}
-					<span class="text-center text-xs text-dark">{t.comments ?? 0}</span>
-				{:else}
-					<span class="truncate text-xs text-dark" title={t.author ?? ''}>{t.author ?? '—'}</span>
-				{/if}
-				<span class="truncate text-xs text-grey3">{t.productionStatus}</span>
-				<span class="truncate text-xs text-grey3">{t.visibility}</span>
+				<span class="truncate text-xs text-dark" title={t.author ?? ''}>{t.author ?? '—'}</span>
+				<StatusIcon status={t.productionStatus} class="justify-self-start text-grey3" />
+				<span class="justify-self-start text-grey3" role="img" aria-label={t.visibility} use:tip={t.visibility === 'public' ? 'Public' : 'Private'} data-tip-place="below"><Seen size="sm" class="text-inherit!" aria-hidden="true" /></span>
 				<span class="text-right text-xs text-grey3">{day(t.createdAt)}</span>
 				{#if actions}
 					<span class="flex justify-end gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">{@render actions(t)}</span>

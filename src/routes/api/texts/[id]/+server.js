@@ -1,5 +1,5 @@
 import { json, error } from '@sveltejs/kit';
-import { LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, isPermanent } from '#lib/textStatus.js';
+import { LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, isPermanent } from '#lib/textStatus.js';
 import { isRallyStyle, loadText, parseImportedDetails, parseSave, saveText, setRallyStyle } from '#lib/server/texts.js';
 import { standing } from '#lib/server/access.js';
 import { propose } from '#lib/server/consent.js';
@@ -32,6 +32,7 @@ export async function PUT({ params, request, locals }) {
 	const saved = await saveText(params.id, locals, save, addDetails);
 	if (saved === 'stale') error(412, 'This text has been changed somewhere else since this page read it.');
 	if (saved === 'locked') error(409, LOCKED_MESSAGE);
+	if (saved === 'sealed') error(409, SEALED_MESSAGE);
 	if (saved === 'memory') error(409, PUBLIC_MEMORY_MESSAGE);
 	if (saved === 'foreign') error(400, "Some of that content belongs to someone else's text");
 	if (!saved) error(404, 'No such text');
@@ -46,6 +47,7 @@ export async function PATCH({ params, request, locals }) {
 	if (!isRallyStyle(body?.rallyStyle)) error(400, 'invalid rallyStyle');
 	const set = await setRallyStyle(params.id, locals, body.rallyStyle);
 	if (set === 'locked') error(409, LOCKED_MESSAGE);
+	if (set === 'sealed') error(409, SEALED_MESSAGE);
 	if (!set) error(404, 'No such text');
 	return json({ ok: true });
 }

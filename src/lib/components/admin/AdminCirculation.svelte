@@ -21,6 +21,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<Circulated>} */
 	const textSpec = {
 		search: (t) => [t.title, ...t.authors, ...t.shares.map((s) => s.name)],
+		initial: { sort: 'title', down: false },
 		sorts: {
 			title: { by: (t) => t.title },
 			authors: { by: (t) => t.authors.join(', ') },
@@ -37,6 +38,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<Group>} */
 	const groupSpec = {
 		search: (g) => [g.name, g.owner, ...g.members.map((m) => m.name)],
+		initial: { sort: 'owner', down: false },
 		sorts: {
 			name: { by: (g) => g.name },
 			owner: { by: (g) => g.owner },

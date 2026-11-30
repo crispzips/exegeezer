@@ -18,7 +18,7 @@ export async function GET({ params, locals }) {
 	});
 }
 
-/** Change a text's properties: any of `{ title, description, personaIds, editorIds, productionStatus, visibility, commentPolicy, shares }`. */
+/** Change a text's properties: any of `{ title, description, personaIds, editorIds, productionStatus, visibility, publishAt, commentPolicy, shares }`. */
 export async function PATCH({ params, request, locals }) {
 	signedIn(locals);
 	return reply(await changeProperties(params.id, locals, await bodyOf(request)));

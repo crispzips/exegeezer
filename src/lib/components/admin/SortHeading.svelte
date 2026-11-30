@@ -1,24 +1,29 @@
 <script>
+	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import { sortOf } from '#lib/listView.js';
+	import SortCaret from './SortCaret.svelte';
+
 	/**
-	 * A column's heading, which sorts the list by it; again, the other way round.
+	 * A column's heading, which sorts the list by it; again, the other way round. The column sorted by has a caret.
 	 *
 	 * @type {{
-	 *   column: string, label: string, view: import('#lib/listView.js').ListView, down?: boolean, name?: string
+	 *   column: string, label: string, spec: import('#lib/listView.js').ListSpec<any>,
+	 *   view: import('#lib/listView.js').ListView, name?: string, Icon?: typeof import('@boxicons/svelte').Signature
 	 * }}
-	 * (`down`: the first click sorts downwards; `name` says the column where `label` is only a sign)
+	 * (`name` says the column where `label` is only a sign; an `Icon` stands in for the words, and the name becomes its
+	 * tooltip)
 	 */
-	let { column, label, view = $bindable(), down = false, name = label } = $props();
+	let { column, label, spec, view = $bindable(), name = label, Icon } = $props();
 
-	const sorted = $derived(view.sort === column);
+	const by = $derived(sortOf(spec, view));
+	const sorted = $derived(by.sort === column);
 	function sort() {
-		if (view.sort === column) view.down = !view.down;
-		else {
-			view.sort = column;
-			view.down = down;
-		}
+		const down = sorted ? !by.down : (spec.sorts[column]?.down ?? false);
+		view.sort = column;
+		view.down = down;
 	}
 </script>
 
-<button type="button" onclick={sort} aria-label="Sort by {name.toLowerCase()}{sorted ? (view.down ? ' (sorted downwards)' : ' (sorted upwards)') : ''}" class="rounded-md py-0.5 whitespace-nowrap hover:bg-taupe2 {sorted ? 'font-semibold text-dark' : ''}">
-	{label}{#if sorted}<span aria-hidden="true" class="ml-0.5 text-[0.6rem]">{view.down ? '▼' : '▲'}</span>{/if}
+<button type="button" onclick={sort} use:tip={Icon || name !== label ? name : ''} data-tip-place="below" aria-label="Sort by {name.toLowerCase()}{sorted ? (by.down ? ' (sorted downwards)' : ' (sorted upwards)') : ''}" class="inline-flex items-center rounded-md py-0.5 whitespace-nowrap hover:bg-taupe2 {sorted ? 'font-semibold text-dark' : ''}">
+	{#if Icon}<Icon size="sm" class="text-inherit!" aria-hidden="true" />{:else}{label}{/if}{#if sorted}<SortCaret down={by.down} />{/if}
 </button>

@@ -134,9 +134,12 @@ export const text_ = pgTable(
     // commentaries only: the text this is a commentary on. A commentary exists only in relation to its text: destroying
     // a text destroys its commentaries first (server/repression.js), and a publication is never destroyed.
     commentaryOn: uuid("commentary_on").references(/** @type {() => any} */ (() => text_.id), { onDelete: "no action" }),
-    // 'draft' | 'idea' | 'manuscript' | 'under review' | 'published' | 'recanted' | 'burned' (see textStatus.js);
+    // 'draft' | 'scribble' | 'manuscript' | 'under review' | 'published' | 'recanted' | 'burned' | 'sealed' (see textStatus.js);
     // new texts start as drafts. A commentary's status and visibility follow the text it is on.
     productionStatus: text("production_status").notNull().default("draft"),
+    // sealed texts only: when the text is to be published, by itself (see server/sealed.js). A commentary on one is
+    // sealed along with it, and has no time of its own.
+    publishAt: timestamp("publish_at"),
     // when the text was first circulated (null = never): from then on it is a manuscript where it would be a draft
     circulatedAt: timestamp("circulated_at"),
     // 'private' | 'public'; chosen by the user when the text is created
@@ -166,7 +169,12 @@ export const text_ = pgTable(
   (table) => [
     index("text_userId_idx").on(table.userId),
     index("text_personaId_idx").on(table.personaId),
-    check("text_production_status_check", sql`${table.productionStatus} in ('draft', 'idea', 'manuscript', 'under review', 'published', 'recanted', 'burned')`),
+    index("text_publishAt_idx").on(table.publishAt).where(sql`${table.publishAt} is not null`),
+    check("text_production_status_check", sql`${table.productionStatus} in ('draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed')`),
+    check(
+      "text_publish_at_check",
+      sql`(${table.publishAt} is not null) = (${table.productionStatus} = 'sealed' and ${table.type} <> 'commentary')`,
+    ),
     // only a public text is published, recanted or burned
     check(
       "text_status_visibility_check",

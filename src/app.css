@@ -414,7 +414,7 @@ svg[fill="currentColor"] { color: var(--color-taupe5); }
 }
 .pop-in { animation: pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
-/* The sunken gutter of the vertical menu (the page toggle and every submenu in it): a taupe2 trough, dark top-left edge, light bottom-right, inner shadow, like the text fields.
+/* The sunken gutter of the vertical menu (the page toggle and every submenu in it) and of the pages' tab menus: a taupe2 trough, dark top-left edge, light bottom-right, inner shadow, like the text fields.
    It reads only theme variables, so every theme paints its own. Hovered buttons in it lift to taupe1. */
 .sunk-gutter, .submenu {
   background: var(--color-taupe2);
@@ -425,7 +425,7 @@ svg[fill="currentColor"] { color: var(--color-taupe5); }
 }
 /* a submenu in the vertical menu (rally settings, editing tools) is a gutter a little narrower than the menu */
 .submenu { width: calc(100% - 0.5rem); margin-inline: auto; }
-.sunk-gutter button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true']), .sunk-gutter a:hover:not([aria-current]), .submenu button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true']) { background: var(--color-taupe1); }
+.sunk-gutter button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true'], [aria-selected='true']), .sunk-gutter a:hover:not([aria-current]), .submenu button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true']) { background: var(--color-taupe1); }
 
 /* Rally view's speed slider: vertical, slowest at the bottom, with unlabelled ticks */
 input[type='range'].rally-speed {

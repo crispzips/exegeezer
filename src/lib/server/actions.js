@@ -5,7 +5,7 @@ import { selfPersonaId } from '#lib/server/personae.js';
 import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
 import { destroyText, dropUnused, eraseContent } from '#lib/server/repression.js';
 import { raiseVersion } from '#lib/server/versions.js';
-import { COMMENT_POLICIES, LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
+import { COMMENT_POLICIES, LOCKED_MESSAGE, POSTPONE_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, UNSEAL_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 
 /**
  * Everything that waits on agreement (see consent.js). Each action says whether it still makes sense (`check`: what is
@@ -45,9 +45,11 @@ async function renunciationOf(conn, textId, personaId) {
 /**
  * What a text's status and visibility become, or why they can't. Circulating a private text (naming anyone in
  * `shares`) makes a draft of it a manuscript, for good. Changing visibility alone leaves the status as it is.
- * @param {{ productionStatus: string, visibility: string, circulatedAt: Date | string | null }} row
- * @param {{ productionStatus?: string, visibility?: string, shares?: unknown[] }} next
- * @returns {{ error: string } | { productionStatus: string, visibility: string, circulating: boolean }}
+ * A sealed text has the time it is to be published (`publishAt`); no other text does. It stays sealed until it is
+ * published, and its time never moves later.
+ * @param {{ productionStatus: string, visibility: string, circulatedAt: Date | string | null, publishAt: Date | string | null }} row
+ * @param {{ productionStatus?: string, visibility?: string, publishAt?: unknown, shares?: unknown[] }} next
+ * @returns {{ error: string } | { productionStatus: string, visibility: string, publishAt: Date | null, circulating: boolean }}
  */
 export function planStatus(row, next) {
 	const visibility = next.visibility ?? row.visibility;
@@ -59,7 +61,18 @@ export function planStatus(row, next) {
 	if (productionStatus === 'draft' && circulated) productionStatus = 'manuscript';
 	if (productionStatus === 'manuscript' && !circulated) return { error: 'A draft becomes a manuscript by being circulated.' };
 	if (productionStatus === 'published' && visibility !== 'public') return { error: "A private text can't be published. Circulate it instead." };
-	return { productionStatus, visibility, circulating };
+	const sealed = row.productionStatus === 'sealed';
+	if (sealed && productionStatus !== 'sealed' && productionStatus !== 'published') return { error: UNSEAL_MESSAGE };
+	if (productionStatus !== 'sealed') {
+		if (next.publishAt) return { error: 'Only a sealed text is set to be published later.' };
+		return { productionStatus, visibility, publishAt: null, circulating };
+	}
+	const given = next.publishAt ?? row.publishAt;
+	const publishAt = typeof given === 'string' || given instanceof Date ? new Date(given) : null;
+	// (a year past 9999 is more than the database is sent)
+	if (!publishAt || !(publishAt.getTime() < Date.UTC(10000, 0))) return { error: 'A sealed text needs the time it is to be published.' };
+	if (sealed && row.publishAt && publishAt > new Date(row.publishAt)) return { error: POSTPONE_MESSAGE };
+	return { productionStatus, visibility, publishAt, circulating };
 }
 
 /** Change a text's settings. Authors and editors can be taken off here, but join only by invitation. @type {Action} */
@@ -71,11 +84,16 @@ const properties = {
 		if (isPermanent(row) && Object.keys(next).some((k) => k !== 'commentPolicy')) return LOCKED_MESSAGE;
 		if (next.commentPolicy !== undefined && !COMMENT_POLICIES.includes(next.commentPolicy)) return 'Choose who may comment.';
 		if (next.title !== undefined && !next.title) return 'Enter a title.';
+		// a sealed text's title and description stay as its words do
+		if (isSealed(row) && (next.title !== undefined || next.description !== undefined)) return SEALED_MESSAGE;
 		if (row.type === 'commentary') {
-			if (next.productionStatus !== undefined || next.visibility !== undefined) return "A commentary's status and visibility follow the text it is on. Mark its comments public or private instead.";
+			if (next.productionStatus !== undefined || next.visibility !== undefined || next.publishAt !== undefined) return "A commentary's status and visibility follow the text it is on. Mark its comments public or private instead.";
 		} else {
 			const planned = planStatus(row, next);
 			if ('error' in planned) return planned.error;
+			// sealing a text, or changing its time: that time is still to come (checked again once everyone has agreed)
+			const sealing = next.publishAt !== undefined || (next.productionStatus === 'sealed' && row.productionStatus !== 'sealed');
+			if (sealing && planned.publishAt && planned.publishAt <= new Date()) return 'Choose a time still to come.';
 		}
 		const had = await authorsOf(conn, row.id);
 		if (next.personaIds) {
@@ -103,7 +121,7 @@ const properties = {
 				...(title !== undefined ? { title } : {}),
 				...(description !== undefined ? { description: description || null } : {}),
 				...(commentPolicy !== undefined ? { commentPolicy } : {}),
-				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility } : {}),
+				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility, publishAt: planned.publishAt } : {}),
 				...(circulating && !row.circulatedAt ? { circulatedAt: new Date() } : {})
 			})
 			.where(eq(text_.id, row.id));
@@ -213,6 +231,7 @@ const wipe = {
 		if (!row) return 'No such text';
 		if (isPublication(row) && row.type !== 'commentary') return LOCKED_MESSAGE;
 		if (isPalimpsest(row)) return LOCKED_MESSAGE;
+		if (isSealed(row)) return SEALED_MESSAGE;
 		return row.type === 'commentary' && (await lockedParagraphs(conn, row.id)).size ? PUBLIC_MEMORY_MESSAGE : null;
 	},
 	async run(tx, p) {

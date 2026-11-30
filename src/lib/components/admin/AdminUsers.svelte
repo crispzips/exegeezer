@@ -27,6 +27,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<User>} */
 	const spec = {
 		search: (u) => [u.name, u.email],
+		initial: { sort: 'since', down: false },
 		sorts: {
 			name: { by: (u) => u.name },
 			email: { by: (u) => u.email },

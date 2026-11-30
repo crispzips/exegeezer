@@ -30,14 +30,16 @@ import { cleanTagName, matchForm } from './tagNames.js';
  * @typedef {{
  *   search: (row: Row) => (string | null | undefined)[],
  *   sorts: Record<string, Sort<Row>>,
- *   filters: Filter<Row>[]
+ *   filters: Filter<Row>[],
+ *   initial?: { sort: string, down: boolean }
  * }} ListSpec
- * (`search`: the texts of a row that the search box looks in)
+ * (`search`: the texts of a row that the search box looks in; `initial`: the sort in effect until a column is chosen)
  */
 
 /**
  * What a list is searched, filtered and sorted by. `filters` holds what each filter is set to, by its key (a range's
- * or dates' two ends as `key.min` and `key.max`); '' or no entry is no limit. `sort` '' leaves the list as it came.
+ * or dates' two ends as `key.min` and `key.max`); '' or no entry is no limit. `sort` '' is the list's `initial` sort, or,
+ * with none, the list as it came.
  *
  * @typedef {{ query: string, filters: Record<string, string>, sort: string, down: boolean, from?: string }} ListView
  * (`from`: the tab whose count was clicked to narrow the list, to go back to; '' or none otherwise)
@@ -105,6 +107,13 @@ export function choices(rows, filter) {
 }
 
 /**
+ * The column a list is sorted by, and which way.
+ * @param {{ initial?: { sort: string, down: boolean } }} spec
+ * @param {ListView} view
+ */
+export const sortOf = (spec, view) => (view.sort ? { sort: view.sort, down: view.down } : (spec.initial ?? { sort: '', down: false }));
+
+/**
  * The rows to list, in order. Rows alike in the column sorted by stay as they came.
  * @template Row
  * @param {Row[]} rows
@@ -119,9 +128,10 @@ export function listed(rows, spec, view) {
 			(!query || spec.search(row).some((text) => compared(text ?? '').includes(query))) &&
 			spec.filters.every((filter) => passes(row, filter, view))
 	);
-	const sort = spec.sorts[view.sort];
+	const { sort: column, down } = sortOf(spec, view);
+	const sort = spec.sorts[column];
 	if (!sort) return found;
-	const way = view.down ? -1 : 1;
+	const way = down ? -1 : 1;
 	return found.sort((a, b) => {
 		const [x, y] = [sort.by(a), sort.by(b)];
 		return way * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)));

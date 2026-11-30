@@ -21,6 +21,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<Request>} */
 	const requestSpec = {
 		search: (r) => [r.what, r.title, r.persona, ...r.authors],
+		initial: { sort: 'asked', down: false },
 		sorts: {
 			what: { by: (r) => r.what },
 			text: { by: (r) => r.title ?? '' },
@@ -40,6 +41,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<Renunciation>} */
 	const renunciationSpec = {
 		search: (r) => [r.persona, r.title],
+		initial: { sort: 'date', down: true },
 		sorts: {
 			persona: { by: (r) => r.persona },
 			text: { by: (r) => r.title },

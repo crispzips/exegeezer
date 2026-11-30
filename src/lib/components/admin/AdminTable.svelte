@@ -4,13 +4,13 @@
 	import { listed } from '#lib/listView.js';
 
 	/**
-	 * A table that can be searched, filtered and sorted by its columns. `columns` heads it, in order: a column whose
-	 * `key` has a sort in `spec` sorts by it. `row` draws a row's cells, one for each column. With `onselect`, clicking
+	 * A table that can be searched, filtered and sorted by its columns, with a caret on the one it is sorted by. `columns` heads it, in order: a column whose
+	 * `key` has a sort in `spec` sorts by it, and may then show an `Icon` in place of its `label`. `row` draws a row's cells, one for each column. With `onselect`, clicking
 	 * a row runs it (a row should also hold a button that does, for the keyboard). `none` is said of an empty table.
 	 *
 	 * @type {{
 	 *   rows: any[], spec: import('#lib/listView.js').ListSpec<any>, view: import('#lib/listView.js').ListView,
-	 *   columns: { key: string, label: string, end?: boolean }[], cols: string, width: string, key: (row: any) => string,
+	 *   columns: { key: string, label: string, end?: boolean, Icon?: typeof import('@boxicons/svelte').Signature }[], cols: string, width: string, key: (row: any) => string,
 	 *   row: import('svelte').Snippet<[any]>, one: string, many: string, search: string, none: string,
 	 *   onselect?: (row: any) => void, after?: import('svelte').Snippet<[any[]]>, onback?: (tab: string) => void
 	 * }}
@@ -31,7 +31,7 @@
 				{#each columns as column (column.key)}
 					<span class="flex {column.end ? 'justify-end' : 'justify-start'}">
 						{#if spec.sorts[column.key]}
-							<SortHeading column={column.key} label={column.label} down={spec.sorts[column.key].down} bind:view />
+							<SortHeading column={column.key} label={column.label} Icon={column.Icon} {spec} bind:view />
 						{:else}
 							{column.label}
 						{/if}

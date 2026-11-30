@@ -27,6 +27,7 @@
 	/** @type {import('#lib/listView.js').ListSpec<Persona>} */
 	const spec = $derived({
 		search: (pa) => [pa.name, pa.description, ...pa.tags.map((t) => t.name)],
+		initial: { sort: 'created', down: false },
 		sorts: {
 			name: { by: (pa) => pa.name },
 			tags: { by: (pa) => pa.tags.map((t) => t.name).join(', ') },

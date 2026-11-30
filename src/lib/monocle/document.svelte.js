@@ -204,7 +204,7 @@ export class TextDocument {
     /** The server would not save: say why, or it would look saved. @param {Saved} saved @param {Response} res @returns {Promise<never>} */
     refused = async (saved, res) => {
         if (res.status === 412) saved.stale = true; // the page says so for as long as it is so
-        else if (res.status === 400 || res.status === 413) {
+        else if ([400, 409, 413].includes(res.status)) {
             const reason = (await res.json().catch(() => null))?.message;
             if (reason) this.notify(`Not saved. ${reason}`);
         }

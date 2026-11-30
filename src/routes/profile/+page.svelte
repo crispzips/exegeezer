@@ -16,8 +16,10 @@
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import TabMenu from '#lib/components/TabMenu.svelte';
 	import { caretAtEnd } from '#lib/utilities/caretAtEnd.js';
-	import { choosableStatuses, LOCKED_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
+	import { choosableStatuses, advanceWarning, isSealed, LOCKED_MESSAGE, SEALED_MESSAGE, sealWarning, UNSEAL_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
+	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
 	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, Edit, Trash, Key } from '@boxicons/svelte';
 
 	let { data, form } = $props();
@@ -42,14 +44,14 @@
 	let deleteFormEl;
 	let deleteId = $state('');
 	/** values being edited in the text modal; each field saves when you leave it */
-	let tdraft = $state({ title: '', personaId: '', productionStatus: '', visibility: '' });
+	let tdraft = $state({ title: '', personaId: '', productionStatus: '', visibility: '', publishAt: '' });
 	/** the field currently open for editing ('' = none: the modal reads like a display) */
 	let tfield = $state('');
 	/** @type {HTMLFormElement | undefined} */
 	let textFormEl;
 	function resetDraft() {
 		const t = data.texts.find((x) => x.id === editTextId);
-		if (t) tdraft = { title: t.title, personaId: t.personaId ?? '', productionStatus: t.productionStatus, visibility: t.visibility };
+		if (t) tdraft = { title: t.title, personaId: t.personaId ?? '', productionStatus: t.productionStatus, visibility: t.visibility, publishAt: toLocalInput(t.publishAt) };
 	}
 	function openTextEditor(id) {
 		editTextId = id;
@@ -60,11 +62,22 @@
 	/** leave a field: save if its value changed, otherwise just close it */
 	async function commitField() {
 		if (!tfield) return; // already left (e.g. Enter, then the blur from the field going away)
+		const left = tfield;
 		tfield = '';
 		const t = data.texts.find((x) => x.id === editTextId);
 		if (!t) return;
-		const same = tdraft.title.trim() === t.title && tdraft.personaId === (t.personaId ?? '') && tdraft.productionStatus === t.productionStatus && tdraft.visibility === t.visibility;
+		// a text is sealed once it has its time: choosing the status asks for that next
+		const sealing = tdraft.productionStatus === 'sealed' && t.type !== 'commentary' && (t.productionStatus !== 'sealed' || tdraft.publishAt !== toLocalInput(t.publishAt));
+		if (sealing && !fromLocalInput(tdraft.publishAt)) {
+			if (left === 'publishAt') return resetDraft();
+			return void (tfield = 'publishAt');
+		}
+		const same = !sealing && tdraft.title.trim() === t.title && tdraft.personaId === (t.personaId ?? '') && tdraft.productionStatus === t.productionStatus && tdraft.visibility === t.visibility;
 		if (same) return;
+		// (a later time for a sealed text is sent without asking: it is refused, saying why)
+		const sealed = isSealed(t);
+		const later = sealed && tdraft.publishAt > toLocalInput(t.publishAt);
+		if (sealing && !later && !confirm((sealed ? advanceWarning : sealWarning)(fmt(fromLocalInput(tdraft.publishAt))))) return resetDraft();
 		if (tdraft.productionStatus === 'published' && tdraft.visibility === 'public' && !confirm('Publishing is for good. A published, public text is locked and can never be deleted, only recanted or burned. Publish it?')) return resetDraft();
 		await tick(); // the form posts its hidden fields, which must have caught up with the draft first
 		textFormEl?.requestSubmit();
@@ -265,20 +278,7 @@
 		</form>
 		</div>
 
-		<div role="tablist" aria-label="Profile sections" class="mb-5 flex flex-wrap gap-1 border-b border-taupe3">
-			{#each tabs as t (t)}
-				<button
-					role="tab"
-					id="tab-{t}"
-					aria-selected={tab === t}
-					aria-controls="panel-{t}"
-					onclick={() => { tab = t; taggedId = ''; onId = ''; }}
-					class="-mb-px rounded-t-md border-b-2 px-4 py-2 text-sm font-medium {tab === t ? 'border-dark text-dark' : 'border-transparent text-grey3 hover:bg-taupe2'}"
-				>
-					{t}{#if t === 'Requests' && awaiting}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{awaiting}</span>{/if}
-				</button>
-			{/each}
-		</div>
+		<TabMenu label="Profile sections" {tabs} {tab} counts={{ Requests: awaiting }} onchoose={(t) => { tab = t; taggedId = ''; onId = ''; }} />
 
 		{#if form?.notice}<p role="status" class="mb-3 rounded-md border border-taupe3 px-3 py-2 text-sm text-dark">{form.notice}</p>{/if}
 		{#if tab !== 'Personae' && form?.textMessage && !form?.textEditId}<p role="alert" class="mb-3 text-sm text-red">{form.textMessage}</p>{/if}
@@ -616,7 +616,9 @@
 		{@const authorOptions = [...data.authorChoices, ...(editText.coAuthors ?? [])]}
 		{@const authorName = authorOptions.find((c) => c.id === (editText.personaId ?? ''))?.name ?? '—'}
 		{@const follows = editText.type === 'commentary' ? "A commentary follows the text it is on" : ''}
-		{@const statuses = [...new Set([editText.productionStatus, ...choosableStatuses(!!editText.circulatedAt).filter((v) => editText.visibility === 'public' || v !== 'published')])]}
+		{@const statuses = [...new Set([editText.productionStatus, ...(isSealed(editText) ? ['published'] : choosableStatuses(!!editText.circulatedAt)).filter((v) => editText.visibility === 'public' || v !== 'published')])]}
+		<!-- (a private sealed text has no other status to go to) -->
+		{@const stays = isSealed(editText) && statuses.length === 1 ? UNSEAL_MESSAGE : ''}
 		<form
 			bind:this={textFormEl}
 			method="post"
@@ -637,6 +639,7 @@
 			<input type="hidden" name="personaId" value={tdraft.personaId} />
 			<input type="hidden" name="productionStatus" value={tdraft.productionStatus} />
 			<input type="hidden" name="visibility" value={tdraft.visibility} />
+			<input type="hidden" name="publishAt" value={tdraft.productionStatus === 'sealed' && tdraft.publishAt !== toLocalInput(editText.publishAt) ? fromLocalInput(tdraft.publishAt) : ''} />
 
 			<!-- the title: reads as a heading, becomes an input on click -->
 			{#if tfield === 'title'}
@@ -653,6 +656,8 @@
 					onblur={commitField}
 					class="w-full rounded-md px-2 py-1 text-lg font-semibold"
 				/>
+			{:else if isSealed(editText)}
+				<h2 class="px-2 py-1 text-lg font-semibold" use:tip={SEALED_MESSAGE}>{editText.title}</h2>
 			{:else}
 				<h2 class="text-lg font-semibold">
 					<button type="button" onclick={() => (tfield = 'title')} title="Click to edit" class="w-full cursor-text rounded-md px-2 py-1 text-left hover:bg-taupe2">{editText.title}</button>
@@ -689,7 +694,32 @@
 					</div>
 				{/snippet}
 				{@render row('personaId', 'Author', authorName, authorOptions.map((c) => ({ value: c.id, label: c.name })), editText.publicized ? "The author of a published, public text can't be changed" : '')}
-				{@render row('productionStatus', 'Production status', editText.productionStatus, statuses.map((v) => ({ value: v, label: v })), editText.publicized ? LOCKED_MESSAGE : follows)}
+				{@render row('productionStatus', 'Production status', tfield === 'publishAt' ? tdraft.productionStatus : editText.productionStatus, statuses.map((v) => ({ value: v, label: v })), editText.publicized ? LOCKED_MESSAGE : follows || stays)}
+				{#if editText.type !== 'commentary' && (editText.productionStatus === 'sealed' || tfield === 'publishAt')}
+					<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-center">
+						<dt class="px-2 text-grey3">Publication time</dt>
+						<dd>
+							{#if tfield === 'publishAt'}
+								<!-- svelte-ignore a11y_autofocus -->
+								<input
+									type="datetime-local"
+									autofocus
+									bind:value={tdraft.publishAt}
+									max={isSealed(editText) ? toLocalInput(editText.publishAt) : undefined}
+									aria-label="Publication time"
+									onkeydown={(e) => {
+										if (e.key === 'Enter') { e.preventDefault(); commitField(); }
+										else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelField(); }
+									}}
+									onblur={commitField}
+									class="w-full rounded-md px-2 py-1"
+								/>
+							{:else}
+								<button type="button" onclick={() => (tfield = 'publishAt')} use:tip={'Click to edit'} class="w-full cursor-pointer rounded-md px-2 py-1 text-left text-dark hover:bg-taupe2">{editText.publishAt ? fmt(editText.publishAt) : '—'}</button>
+							{/if}
+						</dd>
+					</div>
+				{/if}
 				{@render row('visibility', 'Visibility', editText.visibility, VISIBILITIES.map((v) => ({ value: v, label: v })), editText.publicized ? LOCKED_MESSAGE : follows)}
 				<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-center">
 					<dt class="px-2 text-grey3">Type</dt><dd class="px-2 py-1 text-dark">{typeLabel[editText.type] ?? editText.type}</dd>

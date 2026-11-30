@@ -31,12 +31,12 @@
 	/** @type {import('#lib/listView.js').ListSpec<Text>} */
 	const spec = $derived({
 		search: (t) => [t.title, t.author, t.referent?.title, ...t.tags.map((x) => x.name)],
+		initial: { sort: 'created', down: true },
 		sorts: {
 			title: { by: (t) => t.title },
 			commented: { by: (t) => Number(t.commented), down: true },
 			tags: { by: (t) => t.tags.map((x) => x.name).join(', ') },
 			author: { by: (t) => t.author ?? '' },
-			comments: { by: (t) => t.comments ?? 0, down: true },
 			status: { by: (t) => t.productionStatus },
 			visibility: { by: (t) => t.visibility },
 			created: { by: (t) => t.createdAt, down: true }
@@ -48,7 +48,6 @@
 			{ key: 'visibility', label: 'Visibility', value: (t) => t.visibility },
 			{ key: 'tag', label: 'Tag', value: (t) => tagsOf(t.id), name: tagName },
 			{ key: 'commented', label: 'Commented on', value: (t) => (t.commented ? 'Yes' : 'No') },
-			...(glosses ? [{ key: 'comments', label: 'Comments', kind: /** @type {const} */ ('range'), value: (/** @type {Text} */ t) => t.comments ?? 0 }] : []),
 			{ key: 'created', label: 'Created', kind: 'dates', value: (t) => t.createdAt }
 		]
 	});
@@ -58,8 +57,8 @@
 {#if texts.length}
 	<ListControls rows={texts} shown={shown.length} {spec} bind:view {one} {many} search="Search {many} by title, author or tag" {onback} />
 	<TextsBrowser texts={shown} {glosses} {onselect}>
-		{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {string | undefined} */ name)}
-			<SortHeading {column} {label} {name} down={spec.sorts[column]?.down} bind:view />
+		{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {import('#lib/components/TextsBrowser.svelte').HeadingExtras} */ extras)}
+			<SortHeading {column} {label} {...extras} {spec} bind:view />
 		{/snippet}
 		<!-- the button at the end of a row, where the admin may open the text -->
 		{#snippet actions(t)}

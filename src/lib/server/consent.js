@@ -25,7 +25,7 @@ import { joinNames } from '#lib/textStatus.js';
 
 /** what an editor may put forward (and, of a text's settings, which) */
 const EDITOR_ACTIONS = new Set(['delete', 'burn', 'recant', 'derecant', 'mark', 'properties']);
-const EDITOR_PROPERTIES = new Set(['productionStatus', 'visibility', 'shares']);
+const EDITOR_PROPERTIES = new Set(['productionStatus', 'visibility', 'publishAt', 'shares']);
 
 /**
  * The users whose agreement a proposal needs.
@@ -95,7 +95,7 @@ async function settle(id) {
 }
 
 /** Look again at what is waiting on a text. @param {string} textId */
-async function reconsider(textId) {
+export async function reconsider(textId) {
 	const waiting = await db.select({ id: proposal.id }).from(proposal).where(eq(proposal.textId, textId)).orderBy(asc(proposal.createdAt));
 	for (const w of waiting) await settle(w.id);
 }
@@ -182,7 +182,7 @@ function describe(p, invited = 'a persona') {
 	if (p.action !== 'properties') return words[p.action] ?? p.action;
 	const { productionStatus, visibility, ...rest } = p.payload ?? {};
 	/** @type {Record<string, string>} */
-	const names = { title: 'title', description: 'description', commentPolicy: 'who may comment', personaIds: 'authors', editorIds: 'editors', shares: 'who it is circulated to' };
+	const names = { title: 'title', description: 'description', commentPolicy: 'who may comment', publishAt: 'when it is to be published', personaIds: 'authors', editorIds: 'editors', shares: 'who it is circulated to' };
 	const parts = [
 		...(productionStatus ? [`status to “${productionStatus}”`] : []),
 		...(visibility ? [`visibility to ${visibility}`] : []),

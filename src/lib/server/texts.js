@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
-import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication } from '#lib/textStatus.js';
+import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 import { selfPersonaId } from '#lib/server/personae.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
@@ -238,6 +238,12 @@ async function itemsOf(id, conn = db) {
 	);
 }
 
+/** the texts whose words stay as they are even when another text that shares them is edited (see `isLocked`) */
+const HELD_FAST = or(
+	and(eq(text_.visibility, 'public'), inArray(text_.productionStatus, ['published', 'recanted', 'burned'])),
+	and(eq(text_.productionStatus, 'sealed'), ne(text_.type, 'commentary'))
+);
+
 /**
  * Replace a text's arrangement with `items` (all or nothing).
  *
@@ -248,7 +254,7 @@ async function itemsOf(id, conn = db) {
  *    (a save from one text never rewrites another text's content);
  *  - content that this text used and no text uses any more is deleted.
  * Content only texts the writer neither authors nor edits use can't be linked (that would be a way to read it), and
- * content a publication or palimpsest also uses is never rewritten.
+ * content a publication, palimpsest or sealed text also uses is never rewritten.
  * The text's version goes up, and so does that of every other text whose words this changes.
  * @param {Tx} tx
  * @param {string} id
@@ -276,7 +282,7 @@ async function writeItems(tx, id, items, uid) {
 			if (rows.some((r) => !r.open)) return null;
 		}
 	}
-	// what a publication or palimpsest holds stays as it is, whoever else uses it
+	// what a publication, palimpsest or sealed text holds stays as it is, whoever else uses it
 	const kept = new Set();
 	for (const column of [textItem.paragraphId, textItem.sectionId]) {
 		const ids = /** @type {string[]} */ ([...(column === textItem.paragraphId ? hadParagraphs : hadSections)]);
@@ -285,7 +291,7 @@ async function writeItems(tx, id, items, uid) {
 				.select({ id: column })
 				.from(textItem)
 				.innerJoin(text_, eq(text_.id, textItem.textId))
-				.where(and(inArray(column, ids.slice(k, k + CHUNK)), ne(text_.id, id), eq(text_.visibility, 'public'), inArray(text_.productionStatus, ['published', 'recanted', 'burned'])));
+				.where(and(inArray(column, ids.slice(k, k + CHUNK)), ne(text_.id, id), HELD_FAST));
 			for (const r of rows) kept.add(r.id);
 		}
 	}
@@ -390,7 +396,7 @@ export async function createText(locals, title, items, visibility, rallyStyle = 
  * @param {{ base: number, save: string, changes: import('#lib/utilities/itemChanges.js').Changes }} request the version
  * the changes were made against, an id for this save (the same if it is sent again), and the changes
  * @param {Record<string, string>[]} [addDetails] imported details to add to the text's own (an import into an existing text)
- * @returns {Promise<{ version: number } | { problem: string } | false | 'locked' | 'memory' | 'foreign' | 'stale'>} the
+ * @returns {Promise<{ version: number } | { problem: string } | false | 'locked' | 'sealed' | 'memory' | 'foreign' | 'stale'>} the
  * text's version once saved; why the changes can't be saved; false when the text does not exist or is not the
  * requester's to edit; 'stale' when the text has changed since the version the changes were made against
  */
@@ -403,7 +409,7 @@ export async function saveText(id, locals, { base, save, changes }, addDetails =
 		const [row] = await tx.select().from(text_).where(eq(text_.id, id)).for('update');
 		if (!row) return false;
 		if (row.lastSave === save) return { version: row.version };
-		if (isLocked(row)) return 'locked';
+		if (isLocked(row)) return isSealed(row) ? 'sealed' : 'locked';
 		if (row.version !== base) return 'stale';
 		const had = await itemsOf(id, tx);
 		const items = parseItems(applyChanges(had, changes));
@@ -437,12 +443,12 @@ export const isRallyStyle = (v) => typeof v === 'string' && ['compose', 'copy', 
  * @param {string} id
  * @param {App.Locals} locals
  * @param {string} rallyStyle
- * @returns {Promise<true | false | 'locked'>} false when the text does not exist or is not the requester's; 'locked' when it is published and public
+ * @returns {Promise<true | false | 'locked' | 'sealed'>} false when the text does not exist or is not the requester's; 'locked' when it is published and public, 'sealed' when it is sealed
  */
 export async function setRallyStyle(id, locals, rallyStyle) {
 	const s = await standing(owner(locals), id);
 	if (!s || !(s.author || s.editor)) return false;
-	if (isLocked(s.row)) return 'locked';
+	if (isLocked(s.row)) return isSealed(s.row) ? 'sealed' : 'locked';
 	await db.update(text_).set({ rallyStyle }).where(eq(text_.id, id));
 	return true;
 }
@@ -517,6 +523,7 @@ export async function loadTextProperties(id, locals) {
 		shares,
 		productionStatus: row.productionStatus,
 		visibility: row.visibility,
+		publishAt: row.publishAt?.toISOString() ?? null,
 		circulatedAt: row.circulatedAt?.toISOString() ?? null,
 		commentPolicy: row.commentPolicy,
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
@@ -867,12 +874,17 @@ export async function editComment(textId, locals, commentId, body) {
 	if (!row.ok) return row;
 	if (!body.trim()) return { ok: false, status: 400, message: 'Write a comment.' };
 	if (body.trim().length > LIMITS.comment) return { ok: false, status: 400, message: COMMENT_TOO_LONG };
-	await db.transaction(async (tx) => {
+	const held = await db.transaction(async (tx) => {
+		// words that a text whose words can't change has taken up stay as they are
+		const [fast] = await tx.select({ id: text_.id }).from(textItem).innerJoin(text_, eq(text_.id, textItem.textId)).where(and(eq(textItem.paragraphId, row.paragraphId), ne(text_.id, row.commentaryId), HELD_FAST)).limit(1);
+		if (fast) return true;
 		// (the commentary, and any other text that has taken up these words)
 		await raiseVersionsUsing(tx, textItem.paragraphId, [row.paragraphId]);
 		await tx.update(paragraph).set({ body: body.trim() }).where(eq(paragraph.id, row.paragraphId));
 		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, row.commentaryId));
+		return false;
 	});
+	if (held) return { ok: false, status: 409, message: "These words are also in a text that can't be changed." };
 	return { ok: true, commentaryId: row.commentaryId };
 }
 

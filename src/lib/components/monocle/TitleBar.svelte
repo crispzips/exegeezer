@@ -3,6 +3,7 @@
     import { tip } from '#lib/utilities/menuTip.svelte.js';
     import { Scroll, FileCog, GitBranch, Trash, ToiletRoll, X, InfoCircle } from '@boxicons/svelte';
     import RepressMenu from './RepressMenu.svelte';
+    import TessellationIcon from '#lib/components/icons/TessellationIcon.svelte';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
@@ -13,7 +14,13 @@
 </script>
 
 <header class="flex shrink-0 items-center gap-2 border-b border-taupe2 bg-taupe1 px-6 py-2 text-dark">
-    <Scroll class="shrink-0" />
+    {#if doc.tessellation}
+        {@const shape = `${doc.tessellation[0].toUpperCase()}${doc.tessellation.slice(1)} beadwork`}
+        <!-- a beadwork's logo is the polygon it is tessellated in, for good -->
+        <span role="img" aria-label={shape} use:tip={shape} data-tip-place="below" class="inline-flex shrink-0"><TessellationIcon tessellation={doc.tessellation} /></span>
+    {:else}
+        <Scroll class="shrink-0" />
+    {/if}
     <h1 class="truncate text-lg font-semibold {doc.title ? '' : 'text-grey3'}" title={doc.title}>{doc.title || 'Untitled text'}</h1>
     {#if monocle.authed && doc.id && doc.authors.length}
         <!-- the byline: names in the sans font, the connecting words in the script font -->
@@ -22,7 +29,7 @@
         </p>
     {/if}
     {#if monocle.authed && doc.id}
-        {@const { access, repressible } = doc.standing}
+        {@const { access, repressible, held, visibility } = doc.standing}
         <!-- the whole-text menu: what it offers depends on what the user is to the text, and where the text stands -->
         <span aria-hidden="true" class="shrink-0 cursor-default text-xl leading-none font-bold whitespace-pre text-taupe5 select-none">· · ·</span>
         <div role="menu" aria-label="Whole text" class="flex shrink-0 items-center gap-1">
@@ -30,10 +37,12 @@
             {#if access !== 'reader'}
                 <button role="menuitem" onclick={whole.openSettings} aria-label="Text settings" use:tip={access === 'editor' ? 'Text settings (propose changes)' : 'Text settings'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><FileCog /></button>
             {/if}
-            {#if access === 'author' && doc.standing.productionStatus !== 'burned'}
+            <!-- a private text is never forked -->
+            {#if access === 'author' && visibility === 'public' && doc.standing.productionStatus !== 'burned'}
                 <button role="menuitem" onclick={whole.fork} aria-label="Fork text" use:tip={'Fork text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><GitBranch /></button>
             {/if}
-            {#if access !== 'reader' && !whole.permanent}
+            <!-- a text held as a bead is never deleted: it is recanted or burned from the repress menu -->
+            {#if access !== 'reader' && !whole.permanent && !held}
                 <button role="menuitem" onclick={() => whole.request('delete')} aria-label={access === 'editor' ? 'Propose deleting' : 'Delete text'} use:tip={access === 'editor' ? 'Propose deleting' : 'Delete text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>
             {/if}
             {#if access === 'author' && !doc.publicized && !doc.standing.lockedIds.length}
@@ -47,7 +56,7 @@
             <span class="shrink-0 rounded-full border border-taupe3 px-2 text-xs text-grey3">{doc.standing.productionStatus}</span>
         {/if}
     {/if}
-    {#if settings.commenting && settings.view !== 'rally' && commenting.picked.size && !commenting.editor.open}
+    {#if settings.commenting && !settings.beading && settings.view !== 'rally' && commenting.picked.size && !commenting.editor.open}
         <!-- what has been picked to comment on: in the title bar, so it covers none of the text -->
         <div role="toolbar" aria-label="Picked paragraphs" class="raised ml-auto flex shrink-0 items-center gap-2 rounded-full py-0.5 pr-1 pl-4 text-sm whitespace-nowrap shadow-md">
             <span role="status">{countLabel(commenting.picked.size)} picked</span>

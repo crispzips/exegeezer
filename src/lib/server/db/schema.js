@@ -160,6 +160,16 @@ export const text_ = pgTable(
     // the id the page gave the save that made the current version (null = something else made it), so a save sent again
     // because its answer was lost is known for one already done
     lastSave: uuid("last_save"),
+    // how a non-linear text (beadwork) is tessellated: 'triadic' | 'tetradic' | 'hexadic' (see tiling.js).
+    // null = a linear text. Chosen when the text is made and never changed (a database trigger sees to it).
+    tessellation: text("tessellation"),
+    // when the text was published (null = never, or published before this was recorded)
+    publishedAt: timestamp("published_at"),
+    // recanted and burned texts only: the status it had before. null = it was published (only a text held as a bead
+    // can be recanted or burned without having been).
+    repressedFrom: text("repressed_from"),
+    // recanted and burned texts only: the authors' names as they then were, which its ghost beads go on showing
+    repressedAuthors: jsonb("repressed_authors"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -175,12 +185,13 @@ export const text_ = pgTable(
       "text_publish_at_check",
       sql`(${table.publishAt} is not null) = (${table.productionStatus} = 'sealed' and ${table.type} <> 'commentary')`,
     ),
-    // only a public text is published, recanted or burned
+    // only a public text is published
     check(
       "text_status_visibility_check",
-      sql`${table.productionStatus} not in ('published', 'recanted', 'burned') or ${table.visibility} = 'public'`,
+      sql`${table.productionStatus} <> 'published' or ${table.visibility} = 'public'`,
     ),
     check("text_visibility_check", sql`${table.visibility} in ('private', 'public')`),
+    check("text_tessellation_check", sql`${table.tessellation} is null or (${table.tessellation} in ('triadic', 'tetradic', 'hexadic') and ${table.type} <> 'commentary')`),
     check("text_commentary_on_check", sql`(${table.type} = 'commentary') = (${table.commentaryOn} is not null)`),
     index("text_commentaryOn_idx").on(table.commentaryOn),
     check("text_comment_policy_check", sql`${table.commentPolicy} in ('authors', 'invitation', 'request', 'anyone')`),
@@ -380,6 +391,66 @@ export const textItem = pgTable(
       sql`(${table.paragraphId} is not null and ${table.sectionId} is null and ${table.level} is null)
         or (${table.paragraphId} is null and ${table.sectionId} is not null and ${table.level} between 1 and 6)`,
     ),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Beadwork: a non-linear text. Its beads are bubbles that tile a plane (`text.tessellation`), each at its own place
+// (`q`, `r`; see tiling.js). A bead is a paragraph, which the text also lists in `text_item` like any of its words
+// (in no particular order), or a text bubble standing for another text. Beads sharing a side are neighbors, which
+// needs no record; a linkage gives a shared side a meaning of its own, and goes when either bead is moved or removed.
+// ---------------------------------------------------------------------------
+
+export const bead = pgTable(
+  "bead",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    q: integer("q").notNull(),
+    r: integer("r").notNull(),
+    // a paragraph bead's words
+    paragraphId: uuid("paragraph_id").references(() => paragraph.id, { onDelete: "cascade" }),
+    // a text bubble: the text it stands for, which can't be deleted while a bead stands for it
+    bubbledTextId: uuid("bubbled_text_id").references(() => text_.id, { onDelete: "no action" }),
+  },
+  (table) => [
+    uniqueIndex("bead_place_idx").on(table.textId, table.q, table.r),
+    uniqueIndex("bead_paragraph_idx").on(table.textId, table.paragraphId),
+    index("bead_paragraphId_idx").on(table.paragraphId),
+    index("bead_bubbledTextId_idx").on(table.bubbledTextId),
+    check("bead_kind_check", sql`(${table.paragraphId} is null) <> (${table.bubbledTextId} is null)`),
+    check("bead_not_self_check", sql`${table.bubbledTextId} is distinct from ${table.textId}`),
+  ],
+);
+
+// at most one for a pair of beads: `beadA` is the one whose id sorts first, and `direction` is told from it
+export const linkage = pgTable(
+  "linkage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    beadA: uuid("bead_a")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+    beadB: uuid("bead_b")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+    title: text("title"),
+    description: text("description"),
+    // 'none' | 'ab' (from A to B) | 'ba' | 'both'
+    direction: text("direction").notNull().default("none"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("linkage_pair_idx").on(table.beadA, table.beadB),
+    index("linkage_textId_idx").on(table.textId),
+    index("linkage_beadB_idx").on(table.beadB),
+    check("linkage_order_check", sql`${table.beadA} < ${table.beadB}`),
+    check("linkage_direction_check", sql`${table.direction} in ('none', 'ab', 'ba', 'both')`),
   ],
 );
 
@@ -745,6 +816,25 @@ export const personaTag = pgTable(
   ],
 );
 
+export const linkageTag = pgTable(
+  "linkage_tag",
+  {
+    linkageId: uuid("linkage_id")
+      .notNull()
+      .references(() => linkage.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("linkage_tag_idx").on(table.linkageId, table.tagId, table.userId),
+    index("linkage_tag_tagId_idx").on(table.tagId),
+    index("linkage_tag_userId_idx").on(table.userId),
+  ],
+);
+
 // what is in each set: a global set's listed tags, and for a personal set every tag its user has put on anything
 export const tagSetMember = pgView("tag_set_member", {
   tagSetId: uuid("tag_set_id").notNull(),
@@ -753,6 +843,6 @@ export const tagSetMember = pgView("tag_set_member", {
   select tag_set_id, tag_id from tag_set_tag
   union
   select s.id as tag_set_id, applied.tag_id from tag_set s
-    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag) applied
+    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag) applied
       on applied.user_id = s.owner_id
 `);

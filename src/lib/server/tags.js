@@ -2,6 +2,8 @@ import { and, eq, inArray, min, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import {
+	linkage,
+	linkageTag,
 	persona,
 	personaTag,
 	tag,
@@ -14,7 +16,8 @@ import {
 	user,
 	userPersona
 } from '#lib/server/db/schema.js';
-import { standing } from '#lib/server/access.js';
+import { editedBy, standing } from '#lib/server/access.js';
+import { isLocked } from '#lib/textStatus.js';
 import { ownedBy } from '#lib/server/ownership.js';
 import { commentaryBy, ensureCommentary } from '#lib/server/texts.js';
 import { cleanTagName, matchForm } from '#lib/tagNames.js';
@@ -29,6 +32,7 @@ import { cleanTagName, matchForm } from '#lib/tagNames.js';
  * - so the tags on a commentary describe the text it is on, never the commentary itself (which is tagged, like any
  *   text, from a commentary on it)
  * - personae are tagged by their owners alone; any owner of a piece of work may take a tag off it
+ * - a beadwork's linkage is part of its content: whoever may change the beadwork tags it
  * - tags belong to nobody. One a user made is deleted as soon as it is on nothing, however that comes about (the
  *   database sees to it), and never while it is on anything; one we imported is never deleted
  * - a user is offered only tags from global sets, so never list the `tag` table to them otherwise
@@ -52,6 +56,19 @@ const WORKS = {
 				.from(text_)
 				.where(and(eq(text_.id, id), ownedBy(uid)));
 			return !!row;
+		}
+	},
+	linkage: {
+		table: linkageTag,
+		column: linkageTag.linkageId,
+		key: 'linkageId',
+		owns: async (uid, id) => {
+			const [row] = await db
+				.select({ type: text_.type, productionStatus: text_.productionStatus, visibility: text_.visibility })
+				.from(linkage)
+				.innerJoin(text_, eq(text_.id, linkage.textId))
+				.where(and(eq(linkage.id, id), or(ownedBy(uid), editedBy(uid))));
+			return !!row && !isLocked(row);
 		}
 	},
 	persona: {
@@ -237,8 +254,13 @@ const IN_PUBLIC = Symbol('in public');
 const anyones = (/** @type {Tagger} */ who) => who === EVERYONE || who === IN_PUBLIC;
 
 /** a condition on a table of tag links: those put there by whom (in public: those on a public text, and every persona's) */
-const putBy = (/** @type {typeof textTag | typeof personaTag} */ table, /** @type {Tagger} */ who) => {
-	if (who === IN_PUBLIC) return table === textTag ? sql`${textTag.textId} in (select id from text where visibility = 'public')` : undefined;
+const putBy = (/** @type {typeof textTag | typeof personaTag | typeof linkageTag} */ table, /** @type {Tagger} */ who) => {
+	if (who === IN_PUBLIC) {
+		if (table === textTag) return sql`${textTag.textId} in (select id from text where visibility = 'public')`;
+		// (a recanted or burned text's linkages are among the words it withholds)
+		if (table === linkageTag) return sql`${linkageTag.linkageId} in (select l.id from linkage l join text t on t.id = l.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
+		return undefined;
+	}
 	return who === EVERYONE ? undefined : eq(table.userId, who);
 };
 
@@ -300,7 +322,9 @@ async function personaeTagged(who, tagId) {
 const usedBy = (/** @type {Tagger} */ who) =>
 	sql`exists (select 1 from ${textTag} where ${and(eq(textTag.tagId, tag.id), putBy(textTag, who))}
 		union all
-		select 1 from ${personaTag} where ${and(eq(personaTag.tagId, tag.id), putBy(personaTag, who))})`;
+		select 1 from ${personaTag} where ${and(eq(personaTag.tagId, tag.id), putBy(personaTag, who))}
+		union all
+		select 1 from ${linkageTag} where ${and(eq(linkageTag.tagId, tag.id), putBy(linkageTag, who))})`;
 
 /**
  * A condition on the `tag` table: the user may rename the tag. It is one of theirs, not from any global set (nor ever
@@ -316,7 +340,10 @@ const renamableBy = (userId) =>
 				where ${textTag.tagId} = ${tag}.id and ${textTag.userId} is distinct from ${userId}
 			union all
 			select 1 from ${personaTag}
-				where ${personaTag.tagId} = ${tag}.id and ${personaTag.userId} is distinct from ${userId})`
+				where ${personaTag.tagId} = ${tag}.id and ${personaTag.userId} is distinct from ${userId}
+			union all
+			select 1 from ${linkageTag}
+				where ${linkageTag.tagId} = ${tag}.id and ${linkageTag.userId} is distinct from ${userId})`
 	);
 
 /**
@@ -392,7 +419,7 @@ export function useInstead(userId, tagId, otherId, name) {
 			)
 			.for('key share');
 		if (!other || otherId === tagId) return 'gone';
-		for (const table of [textTag, personaTag]) {
+		for (const table of [textTag, personaTag, linkageTag]) {
 			const uses = and(eq(table.tagId, tagId), eq(table.userId, userId));
 			const rows = await tx.select().from(table).where(uses);
 			if (!rows.length) continue;
@@ -519,7 +546,7 @@ async function tagDetail(who, tagId) {
 		.where(and(eq(tag.id, tagId), usedBy(who)));
 	if (!row) return null;
 	const first = await Promise.all(
-		[textTag, personaTag].map(async (table) => {
+		[textTag, personaTag, linkageTag].map(async (table) => {
 			const [{ at }] = await db
 				.select({ at: min(table.createdAt) })
 				.from(table)

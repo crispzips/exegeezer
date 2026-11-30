@@ -10,6 +10,8 @@ import { editedBy, standing } from '#lib/server/access.js';
 import { lockedParagraphs, syncCommentary } from '#lib/server/commentaries.js';
 import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { applyChanges } from '#lib/utilities/itemChanges.js';
+import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
+import { isHeld } from '#lib/server/holding.js';
 import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
@@ -118,6 +120,18 @@ export function parseImportedDetails(raw) {
 }
 
 /**
+ * A text's imported details with more added to them (those it has already are not added again): the rights follow
+ * content that is brought in.
+ * @param {unknown} had the text's own, as stored @param {Record<string, string>[]} add
+ * @returns {Record<string, string>[] | null} null when there is nothing to add
+ */
+export function withDetails(had, add) {
+	const details = /** @type {Record<string, string>[]} */ (had ?? []);
+	const fresh = add.filter((d) => !details.some((h) => h.source === d.source && h.sourceUrl === d.sourceUrl && h.title === d.title));
+	return fresh.length ? [...details, ...fresh].slice(0, MAX_DETAILS) : null;
+}
+
+/**
  * The user a request acts for (null when not signed in).
  * @param {App.Locals} locals
  */
@@ -132,7 +146,7 @@ function owner(locals) {
 export async function listTexts(locals) {
 	const uid = owner(locals);
 	const rows = await db
-		.select({ id: text_.id, title: text_.title, type: text_.type, productionStatus: text_.productionStatus, visibility: text_.visibility, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
+		.select({ id: text_.id, title: text_.title, type: text_.type, tessellation: text_.tessellation, productionStatus: text_.productionStatus, visibility: text_.visibility, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 		.from(text_)
 		.where(uid ? or(ownedBy(uid), editedBy(uid)) : isNull(text_.userId))
 		.orderBy(desc(text_.updatedAt));
@@ -146,7 +160,8 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[] } | null>}
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[] } | null>}
+ * (a beadwork has beads and linkages, and no items)
  */
 export async function loadText(id, locals) {
 	const s = await standing(owner(locals), id);
@@ -162,7 +177,11 @@ export async function loadText(id, locals) {
 		items = items.map((i) => ({ id: i.id, level: i.level, frontmatter: i.frontmatter, backmatter: i.backmatter, text: i.level > 0 ? `${'#'.repeat(i.level)} ${mark}` : mark }));
 	}
 	const canEdit = (author || editor) && !isLocked(row);
+	const held = (author || editor) && (await isHeld(id));
 	const co = (await authorIds(id)).length > 1;
+	// a beadwork's words are told bead by bead
+	const beadwork = row.tessellation ? await beadworkOf(id, /** @type {string} */ (owner(locals)), s.content && row.productionStatus !== 'burned') : { beads: [], linkages: [] };
+	if (row.tessellation) items = [];
 	const [left] = await db.select({ id: renunciation.textId }).from(renunciation).innerJoin(userPersona, eq(userPersona.personaId, renunciation.personaId)).where(and(eq(renunciation.textId, id), eq(userPersona.userId, /** @type {string} */ (owner(locals))))).limit(1);
 	return {
 		id: row.id,
@@ -178,11 +197,15 @@ export async function loadText(id, locals) {
 		productionStatus: row.productionStatus,
 		visibility: row.visibility,
 		// whether the repress menu has anything in it for the requester
-		repressible: ((author || editor) && isPermanent(row)) || (author && co) || !!left,
+		repressible: ((author || editor) && (isPermanent(row) || held)) || (author && co) || !!left,
+		// it can't be deleted: a bead stands for it, or for a commentary on it
+		held,
 		lockedIds: row.type === 'commentary' ? [...(await lockedParagraphs(db, id))] : [],
 		authors: await authorNames(id),
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
-		items
+		items,
+		tessellation: row.tessellation,
+		...beadwork
 	};
 }
 
@@ -197,7 +220,8 @@ export async function publicAbout(id, uid) {
 	const [row] = await db
 		.select({ title: text_.title, productionStatus: text_.productionStatus, visibility: text_.visibility })
 		.from(text_)
-		.where(and(eq(text_.id, id), sql`exists (select 1 from ${CREDITED} c where c.text_id = ${id} and c.user_id = ${uid})`));
+		// (a beadwork can't be an "about": it has no order to read in)
+		.where(and(eq(text_.id, id), isNull(text_.tessellation), sql`exists (select 1 from ${CREDITED} c where c.text_id = ${id} and c.user_id = ${uid})`));
 	return row && isPublication(row) ? { title: row.title, items: await itemsOf(id) } : null;
 }
 
@@ -240,7 +264,8 @@ async function itemsOf(id, conn = db) {
 
 /** the texts whose words stay as they are even when another text that shares them is edited (see `isLocked`) */
 const HELD_FAST = or(
-	and(eq(text_.visibility, 'public'), inArray(text_.productionStatus, ['published', 'recanted', 'burned'])),
+	and(eq(text_.visibility, 'public'), eq(text_.productionStatus, 'published')),
+	inArray(text_.productionStatus, ['recanted', 'burned']),
 	and(eq(text_.productionStatus, 'sealed'), ne(text_.type, 'commentary'))
 );
 
@@ -372,12 +397,13 @@ async function writeItems(tx, id, items, uid) {
  * @param {string} visibility 'private' or 'public'
  * @param {string | null} [rallyStyle] the text's default rally type, when it is made by a rally
  * @param {Record<string, string>[]} [importedDetails] where the text was imported from, and its rights (from parseImportedDetails)
+ * @param {string | null} [tessellation] makes it a beadwork of that tessellation, which starts with no content
  * @returns {Promise<{ id: string, version: number } | null>} null when an item belongs to someone else's text
  */
-export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = []) {
+export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = [], tessellation = null) {
 	const uid = /** @type {string} */ (owner(locals));
 	const personaId = await selfPersonaId(uid);
-	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null }).returning({ id: text_.id });
+	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, tessellation, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null }).returning({ id: text_.id });
 	if (personaId) await setAuthors(db, row.id, [personaId]);
 	const version = await db.transaction((tx) => writeItems(tx, row.id, items, uid));
 	if (version === null) {
@@ -408,6 +434,7 @@ export async function saveText(id, locals, { base, save, changes }, addDetails =
 		// the row is held until the end, so no other write comes between reading the text and writing it
 		const [row] = await tx.select().from(text_).where(eq(text_.id, id)).for('update');
 		if (!row) return false;
+		if (row.tessellation) return { problem: 'Beadwork is changed bead by bead.' };
 		if (row.lastSave === save) return { version: row.version };
 		if (isLocked(row)) return isSealed(row) ? 'sealed' : 'locked';
 		if (row.version !== base) return 'stale';
@@ -424,11 +451,10 @@ export async function saveText(id, locals, { base, save, changes }, addDetails =
 		}
 		const version = await writeItems(tx, id, items, uid);
 		if (version === null) return 'foreign';
-		const details = /** @type {Record<string, string>[]} */ (row.importedDetails ?? []);
-		const fresh = addDetails.filter((d) => !details.some((h) => h.source === d.source && h.sourceUrl === d.sourceUrl && h.title === d.title));
+		const details = withDetails(row.importedDetails, addDetails);
 		await tx
 			.update(text_)
-			.set({ lastSave: save, ...(fresh.length ? { importedDetails: [...details, ...fresh].slice(0, MAX_DETAILS) } : {}) })
+			.set({ lastSave: save, ...(details ? { importedDetails: details } : {}) })
 			.where(eq(text_.id, id));
 		if (row.type === 'commentary') await syncCommentary(tx, id);
 		return { version };
@@ -637,6 +663,7 @@ async function copyText({ uid, row, items, authors, commentPolicy }) {
 				type: row.type,
 				commentaryOn: row.commentaryOn,
 				commentPolicy,
+				tessellation: row.tessellation,
 				description: row.description,
 				importedDetails: row.importedDetails,
 				title: `COPYOF--${row.title}`.slice(0, 200)
@@ -646,19 +673,24 @@ async function copyText({ uid, row, items, authors, commentPolicy }) {
 		return copy.id;
 	});
 	await setAuthors(db, id, authors);
-	await db.transaction((tx) => writeItems(tx, id, items.map((i) => ({ ...i, id: crypto.randomUUID() })), uid));
+	const copies = items.map((i) => ({ ...i, id: crypto.randomUUID() }));
+	await db.transaction(async (tx) => {
+		await writeItems(tx, id, copies, uid);
+		if (row.tessellation) await copyBeadwork(tx, row.id, id, new Map(items.map((i, k) => [i.id, copies[k].id])));
+	});
 	if (row.type === 'commentary') await syncCommentary(db, id);
 	return id;
 }
 
 /**
- * Whether a user may fork a text: they must be able to see what it says. A fork of a commentary is another commentary
- * on the same text, so unless the commentary is theirs they must also be allowed to comment on that text.
+ * Whether a user may fork a text: it must be public (a private text is never forked, nor are its parts copied), and
+ * they must be able to see what it says. A fork of a commentary is another commentary on the same text, so unless the
+ * commentary is theirs they must also be allowed to comment on that text.
  * @param {string} uid
  * @param {import('#lib/server/access.js').Standing} s
  */
 async function mayFork(uid, s) {
-	if (!s.content) return false;
+	if (s.row.visibility !== 'public' || !s.content) return false;
 	if (s.author || !s.row.commentaryOn) return true;
 	return !!(await standing(uid, s.row.commentaryOn))?.comment;
 }
@@ -706,6 +738,7 @@ export async function forkText(id, locals) {
 	const s = await standing(uid, id);
 	const missing = /** @type {const} */ ({ ok: false, status: 404, message: 'No such text' });
 	if (!uid || !s?.read) return missing;
+	if (s.row.visibility !== 'public') return { ok: false, status: 403, message: "A private text can't be forked." };
 	if (!(await mayFork(uid, s))) return { ok: false, status: 403, message: "You can't fork this." };
 	const self = await selfPersonaId(uid);
 	const selfOnly = self ? [self] : [];
@@ -717,7 +750,8 @@ export async function forkText(id, locals) {
 	}
 	const shown = await loadText(id, locals);
 	if (!shown) return missing;
-	return { ok: true, id: await copyText({ uid, row: s.row, items: shown.items, authors: selfOnly }) };
+	// (whoever may fork may see all a beadwork's paragraphs; its text bubbles show each reader only what they may see)
+	return { ok: true, id: await copyText({ uid, row: s.row, items: s.row.tessellation ? await itemsOf(id) : shown.items, authors: selfOnly }) };
 }
 
 /**

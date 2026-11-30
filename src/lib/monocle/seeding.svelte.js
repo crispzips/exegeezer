@@ -126,6 +126,32 @@ export class Seeding {
     };
 
     /**
+     * Begin a beadwork of a tessellation, which it keeps for good. It is named (and made private or public) first.
+     * @param {import('#lib/tiling.js').Tessellation} tessellation
+     */
+    seedBeadwork = (tessellation) => {
+        const { doc, settings, tabs } = this.monocle;
+        doc.newTextRequest = {
+            title: '',
+            run: async ({ title, visibility }) => {
+                const key = tabs.activeKey;
+                try {
+                    const res = await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility, items: [], tessellation }) });
+                    if (!res.ok) throw Object.assign(new Error(`${res.status}`), { reason: (await res.json().catch(() => null))?.message });
+                    const { id } = await res.json();
+                    // (another tab may have been opened while it was being made)
+                    if (tabs.activeKey !== key) return void (await tabs.openText(id));
+                    await doc.showSaved(id);
+                    settings.mode = settings.chosenMode = 'writing';
+                } catch (err) {
+                    console.warn('Could not begin the beadwork', err);
+                    alert(['Could not begin that text.', /** @type {any} */ (err).reason].filter(Boolean).join(' '));
+                }
+            }
+        };
+    };
+
+    /**
      * Begin a text with one empty section.
      * @param {number} [level] its heading level
      */

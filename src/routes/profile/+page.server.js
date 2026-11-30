@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { and, asc, count, desc, eq, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, or, isNull } from 'drizzle-orm';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
 import { account, persona, text_, user, userPersona } from '#lib/server/db/schema.js';
@@ -15,6 +15,7 @@ import { LOCKED_MESSAGE, isPermanent, isPublication } from '#lib/textStatus.js';
 import { isReservedName } from '#lib/server/personae.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { APIError } from 'better-auth/api';
+import { heldTexts } from '#lib/server/holding.js';
 import { LIMITS } from '#lib/limits.js';
 
 /** Why a persona's fields are more than may be saved, if they are. */
@@ -48,13 +49,15 @@ export const load = async ({ locals }) => {
 	// the texts the user only edits are listed too, marked so
 	const owned = new Set((await db.select({ id: text_.id }).from(text_).where(ownedBy(locals.user.id))).map((t) => t.id));
 	// personae listed as the author of a published, public text can't be deleted
-	const used = await db.select({ id: text_.id, title: text_.title, type: text_.type, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility }).from(text_).where(ownedBy(locals.user.id));
+	const used = await db.select({ id: text_.id, title: text_.title, type: text_.type, tessellation: text_.tessellation, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility }).from(text_).where(ownedBy(locals.user.id));
 	// every author of every one of the user's texts, in order (a text can have several, some of them other users')
 	const named = await namedAuthors(texts.map((t) => t.id));
 	/** @type {Map<string, string[]>} */
 	const authorsOf = new Map([...named].map(([id, list]) => [id, list.map((a) => a.id)]));
 	const overview = await commentaryOverview(locals.user.id);
 	const publicizedIds = new Set(used.filter(isPermanent).map((t) => t.id));
+	// texts held as beads can't be deleted either
+	const held = await heldTexts();
 	const locked = new Set([...publicizedIds].flatMap((id) => authorsOf.get(id) ?? []));
 	// a persona's name as an author: a user's "self" is shown as the user's profile name
 	const authorName = (/** @type {{ isSelf: boolean, name: string }} */ pa) => (pa.isSelf ? row.name || pa.name : pa.name);
@@ -65,7 +68,7 @@ export const load = async ({ locals }) => {
 	const textTags = await tagsOnEach('text', [...tagHolder.values()].filter((id) => id !== undefined));
 	const personaTags = await tagsOnEach('persona', personae.map((pa) => pa.id));
 	// "about me": Markdown, or one of the user's own published, public texts (shown in its place)
-	const aboutChoices = used.filter(isPublication).map((t) => ({ id: t.id, title: t.title }));
+	const aboutChoices = used.filter((t) => isPublication(t) && !t.tessellation).map((t) => ({ id: t.id, title: t.title }));
 	const aboutText = row.aboutTextId && aboutChoices.some((t) => t.id === row.aboutTextId) ? await loadText(row.aboutTextId, locals) : null;
 	// only email+password accounts have a password to change (Google-only accounts do not)
 	const credentials = await db.select({ id: account.id }).from(account).where(and(eq(account.userId, locals.user.id), eq(account.providerId, 'credential')));
@@ -86,7 +89,7 @@ export const load = async ({ locals }) => {
 		textCount: n,
 		tagCredits: await globalCredits(),
 		usedTags: await tagsUsedBy(locals.user.id),
-		texts: texts.map((t) => ({ ...t, tags: textTags.get(tagHolder.get(t.id) ?? '') ?? [], author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
+		texts: texts.map((t) => ({ ...t, tags: textTags.get(tagHolder.get(t.id) ?? '') ?? [], author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), held: held.has(t.id), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
 		authorChoices: personae.map((pa) => ({ id: pa.id, name: authorName(pa) })),
 		personae: personae.map((p) => ({
 			...p,
@@ -147,7 +150,7 @@ export const actions = {
 			const [t] = await db
 				.select({ productionStatus: text_.productionStatus, visibility: text_.visibility })
 				.from(text_)
-				.where(and(eq(text_.id, textId), ownedBy(locals.user.id)));
+				.where(and(eq(text_.id, textId), ownedBy(locals.user.id), isNull(text_.tessellation)));
 			if (!t || !isPublication(t)) return fail(400, { aboutMessage: 'Only one of your own published, public texts can be your about.', aboutMarkdown: markdown });
 			// the Markdown stays saved, so switching back to writing finds it again
 			await db.update(user).set({ aboutTextId: textId, about: markdown.trim() || null }).where(eq(user.id, locals.user.id));

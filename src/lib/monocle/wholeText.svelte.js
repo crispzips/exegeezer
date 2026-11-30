@@ -1,4 +1,4 @@
-const PERMANENT = ['published', 'recanted', 'burned'];
+import { isPermanent } from '#lib/textStatus.js';
 
 /** The whole-text menu in the title bar: about, settings, fork, delete, wipe clean and repressing. */
 export class WholeText {
@@ -20,10 +20,9 @@ export class WholeText {
         this.headRequest = { id: /** @type {string} */ (this.monocle.doc.id) };
     };
 
-    /** whether the open text is published, recanted or burned, and public: it can't be deleted or wiped */
+    /** whether the open text is a publication or a palimpsest: it can't be deleted or wiped */
     get permanent() {
-        const { productionStatus, visibility } = this.monocle.doc.standing;
-        return visibility === 'public' && PERMANENT.includes(productionStatus);
+        return isPermanent(this.monocle.doc.standing);
     }
 
     /** Read the open text again after something about it has changed; if it may no longer be read, its tab closes. */
@@ -128,7 +127,7 @@ export class WholeText {
     /**
      * Recant, derecant, burn, renounce or undo a renunciation, after confirmation.
      * @param {'recant' | 'derecant' | 'burn' | 'renounce' | 'unrenounce'} action
-     * @param {{ title: string, me: { access: string, coAuthored: boolean } }} head
+     * @param {{ title: string, visibility: string, productionStatus: string, me: { access: string, coAuthored: boolean } }} head
      * @param {{ id: string, name: string }} [persona] whose renunciation it is
      * @param {boolean} [extreme]
      */
@@ -139,10 +138,14 @@ export class WholeText {
         const name = `"${head.title}"`;
         const others = head.me.access === 'editor' ? ' It happens only if every author agrees.' : head.me.coAuthored ? ' It happens once every author agrees.' : '';
         const as = persona?.name ?? '';
+        // a text held as a bead can be repressed without ever having been published, or while private
+        const shown = head.visibility === 'public';
+        const kept = shown ? 'Its details and commentaries stay public' : 'Its details and commentaries are kept';
+        const bead = 'Where it is a bead, a ghost bead stays in its place.';
         const words = {
-            recant: ['Recant this text?', `The words of ${name} will be hidden from the public. Its authors and editors still see them, its details and commentaries stay public, and it can be derecanted.${others}`, 'Recant'],
-            derecant: ['Derecant this text?', `${name} will be published again, its words shown to the public.${others}`, 'Derecant'],
-            burn: ['Burn this text?', `The words of ${name}, with its headings and paragraph titles and descriptions, will be deleted forever. Its details and commentaries stay public. This cannot be undone.${others}`, 'Burn'],
+            recant: ['Recant this text?', `The words of ${name} will be hidden from all but its authors and editors. ${kept}, it can't be edited, and it can be derecanted. ${bead}${others}`, 'Recant'],
+            derecant: ['Derecant this text?', `${name} will be as it was before it was recanted, its words shown again to whoever could read them.${others}`, 'Derecant'],
+            burn: ['Burn this text?', `The words of ${name}, with its headings and paragraph titles and descriptions, will be deleted forever. ${kept}. ${bead} This cannot be undone.${others}`, 'Burn'],
             renounce: extreme
                 ? ['Renounce with extreme prejudice?', `${as} will stop being an author of ${name}, for good: this can never be undone. The renunciation stays on record.`, 'Renounce for good']
                 : ['Renounce authorship?', `${as} will stop being an author of ${name}. The renunciation stays on record, and you can undo it.`, 'Renounce'],

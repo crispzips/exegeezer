@@ -28,7 +28,7 @@ const dissertationFiles = import.meta.glob('/src/lib/assets/Dissertation.md', { 
  *   key: string, textId: string | null, title: string, view: import('./settings.svelte.js').View, focusId: string | null,
  *   items: any[] | null, history: History<any> | null, saved: Saved, authors: string[], publicized: boolean,
  *   rallyStyle: string | null, markdown: boolean, pendingDetails: Record<string, string>[], lastActive: number,
- *   standing: import('./document.svelte.js').Standing
+ *   standing: import('./document.svelte.js').Standing, tessellation: string | null
  * }} Tab
  * (`items` is null while the tab is deloaded)
  */
@@ -90,7 +90,7 @@ export class Tabs {
             if (!doc.ready) return;
             const { settings } = this.monocle;
             const active = this.list.find((t) => t.key === this.activeKey);
-            const data = { active: active?.textId ?? null, tabs: this.list.filter((t) => t.textId).map((t) => (t.key === this.activeKey ? { textId: t.textId, title: doc.title, view: settings.view, focusId: doc.focusId } : { textId: t.textId, title: t.title, view: t.view, focusId: t.focusId })) };
+            const data = { active: active?.textId ?? null, tabs: this.list.filter((t) => t.textId).map((t) => (t.key === this.activeKey ? { textId: t.textId, title: doc.title, view: settings.view, focusId: doc.focusId, tessellation: doc.tessellation } : { textId: t.textId, title: t.title, view: t.view, focusId: t.focusId, tessellation: t.tessellation })) };
             try {
                 localStorage.setItem(REMEMBER_TABS, JSON.stringify(data));
             } catch {
@@ -108,7 +108,7 @@ export class Tabs {
 
     /** @param {Partial<Tab>} [from] @returns {Tab} */
     create = (from = {}) => {
-        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, saved: new Saved(), authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), ...from };
+        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, saved: new Saved(), authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), tessellation: null, ...from };
     };
 
     /** an empty tab: its content is the empty-state tree @returns {Tab} */
@@ -122,7 +122,9 @@ export class Tabs {
     /** File the page's live state away in the active tab's record. */
     captureActive = () => {
         const { doc, settings } = this.monocle;
-        if (this.activeKey) this.patch(this.activeKey, { textId: doc.id, title: doc.title, authors: doc.authors, publicized: doc.publicized, standing: doc.standing, rallyStyle: doc.rallyStyle, markdown: doc.markdown, items: doc.items, history: doc.history, saved: doc.saved, pendingDetails: $state.snapshot(doc.pendingDetails), view: settings.view, focusId: doc.focusId });
+        if (this.activeKey) this.patch(this.activeKey, { textId: doc.id, title: doc.title, authors: doc.authors, publicized: doc.publicized, standing: doc.standing, rallyStyle: doc.rallyStyle, markdown: doc.markdown, items: doc.items, history: doc.history, saved: doc.saved, pendingDetails: $state.snapshot(doc.pendingDetails), view: settings.view, focusId: doc.focusId, tessellation: doc.tessellation,
+            // a beadwork's changes are saved as they are made, so it is simply read again when the tab is next opened
+            ...(doc.tessellation ? { items: null, history: null, saved: new Saved() } : {}) });
     };
 
     /** Save the active tab's text and wait for it. @returns {Promise<boolean>} whether it is safe to leave the tab */
@@ -202,6 +204,9 @@ export class Tabs {
             else {
                 const items = /** @type {any[]} */ (target.items);
                 doc.id = target.textId;
+                doc.tessellation = null; // (a beadwork's tab is always read again, so never comes this way)
+                doc.beads = [];
+                doc.linkages = [];
                 doc.title = target.title;
                 doc.authors = target.authors;
                 doc.publicized = target.publicized;
@@ -229,6 +234,35 @@ export class Tabs {
         const t = this.blank();
         this.list = [...this.list, t];
         if (!(await this.activate(t.key))) this.list = this.list.filter((x) => x.key !== t.key);
+    };
+
+    /** which interface a tab shows @param {Tab} t */
+    craftOf = (t) => {
+        const { settings } = this.monocle;
+        if (t.key === this.activeKey) return settings.craft;
+        if (!t.textId) return t.items?.length ? 'stringing' : settings.emptyCraft;
+        return t.tessellation ? 'beading' : 'stringing';
+    };
+
+    /**
+     * Go over to the other interface. The kind of a text can't change, so this leaves an open text where it is: the
+     * most recently seen tab of the other kind opens, or an empty tab. An empty tab simply changes over.
+     */
+    switchCraft = async () => {
+        const { doc, settings } = this.monocle;
+        if (this.switching) return;
+        const had = settings.emptyCraft;
+        const want = settings.craft === 'beading' ? 'stringing' : 'beading';
+        if (!doc.id && !doc.items.length) {
+            settings.emptyCraft = want;
+            return;
+        }
+        const other = this.list.filter((t) => t.key !== this.activeKey && t.textId && this.craftOf(t) === want).sort((a, b) => b.lastActive - a.lastActive)[0];
+        if (other) return void (await this.activate(other.key));
+        settings.emptyCraft = want;
+        await this.add();
+        // there was no room for another tab: nothing changes
+        if (settings.craft !== want) settings.emptyCraft = had;
     };
 
     /** Close a tab. The text stays saved; closing the last one leaves an empty tab. @param {string} key */
@@ -260,7 +294,7 @@ export class Tabs {
             const raw = localStorage.getItem(REMEMBER_TABS);
             const saved = JSON.parse(raw ?? '{}');
             const list = Array.isArray(saved.tabs) ? saved.tabs.filter((/** @type {any} */ t) => t && typeof t.textId === 'string') : [];
-            return { tabs: /** @type {{ textId: string, title?: string, view?: string, focusId?: string | null }[]} */ (list), active: typeof saved.active === 'string' ? saved.active : null, /** whether tabs were ever remembered (if so, an empty list means they were all closed on purpose) */ known: raw !== null };
+            return { tabs: /** @type {{ textId: string, title?: string, view?: string, focusId?: string | null, tessellation?: string | null }[]} */ (list), active: typeof saved.active === 'string' ? saved.active : null, /** whether tabs were ever remembered (if so, an empty list means they were all closed on purpose) */ known: raw !== null };
         } catch {
             return { tabs: [], active: null, known: false };
         }
@@ -283,7 +317,7 @@ export class Tabs {
             // (someone else's text is not in the user's list: opening its tab asks whether it may still be read)
             .filter((s, i) => stored.tabs.findIndex((x) => x.textId === s.textId) === i)
             .slice(0, MAX_TABS)
-            .map((s) => this.create({ textId: s.textId, title: byId.get(s.textId)?.title ?? s.title ?? '', view: VIEWS.includes(/** @type {any} */ (s.view)) ? /** @type {any} */ (s.view) : settings.view, focusId: s.focusId ?? null }));
+            .map((s) => this.create({ textId: s.textId, title: byId.get(s.textId)?.title ?? s.title ?? '', view: VIEWS.includes(/** @type {any} */ (s.view)) ? /** @type {any} */ (s.view) : settings.view, focusId: s.focusId ?? null, tessellation: byId.get(s.textId)?.tessellation ?? s.tessellation ?? null }));
 
         const startNew = params.has('new');
         const wanted = params.get('text') ?? (startNew ? null : (stored.active ?? (stored.known ? null : rememberedText())));

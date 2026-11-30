@@ -1,9 +1,10 @@
-<!-- The vertical menu column: load, map, view and mode, each with the settings particular to it -->
+<!-- The vertical menu column: stringing or beading; then load, map, view and mode, each with the settings particular to it (beading has its zoom and mode) -->
 <script>
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen } from '@boxicons/svelte';
+    import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import { ZOOMS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
@@ -11,7 +12,8 @@
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
-    const { doc, settings, edits, load } = $derived(monocle);
+    const { doc, tabs, settings, edits, load, beading } = $derived(monocle);
+    const craft = $derived(settings.craft);
     const authed = $derived(monocle.authed);
     const view = $derived(settings.view);
     const mode = $derived(settings.mode);
@@ -29,6 +31,29 @@
 </script>
 
 <nav aria-label="Menu" class="fixed top-0 right-0 z-50 flex w-12 flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
+    <!-- stringing or beading: the interface for linear texts, or for non-linear ones. A text keeps its kind, so this goes to a tab of the other kind -->
+    <button
+        onclick={tabs.switchCraft}
+        disabled={!authed || tabs.switching}
+        aria-label="{craft === 'beading' ? 'Beading' : 'Stringing'}: switch to {craft === 'beading' ? 'stringing' : 'beading'}"
+        use:tip={!authed ? 'Stringing (sign in to try beading)' : craft === 'beading' ? 'Beading: non-linear texts' : 'Stringing: linear texts'}
+        class="inline-grid items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-60 disabled:hover:bg-transparent"
+    >
+        {#key craft}
+            <span in:wipeIn out:wipeOut class="inline-flex [grid-area:1/1]"><CraftIcon {craft} /></span>
+        {/key}
+    </button>
+    <span aria-hidden="true" class="my-0.5 h-px w-6 shrink-0 bg-taupe3"></span>
+
+    {#if craft === 'beading'}
+        {#if doc.tessellation}
+            <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+                <button onclick={() => beading.board?.zoomIn()} aria-label="Zoom in" use:tip={'Zoom in'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchPlus /></button>
+                <button onclick={() => beading.board?.zoomOut()} aria-label="Zoom out" use:tip={'Zoom out'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchMinus /></button>
+                <button onclick={() => beading.board?.fit()} aria-label="Show every bead" use:tip={'Show every bead'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><Fullscreen /></button>
+            </div>
+        {/if}
+    {:else}
     <!-- with no text open there is nothing to load into: the Seed a text button starts one -->
     <!-- loading puts text into the open one, so not while commenting -->
     {#if !doc.noText}
@@ -97,6 +122,7 @@
     {#if view === 'rally' && mode !== 'commenting'}
         <RallyMenu {monocle} />
     {/if}
+    {/if}
 
     <button
         onclick={settings.cycleMode}
@@ -112,14 +138,14 @@
         {/key}
     </button>
 
-    {#if editing}
+    {#if editing && craft === 'stringing'}
         <!-- Writing helpers: shown under the mode button, only in writing mode -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
             <button onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={'Undo'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
             <button onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={'Redo'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
         </div>
     {/if}
-    {#if view !== 'rally'}
+    {#if craft === 'stringing' && view !== 'rally'}
         <AppearanceMenu {monocle} />
     {/if}
 </nav>

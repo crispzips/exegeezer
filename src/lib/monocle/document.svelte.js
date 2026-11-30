@@ -10,10 +10,10 @@ import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
 /**
  * What the user is to the open text and where it stands. A new text is its writer's private draft.
  * @typedef {{ access: 'author' | 'editor' | 'reader', type: string, productionStatus: string, visibility: string,
- *   canComment: boolean, repressible: boolean, lockedIds: string[] }} Standing
+ *   canComment: boolean, repressible: boolean, held: boolean, lockedIds: string[] }} Standing
  */
 /** @returns {Standing} */
-export const newStanding = () => ({ access: 'author', type: 'original', productionStatus: 'draft', visibility: 'private', canComment: true, repressible: false, lockedIds: [] });
+export const newStanding = () => ({ access: 'author', type: 'original', productionStatus: 'draft', visibility: 'private', canComment: true, repressible: false, held: false, lockedIds: [] });
 
 // ---- The open text is remembered, so a refresh (or coming back by the menu) returns to it ----
 const REMEMBER_TEXT = 'exegeezer.text';
@@ -52,6 +52,14 @@ export class TextDocument {
     /** the loaded text's words can't be changed by this user (it is locked, or isn't theirs), so there is no writing mode */
     publicized = $state(false);
     standing = $state.raw(newStanding());
+    /** how the loaded text is tessellated, if it is a beadwork (a non-linear text); null for a linear one
+     * @type {import('#lib/tiling.js').Tessellation | null} */
+    tessellation = $state(null);
+    /** a beadwork's beads and the linkages between them (a beadwork has no `items`)
+     * @type {import('#lib/server/beadwork.js').Bead[]} */
+    beads = $state.raw([]);
+    /** @type {import('#lib/server/beadwork.js').Linkage[]} */
+    linkages = $state.raw([]);
     /** the loaded text's default rally type (null: it has none yet, so the rally's setup is offered) */
     rallyStyle = $state(/** @type {string | null} */ (null));
     /** whether the main text is Markdown, so the linear view renders it */
@@ -82,7 +90,7 @@ export class TextDocument {
     /** front and back matter, kept apart: the linear and hierarchical views offer them collapsed */
     matter = $derived(matterSections(this.items));
     /** nothing loaded */
-    noText = $derived(this.ready && this.items.length === 0);
+    noText = $derived(this.ready && !this.tessellation && this.items.length === 0);
 
     /** @param {(message: string) => void} notify shows the user a short message */
     constructor(notify) {
@@ -115,11 +123,14 @@ export class TextDocument {
     apply = (text) => {
         this.pendingDetails = []; // those belonged to the text that was showing
         this.id = text.id;
+        this.tessellation = text.tessellation ?? null;
+        this.beads = text.beads ?? [];
+        this.linkages = text.linkages ?? [];
         this.markdown = text.items.some((/** @type {any} */ p) => p.level > 0);
         this.title = text.title;
         this.rallyStyle = text.rallyStyle ?? null;
         this.publicized = !!text.publicized;
-        this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, lockedIds: text.lockedIds };
+        this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, held: !!text.held, lockedIds: text.lockedIds };
         this.authors = text.authors ?? [];
         this.items = text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }));
         this.saved = new Saved(text.id, text.version, toItems(text.items));
@@ -132,7 +143,8 @@ export class TextDocument {
     /** Save the main text: create it the first time, send what has changed afterwards. */
     save = () => {
         const saved = this.saved;
-        if (this.publicized || saved.stale) return;
+        // (beadwork is saved bead by bead, as it is changed)
+        if (this.publicized || this.tessellation || saved.stale) return;
         const items = toItems($state.snapshot(this.items));
         if (!saved.lacks(items) || (!items.length && !this.id)) return;
         if (!this.id && !this.visibility) {

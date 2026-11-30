@@ -86,6 +86,11 @@ export class LoadText {
         }
     };
 
+    /** whether a text chosen from the user's own is to be copied (imported, or seeded from), not just opened */
+    get copying() {
+        return this.forSeeding || !this.monocle.doc.noText;
+    }
+
     /** Runs after a file is loaded: split the newest file into paragraphs */
     onFileLoaded = () => {
         const latest = this.uploadedfiles[this.uploadedfiles.length - 1];
@@ -125,7 +130,7 @@ export class LoadText {
      * @param {{ id?: string, title: string, items: any[], importedDetails?: Record<string, string>[] }} saved */
     onOwnTextChosen = (saved) => {
         // "Load a text" with nothing open (not seeding): the text itself opens, in a tab
-        if (this.monocle.doc.noText && !this.forSeeding && /** @type {any} */ (saved).id) return void this.monocle.tabs.openText(/** @type {any} */ (saved).id);
+        if (!this.copying && /** @type {any} */ (saved).id) return void this.monocle.tabs.openText(/** @type {any} */ (saved).id);
         this.source = 'own';
         this.name = saved.title;
         this.notes = [];

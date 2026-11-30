@@ -10,7 +10,7 @@ Exegeezer is a web app for structural reading and composition.
 
 | Entity | What it is | Available |
 | --- | --- | --- |
-| [Text](#texts) | A piece of writing, arranged in sections and paragraphs | Yes |
+| [Text](#texts) | A piece of writing: linear (arranged in sections and paragraphs) or non-linear ([beadwork](#beadwork)) | Yes |
 | [Commentary](#commentaries-and-comments) | A text about another text, holding your comments on it | Yes |
 | [Persona](#personae) | A name you write under | Yes |
 | [Collection](#collections) | | Forthcoming |
@@ -21,7 +21,18 @@ Personae, texts and commentaries also depend on [users](#users) and [tags](#tags
 
 ### Texts
 
+#### The two kinds of text
+
+| Kind | Icon | Made in | Shape |
+| --- | --- | --- | --- |
+| **Linear** | A branch, upside down | [Stringing](#stringing-and-beading) | Sections and paragraphs in order |
+| **Non-linear** ([beadwork](#beadwork)) | A webhook | [Beading](#beading) | Bubbles tiling a plane, linked to their neighbors |
+
+A text keeps the kind it was made with. Everything below about texts holds for both kinds, except where it speaks of sections or order.
+
 #### What a text is made of
+
+A linear text:
 
 - **Paragraphs** hold the words. Each may also have a short title and a longer description.
 - **Sections** are headings, at levels 1 to 6. A section runs until the next heading of the same or a higher level, so sections nest. When writing, every paragraph must be inside a section.
@@ -29,10 +40,28 @@ Personae, texts and commentaries also depend on [users](#users) and [tags](#tags
 
 A paragraph or section is content in its own right and can appear in more than one text. A publication, a palimpsest and a sealed text keep their words unchanged even where another text shares them.
 
+#### Beadwork
+
+A non-linear text is made of **beads** and **linkages**.
+
+- Every beadwork has a **tessellation**, chosen when it is made and kept for good: **triadic** (triangles), **tetradic** (squares) or **hexadic** (hexagons).
+- Each bead is a tile. Beads are **neighbors** when their tiles share a side, so a bead has at most three, four or six neighbors. Touching at a corner doesn't count, and the corners are drawn shaved off.
+- A bead is a **paragraph bubble** (words with an optional title and description) or a **text bubble**. There are no section bubbles.
+- A paragraph bubble is written in the beadwork, or **loaded from Exegeezer**: a copy of one paragraph of a **public** linear text whose words you may read, one paragraph at a time. Private comments can't be loaded. Editing the copy leaves the original alone. Where the text came from, and its rights, come with it.
+- A **text bubble** stands for a text in Exegeezer that you may read. It shows that text's title, authors and publication date (none for an unpublished text), never its words, and can't be opened out into bubbles. The text itself can be opened in a new Superscript tab. Texts can't be brought in from outside as bubbles, and a beadwork can't hold a bubble of itself.
+- A reader who may not read a bubbled text sees its bubble blurred and marked **Confidential**, and is told nothing about it. Paragraph bubbles are seen by whoever may read the beadwork.
+- A bead that is deleted is removed, with its linkages.
+- A text can't be deleted while it is a bead in anybody's beadwork (see [held texts](#held-texts)). Once it is recanted or burned, its bubble stays as a **ghost bead**, marked **Recanted** or **Burned**, with the title, authors and publication date it showed. The authors' names are kept as they were at the time. A reader who may not read the text still sees **Confidential**.
+- Neighbors need no explanation. A **linkage** gives their shared side one: a title, a description, tags and a direction (none, either way, or both), all optional. There is at most one to a side.
+- A linkage is about two beads being neighbors, so **moving or removing either bead breaks it**.
+- Recanting hides what the beads and linkages say. Burning erases paragraphs and linkages, whose places remain, and removes the text bubbles. Wiping removes every bead. A fork copies beads and linkages, without the linkages' tags.
+- Beadwork can't be commented on yet, can't be imported into a linear text, and can't be your About.
+
 #### Properties
 
 | Property | Notes |
 | --- | --- |
+| Kind | Linear or non-linear; a non-linear text also has its tessellation |
 | Title | Required |
 | Description | Optional |
 | Type | Original text or commentary |
@@ -41,11 +70,12 @@ A paragraph or section is content in its own right and can appear in more than o
 | Renunciations | The record of authors who have [renounced](#renouncing-authorship) the text |
 | Production status | How far along the text is. See [below](#production-status) |
 | Publication time | Sealed texts only |
+| Published | The date it was published. Texts published before dates were kept have none |
 | Visibility | **Private** or **public**, chosen when the text is created |
 | Circulation | Who a private text is shared with, and whether they may read or comment |
 | Commenting | Who may [comment](#who-may-comment) |
 | Tags | See [Tags](#tags) |
-| Rally type | Recorded when a text's first [rally](#rally-view) is run. "Compose" is the only type in use so far |
+| Rally type | Recorded when a text's first [rally](#rally) was run. "Compose" is the only type in use so far |
 | Imported details | For imported text: its source, author, publisher, licence, rights and the like |
 | Created, last changed | Dates |
 
@@ -94,12 +124,21 @@ A **publication** is a text that is both public and published.
 - Its words, title, description, authors, status and visibility are fixed. Only its commenting setting and tags can change.
 - It is never deleted. It can only be [repressed](#repression), or [renounced](#renouncing-authorship) by one of its co-authors.
 
+#### Held texts
+
+A text is **held** while a bead stands for it, in anybody's beadwork, yours included. So is a text with a commentary that is held, recanted or burned, since deleting a text deletes its commentaries.
+
+- A held text **can't be deleted**. It can be **recanted** or **burned** instead, even if it is private or was never published. A sealed text can be burned, not recanted.
+- It can be deleted again once no bead stands for it, unless by then it has been recanted or burned.
+- Derecanting puts a text back as it was.
+- When an account is deleted, its held texts that were never published are burned instead of destroyed.
+
 #### Repression
 
-- **Recanting** hides a publication's words from the public. Authors and editors still see them. The head and tail stay public. A recanted text can be **derecanted**, which publishes it again.
-- **Burning** destroys the words of a publication or recanted text for good, including headings and paragraph titles and descriptions. The empty places remain, so that comments stay attached. The head and tail remain. Only that one text is burned: words another text also uses stay in the other text.
+- **Recanting** hides a publication's (or held text's) words. Authors and editors still see them. The head and tail stay as readable as before. A recanted text can be **derecanted**, which restores it.
+- **Burning** destroys the words of a publication, recanted text or held text for good, including headings and paragraph titles and descriptions. The empty places remain, so that comments stay attached. The head and tail remain. Only that one text is burned: words another text also uses stay in the other text.
 
-A recanted or burned public text is a **palimpsest**. It can't be edited or deleted, and takes no new comments.
+A recanted or burned text is a **palimpsest**. It can't be edited or deleted, and takes no new comments.
 
 #### Renouncing authorship
 
@@ -107,8 +146,9 @@ On a co-authored text, an author persona can leave by **renouncing** it. The ren
 
 #### Deleting, wiping and forking
 
-- **Deleting** is for texts that aren't publications or palimpsests. It destroys the words, the head, and every commentary on the text. It can't be undone.
+- **Deleting** is for texts that aren't publications, palimpsests or [held](#held-texts). It destroys the words, the head, and every commentary on the text. It can't be undone.
 - **Wiping clean** erases a text's content and keeps the text and its settings. Publications, palimpsests and sealed texts can't be wiped, nor can a commentary holding comments in [public memory](#public-memory).
+- **Private texts are never copied.** Only a public text can be forked, imported into another text, seeded from, or have a paragraph loaded from it.
 - **Forking** makes your own copy, titled `COPYOF--` followed by the original title, as a private draft. An author's fork keeps the whole text and its commenting setting, under those of the original's authors that are yours alone (otherwise your "self"). Anyone else's fork holds only what they are shown, under their "self" persona. Tags aren't copied. Forking a commentary makes another commentary on the same text.
 
 #### Roles
@@ -234,6 +274,7 @@ A **tag** is a name put on a text or persona to say what it is about.
 - **Global tag sets** are provided with Exegeezer: Thema, and the Isis Bibliography's concepts and geography. Their tags are shown with the set's credit.
 - Your **personal set** is simply every tag you have put on anything. You never choose whether a tag is global or personal.
 - While you type, tags from the global sets are suggested. A new tag is made only by choosing **Create new tag**.
+- A [linkage](#beadwork) in a beadwork can be tagged too, by those who may change the beadwork. Such a tag shows in the lists of tags, but the lists' counts leave linkages out.
 - A tag a user made disappears once it is on nothing. Tags from global sets are never deleted.
 
 ### Collections
@@ -289,7 +330,7 @@ Signed out, Superscript shows an example text, and **Sign In** sits under the pa
 
 ### Superscript
 
-Superscript is the text viewer. It holds your open texts in tabs, shows them in several views, and is where you write, import and comment on texts. It has [its own section](#3-the-text-viewer-superscript).
+Superscript is the text viewer. It holds your open texts in tabs, and is where you write, import and comment on texts and make beadwork. It has [its own section](#3-the-text-viewer-superscript).
 
 ### Profile
 
@@ -307,7 +348,7 @@ Every text you own or edit, commentaries apart.
 - **Create new text** opens an empty text in Superscript.
 - **List view** shows each text's title, whether it has a commentary (⸖), tags, author, status, visibility and date of creation. **Icon view** shows each as a labelled icon.
 - In the list, clicking a text you own opens its settings window: title, author, production status, publication time, visibility and tags, with its type and dates. Clicking a text you only edit, or any icon, opens the text in Superscript.
-- Hovering over a row shows buttons to **delete** the text (where allowed) and to **open it in the text editor** (Superscript).
+- Hovering over a row shows buttons to **delete** the text (where allowed: not a held one) and to **open it in the text editor** (Superscript).
 
 #### Commentaries tab
 
@@ -392,13 +433,18 @@ For administrators only. It holds the same lists as Search, including private te
 
 ## 3. The text viewer (Superscript)
 
-Superscript has four parts: a strip of **tabs** across the top, a **title bar** for the open text, the **view** itself, and the **menu column** at the right.
+Superscript has four parts: a strip of **tabs** across the top, a **title bar** for the open text, the text itself, and the **menu column** at the right.
 
-At any moment it is in one **view** (how the text is laid out) and one **mode** (what you are doing with it).
+### Stringing and beading
 
-| Views | Modes |
-| --- | --- |
-| [Linear](#linear-view), [Hierarchical](#hierarchical-view), [Cascading](#cascading-view), [Rally](#rally-view) | [Reading](#reading-mode), [Writing](#writing-mode), [Commenting](#commenting-mode) |
+There is an interface for each [kind of text](#the-two-kinds-of-text): **stringing** for linear texts and **beading** for non-linear ones. The button at the top of the menu column shows which you are in and switches between them. Since a text keeps its kind, switching goes to your most recent tab of the other kind, or to an empty tab.
+
+| Interface | Shows a text as | Modes |
+| --- | --- | --- |
+| Stringing | [Linear](#linear-view), [Hierarchical](#hierarchical-view) or [Cascading](#cascading-view) view | [Reading](#reading-mode), [Writing](#writing-mode), [Commenting](#commenting-mode) |
+| Beading | A [board](#beading) in the text's tessellation | Reading, writing |
+
+Stringing is in one **view** (how the text is laid out) and one **mode** (what you are doing with it) at any moment. Rally is [set aside for now](#rally).
 
 [Front and back matter](#what-a-text-is-made-of) are left out of the views. Linear and Hierarchical views set them apart, in bars or small bubbles that open to be read.
 
@@ -418,8 +464,8 @@ The title bar shows the title, the authors, and the buttons that apply to the wh
 | --- | --- | --- |
 | About this text | Shows the text's [head](#properties) | Everyone |
 | Text settings | Changes its settings (editors **propose** changes) | Authors and editors |
-| Fork text | Makes your own copy | Authors, unless burned |
-| Delete text | Deletes it, or proposes to | Authors and editors, unless it is a publication or palimpsest |
+| Fork text | Makes your own copy | Authors of a public text, unless burned |
+| Delete text | Deletes it, or proposes to | Authors and editors, unless it is a publication, a palimpsest or held |
 | Wipe clean | Erases its content | Authors, where the text can be changed and nothing is in public memory |
 | Repress text | Recant, derecant, burn, renounce, or undo a renunciation (or request or propose these) | Where any of them applies to you |
 
@@ -429,17 +475,18 @@ A recanted or burned text is labelled as such. Changes that need others' [agreem
 
 ### The menu column
 
-From the top:
+In stringing, from the top:
 
 | Button | What it does |
 | --- | --- |
+| Stringing | Switches to [beading](#beading) |
 | Load text | Brings another text into this one. See [Importing](#importing) |
 | Map | Opens the [Map](#the-map) |
 | View | Each press moves to the next view |
-| View tools | Linear: **Zoom**. Cascading: **Explode**. Rally (not while commenting): **setup**, **text size**, **speed** and, while reading, **Aa** |
+| View tools | Linear: **Zoom**. Cascading: **Explode** |
 | Mode | Each press moves through reading, writing and commenting |
 | Undo, Redo | In writing mode |
-| Text appearance | In every view but Rally |
+| Text appearance | In every view |
 
 **Text appearance** adjusts font size, line spacing, kerning, side margins and (in Linear view) paragraph spacing. **Aa** sets each paragraph's first sentence apart while reading, and **↺** returns to how things were when you opened the text.
 
@@ -455,10 +502,10 @@ Your view, mode, view tools and appearance are remembered on that device.
 
 ### Beginning a text
 
-An empty tab offers two buttons:
+In stringing, an empty tab offers two buttons:
 
 - **Seed a text or commentary:** begin **a fresh text** by choosing its first heading level, or **seed from an existing text**: a file on your computer, one of your texts, or an open library.
-- **Load a text:** open one of your texts.
+- **Load a text:** open one of your linear texts.
 
 A new text asks for a **name** and **visibility** before it is first saved. "From Other Exegeezers" appears among the sources but doesn't do anything yet.
 
@@ -469,7 +516,7 @@ A new text asks for a **name** and **visibility** before it is first saved. "Fro
 | Source | Notes |
 | --- | --- |
 | Browse Computer | Text, Markdown, XML and Word (`.docx`) files |
-| From Your Texts | Brings in the text's body only |
+| From Your Texts | Brings in a public text's body only |
 | From Open Libraries | Internet Archive, Wikisource, PoetryDB, Wikibooks, Federal Register, eCFR, PubMed, DevDocs and Markdown documentation sites. Several sources can be searched at once, and several results imported as one text. Other libraries are listed with instructions for fetching from them yourself |
 
 Each line of an imported file becomes a paragraph, and Markdown headings become sections. A fenced code block stays whole.
@@ -551,24 +598,39 @@ Every bubble is the same size on one grid. The top level is a row; opening a sec
 - **Expand** opens a paragraph in a reading window; the arrow keys step through paragraphs.
 - In writing mode, a paragraph has buttons to edit its title, description and text, and to delete it; a section has its settings (its title) and delete. A **+** between bubbles adds a paragraph or section.
 
-### Rally view
+### Beading
 
-Reading and composing against the clock. A rally has a **setup** (text size and speed, with a preview) and begins with **Rally on!** In writing mode an open text begins at once, and in reading mode a text that has had a rally before begins paused. Commenting isn't available in this view yet.
+An empty tab in beading offers **Seed a beadwork** (choose its tessellation, by its polygon, then name it and set its visibility) and **Load a beadwork**.
 
-**Reading rally.** One paragraph or heading at a time in the middle, the one before and after faded. Each stays for as long as its words take at your speed (ten speeds, from 30 to 600 words a minute). Images and footnote marks are left out.
+The title bar shows the beadwork's polygon, and the same whole-text buttons as any text. The menu column has **Zoom in**, **Zoom out**, **Show every bead** and the mode button.
 
-| Key | Action |
-| --- | --- |
-| Space | Play or pause |
-| Left, Right | Slower, faster |
-| Up, Down | Previous, next |
+On the board:
 
-There are buttons for previous, play or pause, and next too.
+- **Drag** to move over it. **Scroll** to move, or with Cmd/Ctrl to zoom.
+- **Click a bead** to open it. In reading mode it can only be read.
+- A text bubble's **Open in a new tab** button (point at the bubble, or open it) opens its text in Superscript.
+- In writing mode:
+  - **Click an empty place**, then choose a new paragraph, **Load a paragraph from Exegeezer**, or a text bubble. Dashed outlines mark the empty places next to beads.
+  - A new paragraph opens to be written. Its fields save as you leave them, Esc puts a field back, and a paragraph left empty is removed.
+  - [Loading a paragraph](#loading-a-paragraph) is described below.
+  - A **text bubble** is chosen from the texts you may read, searched by title.
+  - **Drag a bead** to another empty place. If that breaks linkages you are asked first.
+  - Point at a bead to **remove** it.
+  - Click the **+** on a shared side to link two beads.
+- A **linkage** shows as a coloured bar on the side, with an arrow for its direction. Click it to read or change it, or to break it.
 
-**Writing rally** (compose). On the left, a one-line field; on the right, the text laid out as in Cascading view, with a cursor showing where the next thing will go.
+Changes are saved as you make them. There is no undo in beading yet.
 
-- **Enter** adds the line at the cursor. So does the clock running out, and the speed sets how long it gives.
-- A line beginning with `#` signs makes a section of that level; anything else is a paragraph.
-- Arrow keys, or a click in a gap, move the cursor.
-- A button plays or pauses the clock.
-- Starting a rally with no text open creates one.
+#### Loading a paragraph
+
+Search for a public linear text by title and choose it. Its **map** and its words are then side by side:
+
+- On the map, click a section to go to it, a stack to spread it into its paragraphs, and a paragraph to choose it.
+- In the text, click a paragraph to choose it.
+- **Seed a bead** puts a copy of the chosen paragraph in the empty place. One is loaded at a time.
+
+The next time, the window opens at the text and place you last loaded from (remembered on that device). **Another text** goes back to the search. Front and back matter play no part here.
+
+### Rally
+
+Rally, reading and composing against the clock, is not offered for now. It is to return as a game of its own.

@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { paragraph, text_, textItem } from '#lib/server/db/schema.js';
-import { isPalimpsest, isPermanent } from '#lib/textStatus.js';
+import { isPalimpsest, wasPublished } from '#lib/textStatus.js';
 
 /** @typedef {Pick<typeof import('#lib/server/db/index.js').db, 'select' | 'update'>} Conn the database or a transaction */
 
@@ -8,7 +8,7 @@ import { isPalimpsest, isPermanent } from '#lib/textStatus.js';
  * A commentary's status and visibility follow the text it is on, never its own settings:
  * - it has that text's status; once the text is published, commentary with anything marked public is published, and
  *   commentary with nothing marked is a draft, or a manuscript if it has been circulated (private texts can't be
- *   published);
+ *   published); the same, unpublished, for commentary on a text recanted or burned without ever being published;
  * - it is public only when the text is and something in it is marked public;
  * - one its own authors have repressed stays repressed.
  * Brings a commentary, and every commentary on it, up to date.
@@ -27,11 +27,12 @@ export async function syncCommentary(conn, id) {
 			.where(and(eq(textItem.textId, id), eq(paragraph.public, true)))
 			.limit(1);
 		const unpublished = own.circulatedAt ? 'manuscript' : 'draft';
-		const productionStatus = isPermanent(on) ? (marked ? 'published' : unpublished) : on.productionStatus;
+		const productionStatus = wasPublished(on) ? (marked ? 'published' : unpublished) : isPalimpsest(on) ? unpublished : on.productionStatus;
 		const visibility = on.visibility === 'public' && marked ? 'public' : 'private';
 		if (productionStatus !== own.productionStatus || visibility !== own.visibility) {
 			// (following its text is not a change to the commentary, so the date it was last changed stays)
-			await conn.update(text_).set({ productionStatus, visibility, updatedAt: own.updatedAt }).where(eq(text_.id, id));
+			const publishedAt = productionStatus === 'published' && !own.publishedAt ? new Date() : own.publishedAt;
+			await conn.update(text_).set({ productionStatus, visibility, publishedAt, updatedAt: own.updatedAt }).where(eq(text_.id, id));
 		}
 	}
 	await syncCommentaries(conn, id);
@@ -59,6 +60,7 @@ export async function lockedParagraphs(conn, commentaryId) {
 		await conn.execute(sql`
 			select p.id from text c
 				join text r on r.id = c.commentary_on and r.visibility = 'public' and r.production_status in ('published', 'recanted', 'burned')
+					and (r.production_status = 'published' or coalesce(r.repressed_from, 'published') = 'published')
 				join text_item i on i.text_id = c.id
 				join paragraph p on p.id = i.paragraph_id and p.public
 			where c.id = ${commentaryId}`)

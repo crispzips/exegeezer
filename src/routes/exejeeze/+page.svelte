@@ -21,12 +21,17 @@
     import MapModal from '#lib/components/MapModal.svelte';
     import OwnTextsDialog from '#lib/components/OwnTextsDialog.svelte';
     import OpenSourcesDialog from '#lib/components/OpenSourcesDialog.svelte';
+    import BubbleChooser from '#lib/components/BubbleChooser.svelte';
+    import BubblePicker from '#lib/components/BubblePicker.svelte';
+    import ParagraphPicker from '#lib/components/ParagraphPicker.svelte';
+    import BeadWindow from '#lib/components/BeadWindow.svelte';
+    import LinkageWindow from '#lib/components/LinkageWindow.svelte';
 
     /** the layout's data: `user` is the signed-in user, or null (then the app shows the example text and nothing else works) */
     let { data } = $props();
 
     const monocle = new Monocle(() => data);
-    const { doc, tabs, edits, load, settings, commenting, rally, whole } = monocle;
+    const { doc, tabs, edits, load, settings, commenting, rally, whole, beading } = monocle;
     const editing = $derived(settings.editing);
 </script>
 
@@ -75,11 +80,52 @@
 <TextSettingsModal bind:request={whole.settingsRequest} onsaved={whole.refresh} />
 <TextHeadModal bind:request={whole.headRequest} />
 <MapModal bind:open={edits.mapOpen} writing={editing} onmove={editing ? edits.moveFromMap : undefined} onmatter={editing ? edits.setMatter : undefined} onundo={editing ? doc.undo : undefined} onredo={editing ? doc.redo : undefined} canundo={doc.history.canUndo} canredo={doc.history.canRedo} title={doc.title} paragraphs={editing ? doc.items : doc.shown} onnavigate={edits.goToSection} />
-<OwnTextsDialog bind:open={load.ownTextsOpen} onchoose={load.onOwnTextChosen} />
+<OwnTextsDialog bind:open={load.ownTextsOpen} beading={settings.beading} copying={load.copying} onchoose={load.onOwnTextChosen} />
 <OpenSourcesDialog bind:open={load.openSourcesOpen} onchoose={load.onWebTextChosen} />
 <EditModal bind:request={edits.editRequest} list={doc.items} onsave={edits.saveEdit} />
 
 <LoadTextModal {monocle} />
+
+<!-- beadwork: what to put in an empty place, which text to bubble, and the windows of a bead and a linkage -->
+{#if beading.chooser}
+    {@const c = beading.chooser}
+    <BubbleChooser
+        x={c.x}
+        y={c.y}
+        oncancel={() => (beading.chooser = null)}
+        onpick={(kind) => {
+            // (read before the choice closes: the const above goes with it)
+            const place = beading.chooser;
+            beading.chooser = null;
+            if (!place) return;
+            if (kind === 'paragraph') beading.addParagraph(place);
+            else if (kind === 'load') beading.loadingAt = place;
+            else beading.picking = place;
+        }}
+    />
+{/if}
+<BubblePicker
+    open={!!beading.picking}
+    textId={doc.id}
+    onclose={() => (beading.picking = null)}
+    onchoose={(id) => {
+        const place = beading.picking;
+        beading.picking = null;
+        if (place) beading.addText(place, id);
+    }}
+/>
+<ParagraphPicker
+    open={!!beading.loadingAt}
+    textId={doc.id}
+    onclose={() => (beading.loadingAt = null)}
+    onchoose={(from) => {
+        const place = beading.loadingAt;
+        beading.loadingAt = null;
+        if (place) beading.addLoaded(place, from);
+    }}
+/>
+<BeadWindow {monocle} />
+<LinkageWindow {monocle} />
 
 <svelte:window
     onpointerdowncapture={(e) => commenting.pointerDown(e.target)}

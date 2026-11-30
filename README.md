@@ -74,7 +74,7 @@ The name in brackets describes the status's icon.
 
 - A **private** text is seen by its authors and editors, by those it is circulated to, and, if it is a commentary, by the authors and editors of the text it is on.
 - A **public** text can be read by any signed-in user.
-- **Circulating** shares a private text with chosen users, or with groups you have made, to **read** or to **comment**. Circulation never lets anyone edit, and it lasts only while the text is private.
+- **Circulating** shares a private text with chosen users to **read** or to **comment**. Circulation never lets anyone edit, and it lasts only while the text is private.
 
 #### Sealed texts
 
@@ -210,7 +210,7 @@ A **user** is an account, signed into with an email address and password or with
 | Property | Notes |
 | --- | --- |
 | Name | Also the name of your "self" persona |
-| Email address | Shown to other users only to your [correspondents](#correspondents-and-groups) |
+| Email address | Shown to other users only to your [correspondents](#correspondents) |
 | About | Written in Markdown, or one of your own publications shown in its place |
 | Member since | Date |
 
@@ -218,10 +218,13 @@ A **user** is an account, signed into with an email address and password or with
 
 You can **follow** a user or a persona. Following a user covers all their personae that aren't pseudonymous, including ones made later.
 
-#### Correspondents and groups
+#### Correspondents
 
 - **Correspondence:** you ask a user to correspond, and they accept or decline. Correspondents see each other's email address until either ends it. There is no messaging inside Exegeezer.
-- **Groups:** your own named lists of users, for circulating texts. Their names and members are also listed on the [Search](#search) page.
+
+#### Groups
+
+Forthcoming.
 
 ### Tags
 
@@ -333,7 +336,7 @@ Every tag you have used.
 #### Circulation tab
 
 - **Circulated to you:** the private texts shared with you, and whether you may read or comment.
-- **Your groups:** create a group, add and remove members, and delete it. Deleting a group ends the sharing that went through it.
+- **Your groups:** [forthcoming](#groups).
 
 #### Settings tab
 
@@ -380,13 +383,12 @@ Lists of what is public, each of which can be searched and filtered. Click a col
 | Personae | Personae | Shows the persona's details |
 | Tags | Tags on public work | Opens the tag's window |
 | Requests | Changes waiting for agreement, and renunciations | |
-| Circulation | Users' groups and their members | |
 
 No private text and no email address appears. Texts written under a pseudonymous persona are never counted as anyone's.
 
 ### Admin
 
-For administrators only. It holds the same lists as Search, including private texts (which can be opened only where the administrator could read them anyway), users' email addresses, roles and confirmation, and the texts in circulation. It changes nothing. Administrators also have an **Accounts** button for viewing the app as another user.
+For administrators only. It holds the same lists as Search, including private texts (which can be opened only where the administrator could read them anyway), users' email addresses, roles and confirmation, and a Circulation tab for the texts in circulation. It changes nothing. Administrators also have an **Accounts** button for viewing the app as another user.
 
 ## 3. The text viewer (Superscript)
 

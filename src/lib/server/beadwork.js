@@ -327,19 +327,24 @@ export function removeBead(textId, locals, beadId) {
 }
 
 /**
- * Link two neighboring beads: a bare linkage, to be given its title and the rest. If they are linked already, that
- * linkage stands.
+ * Link two neighboring beads in the direction given (none unless said), to be given its title and the rest. If they are
+ * linked already, that linkage stands as it is.
  * @param {string} textId @param {App.Locals} locals @param {unknown} one @param {unknown} other
+ * @param {unknown} [direction] told from `one`: 'ab' runs from `one` to `other`
  */
-export function addLinkage(textId, locals, one, other) {
+export function addLinkage(textId, locals, one, other, direction = 'none') {
 	return changing(textId, locals, async (tx, row) => {
 		if (typeof one !== 'string' || typeof other !== 'string' || one === other) return refuse(400, 'Choose two beads.');
+		if (!DIRECTIONS.includes(/** @type {string} */ (direction))) return refuse(400, 'Choose a direction.');
 		const [a, b] = [one.toLowerCase(), other.toLowerCase()].sort();
+		// kept as told from the bead whose id sorts first
+		const way = /** @type {string} */ (direction);
+		const kept = a === one.toLowerCase() ? way : ({ ab: 'ba', ba: 'ab' }[way] ?? way);
 		const first = await beadOn(tx, textId, a);
 		const second = await beadOn(tx, textId, b);
 		if (!first || !second) return refuse(404, NO_BEAD);
 		if (!adjacent(row.tessellation, first, second)) return refuse(400, 'Only beads that share a side can be linked.');
-		await tx.insert(linkage).values({ textId, beadA: a, beadB: b }).onConflictDoNothing();
+		await tx.insert(linkage).values({ textId, beadA: a, beadB: b, direction: kept }).onConflictDoNothing();
 	});
 }
 

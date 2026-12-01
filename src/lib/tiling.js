@@ -94,7 +94,7 @@ export function center(t, p) {
 }
 
 /** the share of each side shaved off at each end */
-export const SHAVE = 0.12;
+export const SHAVE = 0.17;
 
 /**
  * A tile's outline with its corners shaved off, so that it plainly touches only along its sides. Each side is kept in

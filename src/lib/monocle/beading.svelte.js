@@ -15,6 +15,8 @@ export class Beading {
     beadRequest = $state.raw(null);
     /** the linkage whose window is open @type {{ id: string } | null} */
     linkRequest = $state.raw(null);
+    /** the shared side whose choice of direction is open, by its two beads' ids @type {string | null} */
+    linking = $state.raw(null);
     /** the board on the page, for the menu's zoom buttons
      * @type {{ zoomIn: () => void, zoomOut: () => void, fit: () => void } | undefined} */
     board = $state.raw();
@@ -25,7 +27,7 @@ export class Beading {
         // windows belong to the text they were opened on
         $effect(() => {
             void this.monocle.doc.id;
-            this.chooser = this.picking = this.loadingAt = this.beadRequest = this.linkRequest = null;
+            this.chooser = this.picking = this.loadingAt = this.beadRequest = this.linkRequest = this.linking = null;
         });
     }
 
@@ -145,11 +147,13 @@ export class Beading {
         };
     };
 
-    /** Open the linkage between two neighbors, making it first if there is none. @param {string} a @param {string} b */
-    link = async (a, b) => {
+    /** Link two neighbors in a direction (told from `a`) and open the linkage; one there already is just opened.
+     * @param {string} a @param {string} b @param {string} direction */
+    link = async (a, b, direction) => {
+        this.linking = null;
         const between = () => this.monocle.doc.linkages.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
         if (!between()) {
-            if (!(await this.send('/linkages', 'POST', { a, b }))) return;
+            if (!(await this.send('/linkages', 'POST', { a, b, direction }))) return;
         }
         const made = between();
         if (made) this.linkRequest = { id: made.id };

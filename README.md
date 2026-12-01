@@ -619,7 +619,7 @@ On the board:
   - A **text bubble** is chosen from the texts you may read, searched by title.
   - **Drag a bead** to another empty place. If that breaks linkages you are asked first.
   - Point at a bead to **remove** it.
-  - Click the **+** on a shared side to link two beads.
+  - Click the **+** on a shared side to link two beads: a row of buttons takes its place, one for each direction (none, either way, or both). Choosing one makes the linkage and opens it, to be given a title and the rest. Clicking elsewhere, or Escape, closes the row.
 - A **linkage** shows as a coloured bar on the side, with an arrow for its direction. Click it to read or change it, or to break it.
 
 Changes are saved as you make them. There is no undo in beading yet.

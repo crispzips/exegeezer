@@ -2,7 +2,7 @@
     A beadwork's board: its beads as tiles of its tessellation, with their corners shaved off, and the linkages across
     the sides they share. Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
     written: press an empty place to put a bead there (the first goes in the middle), drag a bead to another place, and
-    press the mark on a shared side to link the two beads.
+    press the mark on a shared side, then choose a direction, to link the two beads.
 -->
 <script>
 	import { tick, untrack } from 'svelte';
@@ -96,6 +96,23 @@
 
 	const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' });
 
+	const FILLER = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed tempor incididunt labore magna aliqua enim minim veniam nostrud'.split(' ');
+	/**
+	 * A made-up title, author and date to blur on a confidential bubble. They come from its place alone, so each bubble
+	 * keeps its own.
+	 * @param {{ q: number, r: number }} p
+	 */
+	function filler({ q, r }) {
+		const n = Math.abs(q * 31 + r * 17);
+		const word = (/** @type {number} */ i) => FILLER[(n + i * 7) % FILLER.length];
+		const capital = (/** @type {string} */ w) => w[0].toUpperCase() + w.slice(1);
+		return {
+			title: capital([0, 1, 2, 3, 4].slice(0, 3 + (n % 3)).map(word).join(' ')),
+			author: `${capital(word(5))} ${capital(word(6))}`,
+			date: day(new Date(Date.UTC(1990 + (n % 30), n % 12, 1 + (n % 28), 12)).toISOString())
+		};
+	}
+
 	/** what a bead is, said in few words @param {import('#lib/server/beadwork.js').Bead} b */
 	const label = (b) =>
 		b.kind === 'paragraph'
@@ -110,6 +127,32 @@
 
 	/** a text bubble whose text has been recanted or burned @param {import('#lib/server/beadwork.js').Bead} b */
 	const ghost = (b) => b.kind === 'text' && (b.state === 'recanted' || b.state === 'burned');
+
+	/** a bead, named in few words @param {import('#lib/server/beadwork.js').Bead} b */
+	function named(b) {
+		if (b.kind === 'withheld') return `[${doc.standing.productionStatus}]`;
+		if (b.kind === 'text') return b.state === 'confidential' ? 'Confidential' : b.title;
+		return b.title || b.text || 'Empty paragraph';
+	}
+	/** @param {string} words */
+	const short = (words) => (words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words);
+
+	/**
+	 * The directions a new linkage across a side can be given, in the order offered: none, the two one-way ones (the one
+	 * pointing left, or up, first), and both ways.
+	 * @param {(typeof sides)[number]} s
+	 */
+	function choices(s) {
+		const toB = { direction: 'ab', name: `Toward “${short(named(s.b))}”` };
+		const toA = { direction: 'ba', name: `Toward “${short(named(s.a))}”` };
+		const radians = (s.angle * Math.PI) / 180;
+		const across = Math.cos(radians);
+		const bFirst = Math.abs(across) > 0.01 ? across < 0 : Math.sin(radians) < 0;
+		return [{ direction: 'none', name: 'No direction' }, ...(bFirst ? [toB, toA] : [toA, toB]), { direction: 'both', name: 'Both ways' }];
+	}
+
+	/** (the button it replaces is gone, so the keyboard goes on from the first choice) @param {HTMLElement} node */
+	const focused = (node) => node.focus({ preventScroll: true });
 
 	/** a linkage between two beads, said in few words @param {(typeof sides)[number]} s */
 	function sideLabel(s) {
@@ -163,7 +206,8 @@
 	function choose(place, clientX, clientY) {
 		const box = /** @type {HTMLDivElement} */ (board).getBoundingClientRect();
 		const [cx, cy] = center(t, place);
-		beading.chooser = { ...place, x: clientX ?? box.left + x + cx * zoom, y: clientY ?? box.top + y + cy * zoom };
+		beading.linking = null;
+		beading.chooser ={ ...place, x: clientX ?? box.left + x + cx * zoom, y: clientY ?? box.top + y + cy * zoom };
 	}
 
 	// ---- pointer ----
@@ -174,9 +218,9 @@
 		const target = /** @type {Element} */ (e.target);
 		if (target.closest('[data-control]')) return;
 		const id = /** @type {HTMLElement | null} */ (target.closest('[data-bead]'))?.dataset.bead ?? null;
-		// (a press that closes the choice of bead does nothing else)
-		const choosing = !!beading.chooser;
-		beading.chooser = null;
+		// (a press that closes a choice, of bead or of direction, does nothing else)
+		const choosing = !!beading.chooser || !!beading.linking;
+		beading.chooser = beading.linking = null;
 		press = { pointer: e.pointerId, x: e.clientX, y: e.clientY, fromX: x, fromY: y, bead: id, moved: false, choosing };
 	}
 
@@ -254,6 +298,25 @@
 	}
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && beading.linking && (beading.linking = null)} />
+
+<!-- a side's mark: a plus where there is no linkage (no direction given), or the linkage's direction, turned to run from one bead to the other -->
+{#snippet mark(/** @type {string | null} */ direction, /** @type {number} */ angle)}
+	<svg viewBox="-12 -12 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate({direction ? angle : 0}deg)">
+		{#if !direction}
+			<path d="M-6 0H6M0-6V6" />
+		{:else if direction === 'ab'}
+			<path d="M-7 0H7M2-5 7 0 2 5" />
+		{:else if direction === 'ba'}
+			<path d="M7 0H-7M-2-5-7 0-2 5" />
+		{:else if direction === 'both'}
+			<path d="M-7 0H7M2-5 7 0 2 5M-2-5-7 0-2 5" />
+		{:else}
+			<path d="M-6 0H6" />
+		{/if}
+	</svg>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={board}
@@ -321,12 +384,13 @@
 							{/if}
 						</div>
 					{:else}
-						<!-- nothing of the text is sent to this reader: what is blurred is filler -->
+						<!-- nothing of the text is sent to this reader: what is blurred is made up -->
+						{@const fake = filler(b)}
 						<div class="relative flex h-full w-full items-center justify-center">
-							<div aria-hidden="true" class="flex w-full flex-col items-center gap-2 blur-[6px]">
-								<span class="h-3 w-4/5 rounded bg-taupe5/60"></span>
-								<span class="h-3 w-3/5 rounded bg-taupe5/40"></span>
-								<span class="h-2 w-2/5 rounded bg-taupe5/40"></span>
+							<div aria-hidden="true" class="flex w-full flex-col items-center opacity-70 blur-[5px]">
+								<p class="line-clamp-4 w-full font-semibold break-words">{fake.title}</p>
+								<p class="mt-1 line-clamp-2 w-full break-words"><span class="font-script text-xs">by</span> {fake.author}</p>
+								<p class="mt-1 text-xs text-grey3">{fake.date}</p>
 							</div>
 							<span class="absolute flex items-center gap-1 font-semibold"><Lock width={14} height={14} />Confidential</span>
 						</div>
@@ -349,32 +413,43 @@
 			{/each}
 		</svg>
 		{#each sides as s (s.key)}
-			{#if s.linkage || writing}
+			{#if (s.linkage || writing) && (s.linkage || beading.linking !== s.key)}
 				<button
 					type="button"
 					data-control
-					onclick={() => (s.linkage ? (beading.linkRequest = { id: s.linkage.id }) : beading.link(s.a.id, s.b.id))}
+					onclick={() => {
+						beading.chooser = null;
+						if (s.linkage) beading.linkRequest = { id: s.linkage.id };
+						beading.linking = s.linkage ? null : s.key;
+					}}
 					aria-label="{sideLabel(s)} ({label(s.a)} and {label(s.b)})"
 					use:tip={sideLabel(s)}
 					data-tip-place="below"
 					class="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border {s.linkage ? 'h-8 w-8 border-accent bg-accent text-on-accent shadow-md' : 'h-6 w-6 border-taupe4 bg-taupe1 text-dark opacity-45 hover:opacity-100 focus-visible:opacity-100'}"
 					style="left: {s.middle[0]}px; top: {s.middle[1]}px"
 				>
-					<svg viewBox="-12 -12 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate({s.angle}deg)">
-						{#if !s.linkage}
-							<path d="M-6 0H6M0-6V6" style="transform: rotate({-s.angle}deg)" />
-						{:else if s.linkage.direction === 'ab'}
-							<path d="M-7 0H7M2-5 7 0 2 5" />
-						{:else if s.linkage.direction === 'ba'}
-							<path d="M7 0H-7M-2-5-7 0-2 5" />
-						{:else if s.linkage.direction === 'both'}
-							<path d="M-7 0H7M2-5 7 0 2 5M-2-5-7 0-2 5" />
-						{:else}
-							<path d="M-6 0H6" />
-						{/if}
-					</svg>
+					{@render mark(s.linkage?.direction ?? null, s.angle)}
 				</button>
 			{/if}
+		{/each}
+
+		<!-- in place of a side's plus once pressed: the directions to link its beads in (after the other marks, to lie over them) -->
+		{#each sides.filter((s) => writing && !s.linkage && beading.linking === s.key) as s (s.key)}
+			<div data-control role="group" aria-label="Direction of the linkage" class="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-default gap-1" style="left: {s.middle[0]}px; top: {s.middle[1]}px">
+				{#each choices(s) as c, i (c.direction)}
+					<button
+						type="button"
+						{@attach i === 0 ? focused : undefined}
+						onclick={() => beading.link(s.a.id, s.b.id, c.direction)}
+						aria-label={c.name}
+						use:tip={c.name}
+						data-tip-place="below"
+						class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-accent bg-taupe1 text-dark shadow-md hover:bg-accent hover:text-on-accent focus-visible:bg-accent focus-visible:text-on-accent"
+					>
+						{@render mark(c.direction, s.angle)}
+					</button>
+				{/each}
+			</div>
 		{/each}
 
 		<!-- the pointed-at bead's own buttons: opening a text bubble's text, and while writing removing the bead (a bead's window has them too) -->

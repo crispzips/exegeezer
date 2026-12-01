@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { commentParagraph, paragraph, section, text_, textItem } from '#lib/server/db/schema.js';
+import { bead, commentParagraph, paragraph, section, text_, textItem } from '#lib/server/db/schema.js';
 import { burnBeadwork } from '#lib/server/beadwork.js';
 import { namedAuthors } from '#lib/server/texts.js';
 import { syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
@@ -47,7 +47,7 @@ export async function dropUnused(tx, ps, ss) {
 /**
  * Burn a publication's content: every word, heading, paragraph title and description is erased for good. The places
  * stay, empty, so that the commentaries stay attached to them. Content another text also uses is left to that text:
- * this one gets blank places of its own, and the comments on it move to them.
+ * this one gets blank places of its own, and its comments and beads move to them.
  * @param {Tx} tx
  * @param {string} id
  */
@@ -65,6 +65,8 @@ export async function eraseContent(tx, id) {
 				const [old] = await tx.select({ public: paragraph.public }).from(paragraph).where(eq(paragraph.id, used));
 				const [blank] = await tx.insert(paragraph).values({ body: '', public: old.public }).returning({ id: paragraph.id });
 				await tx.update(textItem).set({ paragraphId: blank.id }).where(here);
+				// a beadwork's bead goes with it: left on the other's paragraph, it would go when the other dropped it
+				await tx.update(bead).set({ paragraphId: blank.id }).where(and(eq(bead.textId, id), eq(bead.paragraphId, used)));
 				// comments made on this text (not on the other) follow it to the blank place
 				await tx.execute(sql`update ${commentParagraph} set paragraph_id = ${blank.id} where paragraph_id = ${used}
 					and comment_id in (select m.id from comment m join text c on c.id = m.commentary_id where c.commentary_on = ${id})`);

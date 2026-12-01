@@ -5,12 +5,13 @@ import { UUID, readableBy, standing } from '#lib/server/access.js';
 import { loadText, namedAuthors, withDetails } from '#lib/server/texts.js';
 import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { LIMITS } from '#lib/limits.js';
-import { adjacent, isPlace } from '#lib/tiling.js';
+import { adjacent, isPlace, takesNewBead } from '#lib/tiling.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
 
 /**
  * Beadwork, a non-linear text (see db/schema.js and tiling.js). The rules kept here:
  * - a bead is a paragraph or a text bubble, alone at its place; there are no section bubbles
+ * - the first bead goes in the middle; after it a bead may go at any empty place, detached or not
  * - a removed bead is gone, with its linkages. A text that a bubble stands for can't be deleted (holding.js): once
  *   recanted or burned, its bubble remains as a ghost, which says so and keeps its title, authors and publication date
  * - beads are neighbors when their tiles share a side, which needs no record
@@ -218,8 +219,8 @@ async function paragraphFrom(locals, from) {
 }
 
 /**
- * Put a new bead at an empty place: an empty paragraph; given `from`, a copy of a paragraph of another text; or, given
- * `textId`, a text bubble.
+ * Put a new bead at an empty place (the first in the middle): an empty paragraph; given `from`, a copy of a paragraph
+ * of another text; or, given `textId`, a text bubble.
  * @param {string} textId the beadwork
  * @param {App.Locals} locals
  * @param {{ q: unknown, r: unknown, textId?: unknown, from?: unknown }} wanted
@@ -234,6 +235,7 @@ export async function addBead(textId, locals, { q, r, textId: bubbled, from }) {
 		if (await taken(tx, textId, x, y)) return refuse(409, TAKEN);
 		const [{ n }] = await tx.select({ n: sql`count(*)::int`.mapWith(Number) }).from(bead).where(eq(bead.textId, textId));
 		if (n >= MAX_BEADS) return refuse(409, `A text holds at most ${MAX_BEADS.toLocaleString('en-US')} beads.`);
+		if (!takesNewBead(n, { q: x, r: y })) return refuse(409, 'The first bead goes in the middle.');
 		if (bubbled !== undefined) {
 			if (typeof bubbled !== 'string' || !UUID.test(bubbled)) return refuse(400, 'Choose a text.');
 			if (bubbled === textId) return refuse(400, "A text can't hold a bubble of itself.");

@@ -1,15 +1,15 @@
 <!--
     A beadwork's board: its beads as tiles of its tessellation, with their corners shaved off, and the linkages across
-    the sides they share. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
-    written: press an empty place to put a bead there, drag a bead to another place, and press the mark on a shared side
-    to link the two beads.
+    the sides they share. Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
+    written: press an empty place to put a bead there (the first goes in the middle), drag a bead to another place, and
+    press the mark on a shared side to link the two beads.
 -->
 <script>
 	import { tick, untrack } from 'svelte';
 	import { ArrowOutUpRightSquare, Lock, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
-	import { bounds, center, openPlaces, placeAt, placeKey, shaved, sharedSide, textBox, neighbors } from '#lib/tiling.js';
+	import { axisLabel, bounds, center, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
 	import { joinNames } from '#lib/textStatus.js';
 
 	/** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
@@ -47,8 +47,18 @@
 	let pointed = $state(null);
 
 	const byPlace = $derived(new Map(doc.beads.map((b) => [placeKey(b), b])));
-	/** the empty places offered: those next to a bead, or the middle of a board with none */
+	/** the empty places outlined while writing: those next to a bead, or the middle of a board with none */
 	const offered = $derived(!writing ? [] : doc.beads.length ? openPlaces(t, doc.beads) : [{ q: 0, r: 0 }]);
+	/** whether a new bead can go at a place, outlined or not @param {{ q: number, r: number }} p */
+	const free = (p) => !byPlace.has(placeKey(p)) && takesNewBead(doc.beads.length, p);
+	/** the empty places that show their labels: those outlined, and the one pointed at or dragged over */
+	const labelled = $derived.by(() => {
+		// (a drag clears what was pointed at, so there is only ever one of the two)
+		const at = over ?? (beading.chooser ? null : hovered);
+		if (!at) return offered;
+		const key = placeKey(at);
+		return byPlace.has(key) || offered.some((p) => placeKey(p) === key) ? offered : [...offered, at];
+	});
 	/** each pair of neighboring beads, once, with their shared side and the linkage across it, if any */
 	const sides = $derived.by(() => {
 		const links = new Map(doc.linkages.map((l) => [`${l.a} ${l.b}`, l]));
@@ -176,7 +186,7 @@
 			const target = /** @type {Element} */ (e.target);
 			pointed = /** @type {HTMLElement | null} */ (target.closest('[data-bead]'))?.dataset.bead ?? null;
 			const place = writing && !target.closest('[data-control]') ? placeUnder(e.clientX, e.clientY) : null;
-			hovered = place && !byPlace.has(placeKey(place)) ? place : null;
+			hovered = place && free(place) ? place : null;
 			return;
 		}
 		if (e.pointerId !== press.pointer) return;
@@ -209,7 +219,7 @@
 		if (done.bead) beading.beadRequest = { id: done.bead };
 		else if (writing && !done.choosing) {
 			const place = placeUnder(e.clientX, e.clientY);
-			if (!byPlace.has(placeKey(place))) choose(place, e.clientX, e.clientY);
+			if (free(place)) choose(place, e.clientX, e.clientY);
 		}
 	}
 
@@ -265,7 +275,7 @@
 					points={points(p)}
 					role="button"
 					tabindex="0"
-					aria-label="Add a bead at {p.q}, {p.r}"
+					aria-label="Add a bead at {axisLabel(t, p)}"
 					onkeydown={(e) => keyed(e, () => choose(p))}
 					class="cursor-pointer fill-transparent stroke-taupe3 outline-none [stroke-dasharray:6_6] [stroke-width:1.5px] focus-visible:stroke-accent focus-visible:[stroke-width:3px]"
 				/>
@@ -279,7 +289,7 @@
 					data-bead={b.id}
 					role="button"
 					tabindex="0"
-					aria-label={label(b)}
+					aria-label="{label(b)}, at {axisLabel(t, b)}"
 					onkeydown={(e) => keyed(e, () => (beading.beadRequest = { id: b.id }))}
 					class="cursor-pointer outline-none [stroke-linejoin:round] [stroke-width:1.5px] hover:stroke-[var(--color-accent)] focus-visible:stroke-accent focus-visible:[stroke-width:3px] {ghost(b) ? 'fill-taupe1 stroke-taupe3 [stroke-dasharray:3_4]' : 'fill-taupe2 stroke-taupe4'} {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}"
 				/>
@@ -293,34 +303,43 @@
 		{#each doc.beads as b (b.id)}
 			{@const box = textBox(t, b)}
 			<div class="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden text-center text-sm leading-snug text-dark {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}" style="left: {box.x}px; top: {box.y}px; width: {box.width}px; height: {box.height}px">
-				{#if b.kind === 'paragraph'}
-					<div class="bead-words flex h-full w-full flex-col overflow-hidden break-words [justify-content:safe_center]">
-						{#if b.title}<p class="shrink-0 font-semibold">{b.title}</p>{/if}
-						{#if b.text}<p class="shrink-0 whitespace-pre-wrap">{b.text.slice(0, 1200)}</p>{:else if !b.title}<p class="text-grey3">Empty paragraph</p>{/if}
-					</div>
-				{:else if b.kind === 'withheld'}
-					<p class="text-grey3">[{doc.standing.productionStatus}]</p>
-				{:else if b.state !== 'confidential'}
-					<div class="flex w-full flex-col items-center {ghost(b) ? 'text-grey3' : ''}">
-						<p class="line-clamp-4 w-full font-semibold break-words">{b.title}</p>
-						{#if b.authors.length}<p class="mt-1 line-clamp-2 w-full break-words"><span class="font-script text-xs">by</span> {joinNames(b.authors)}</p>{/if}
-						{#if b.publishedAt}<p class="mt-1 text-xs text-grey3">{day(b.publishedAt)}</p>{/if}
-						{#if ghost(b)}
-							<p class="mt-2 flex items-center gap-1 text-xs"><StatusIcon status={b.state} />{b.state === 'burned' ? 'Burned' : 'Recanted'}</p>
-						{/if}
-					</div>
-				{:else}
-					<!-- nothing of the text is sent to this reader: what is blurred is filler -->
-					<div class="relative flex h-full w-full items-center justify-center">
-						<div aria-hidden="true" class="flex w-full flex-col items-center gap-2 blur-[6px]">
-							<span class="h-3 w-4/5 rounded bg-taupe5/60"></span>
-							<span class="h-3 w-3/5 rounded bg-taupe5/40"></span>
-							<span class="h-2 w-2/5 rounded bg-taupe5/40"></span>
+				<div class="flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden">
+					{#if b.kind === 'paragraph'}
+						<div class="bead-words flex h-full w-full flex-col overflow-hidden break-words [justify-content:safe_center]">
+							{#if b.title}<p class="shrink-0 font-semibold">{b.title}</p>{/if}
+							{#if b.text}<p class="shrink-0 whitespace-pre-wrap">{b.text.slice(0, 1200)}</p>{:else if !b.title}<p class="text-grey3">Empty paragraph</p>{/if}
 						</div>
-						<span class="absolute flex items-center gap-1 font-semibold"><Lock width={14} height={14} />Confidential</span>
-					</div>
-				{/if}
+					{:else if b.kind === 'withheld'}
+						<p class="text-grey3">[{doc.standing.productionStatus}]</p>
+					{:else if b.state !== 'confidential'}
+						<div class="flex w-full flex-col items-center {ghost(b) ? 'text-grey3' : ''}">
+							<p class="line-clamp-4 w-full font-semibold break-words">{b.title}</p>
+							{#if b.authors.length}<p class="mt-1 line-clamp-2 w-full break-words"><span class="font-script text-xs">by</span> {joinNames(b.authors)}</p>{/if}
+							{#if b.publishedAt}<p class="mt-1 text-xs text-grey3">{day(b.publishedAt)}</p>{/if}
+							{#if ghost(b)}
+								<p class="mt-2 flex items-center gap-1 text-xs"><StatusIcon status={b.state} />{b.state === 'burned' ? 'Burned' : 'Recanted'}</p>
+							{/if}
+						</div>
+					{:else}
+						<!-- nothing of the text is sent to this reader: what is blurred is filler -->
+						<div class="relative flex h-full w-full items-center justify-center">
+							<div aria-hidden="true" class="flex w-full flex-col items-center gap-2 blur-[6px]">
+								<span class="h-3 w-4/5 rounded bg-taupe5/60"></span>
+								<span class="h-3 w-3/5 rounded bg-taupe5/40"></span>
+								<span class="h-2 w-2/5 rounded bg-taupe5/40"></span>
+							</div>
+							<span class="absolute flex items-center gap-1 font-semibold"><Lock width={14} height={14} />Confidential</span>
+						</div>
+					{/if}
+				</div>
+				<p aria-hidden="true" class="shrink-0 text-xs text-grey3 tabular-nums">{axisLabel(t, b)}</p>
 			</div>
+		{/each}
+
+		<!-- the empty places' labels -->
+		{#each labelled as p (placeKey(p))}
+			{@const [cx, cy] = center(t, p)}
+			<span aria-hidden="true" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-sm whitespace-nowrap text-grey3 tabular-nums" style="left: {cx}px; top: {cy}px">{axisLabel(t, p)}</span>
 		{/each}
 
 		<!-- the linkages, across the sides the beads share -->

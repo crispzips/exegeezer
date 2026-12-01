@@ -4,6 +4,7 @@
  * - tetradic: squares, q across and r down;
  * - hexadic: flat-topped hexagons on slanted axes, q across and r down.
  * Neighbors share a side. Tiles that meet only at a corner are not neighbors, and the corners are drawn shaved off.
+ * A tile is labelled by its axes (see `axes`), which are worked out from its place and never stored.
  *
  * @typedef {'triadic' | 'tetradic' | 'hexadic'} Tessellation
  * @typedef {{ q: number, r: number }} Place
@@ -43,6 +44,26 @@ export function neighbors(t, { q, r }) {
 
 /** @param {Tessellation} t @param {Place} a @param {Place} b */
 export const adjacent = (t, a, b) => neighbors(t, a).some((n) => n.q === b.q && n.r === b.r);
+
+/**
+ * A tile's axis label: a number for each direction the tessellation runs, all 0 for the middle tile.
+ * - tetradic: [q, r]. Neighbors differ by 1 in one number.
+ * - triadic: [a, b, c], which add to 0 on a tile pointing up and 1 on one pointing down. Neighbors differ by 1 in one
+ *   number.
+ * - hexadic: [a, b, c], which add to 0. Neighbors differ by 1 in two numbers, one up and one down.
+ * @param {Tessellation} t @param {Place} p @returns {number[]}
+ */
+export function axes(t, p) {
+	const { q, r } = p;
+	if (t === 'tetradic') return [q, r];
+	// (taken from 0, so that none comes out as -0)
+	if (t === 'hexadic') return [q, r, 0 - q - r];
+	const down = pointsUp(p) ? 0 : 1;
+	return [(q - r + down) / 2, (down - q - r) / 2, r];
+}
+
+/** An axis label as it is written, e.g. "(1, 0, -1)". @param {Tessellation} t @param {Place} p */
+export const axisLabel = (t, p) => `(${axes(t, p).join(', ')})`;
 
 /** the length of a tile's side on the board, in the board's own units (sized so that each holds a like amount of text) */
 export const SIDE = { triadic: 340, tetradic: 210, hexadic: 132 };
@@ -163,3 +184,10 @@ export function openPlaces(t, taken) {
 	for (const p of taken) for (const n of neighbors(t, p)) if (!full.has(placeKey(n))) open.set(placeKey(n), n);
 	return [...open.values()];
 }
+
+/**
+ * Whether an empty place can take a new bead on a board with `beads` of them. The first goes in the middle; once there
+ * is one, a bead may go anywhere, detached or not.
+ * @param {number} beads @param {Place} p
+ */
+export const takesNewBead = (beads, p) => beads > 0 || (p.q === 0 && p.r === 0);

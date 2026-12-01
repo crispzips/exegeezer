@@ -50,6 +50,8 @@ A non-linear text is made of **beads** and **linkages**.
 - A paragraph bubble is written in the beadwork, or **loaded from Exegeezer**: a copy of one paragraph of a **public** linear text whose words you may read, one paragraph at a time. Private comments can't be loaded. Editing the copy leaves the original alone. Where the text came from, and its rights, come with it.
 - A **text bubble** stands for a text in Exegeezer that you may read. It shows that text's title, authors and publication date (none for an unpublished text), never its words, and can't be opened out into bubbles. The text itself can be opened in a new Superscript tab. Texts can't be brought in from outside as bubbles, and a beadwork can't hold a bubble of itself.
 - A reader who may not read a bubbled text sees its bubble blurred and marked **Confidential**, and is told nothing about it. Paragraph bubbles are seen by whoever may read the beadwork.
+- The **first bead** goes in the middle of the board. After that a bead can go on any empty tile. A **detached** bead, sharing no side with another, can't be linked until it has a neighbor.
+- Every tile has an **axis label**, which is its place and doesn't change: a number for each direction the tessellation runs, all zeros for the middle tile. In **tetradic** beadwork, `(x, y)`, counting right and down, and neighbors differ by 1 in one number. In **triadic**, `(a, b, c)`, adding to 0 on a tile pointing up and 1 on one pointing down, and neighbors differ by 1 in one number. In **hexadic**, `(a, b, c)`, adding to 0, and neighbors differ by 1 in two numbers, one up and one down.
 - A bead that is deleted is removed, with its linkages.
 - A text can't be deleted while it is a bead in anybody's beadwork (see [held texts](#held-texts)). Once it is recanted or burned, its bubble stays as a **ghost bead**, marked **Recanted** or **Burned**, with the title, authors and publication date it showed. The authors' names are kept as they were at the time. A reader who may not read the text still sees **Confidential**.
 - Neighbors need no explanation. A **linkage** gives their shared side one: a title, a description, tags and a direction (none, either way, or both), all optional. There is at most one to a side.
@@ -607,10 +609,11 @@ The title bar shows the beadwork's polygon, and the same whole-text buttons as a
 On the board:
 
 - **Drag** to move over it. **Scroll** to move, or with Cmd/Ctrl to zoom.
+- Every bead shows its tile's [axis label](#beadwork). In writing mode so do the outlined empty places, and the empty place you point at or drag a bead over.
 - **Click a bead** to open it. In reading mode it can only be read.
 - A text bubble's **Open in a new tab** button (point at the bubble, or open it) opens its text in Superscript.
 - In writing mode:
-  - **Click an empty place**, then choose a new paragraph, **Load a paragraph from Exegeezer**, or a text bubble. Dashed outlines mark the empty places next to beads.
+  - **Click an empty place**, then choose a new paragraph, **Load a paragraph from Exegeezer**, or a text bubble. A board with no beads takes one only at the dashed outline in the middle. After that any empty place will do, and the outlines mark those next to beads.
   - A new paragraph opens to be written. Its fields save as you leave them, Esc puts a field back, and a paragraph left empty is removed.
   - [Loading a paragraph](#loading-a-paragraph) is described below.
   - A **text bubble** is chosen from the texts you may read, searched by title.

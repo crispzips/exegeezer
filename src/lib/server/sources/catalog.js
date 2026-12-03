@@ -7,12 +7,14 @@
  * `HUMAN_SOURCES` are places that ask for human visitors, require a key or a login, offer only
  * metadata, or publish no API. exegeezer never fetches from them: it lists them, and links to
  * each one's own instructions, so a person can fetch a text there and upload the file instead.
- * Verified 2026-11-22; check each place's own pages for current terms.
+ * Verified 2026-11-22 (the role-playing game sources 2026-12-03); check each place's own pages for current terms.
  */
 
-/** @typedef {{ id: string, name: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, needsContact?: boolean, structured?: boolean }} OpenSource */
+/** @typedef {{ label: string, url: string }} Policy where a source says how its texts may be used: its terms, copyright page or licence */
+/** @typedef {{ id: string, name: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean }} OpenSource */
+/* `policy`: shown with the source and with each of its search results, so users know what they may do with a text; `policyNote`: said instead, where a source publishes none */
 /* `structured`: the text is imported with real headings (chapters, sections), not just a title and plain paragraphs */
-/** @typedef {{ id: string, name: string, kind: string, description: string, why: string, homepage: string, instructions: { label: string, url: string }[] }} HumanSource */
+/** @typedef {{ id: string, name: string, kind: string, description: string, why: string, homepage: string, policy?: Policy, instructions: { label: string, url: string }[] }} HumanSource */
 
 /** @type {OpenSource[]} */
 export const OPEN_SOURCES = [
@@ -23,6 +25,7 @@ export const OPEN_SOURCES = [
 		description: 'Millions of scanned books, pamphlets and periodicals. Only openly downloadable items are offered (lending-library scans are left out). Text is machine-scanned, so expect some errors.',
 		searchHint: 'Title or author',
 		homepage: 'https://archive.org/',
+		policy: { label: 'Terms of use', url: 'https://archive.org/about/terms.php' },
 		docs: 'https://archive.org/developers/'
 	},
 	{
@@ -32,6 +35,7 @@ export const OPEN_SOURCES = [
 		description: 'Volunteer-proofread public-domain texts (English edition). A work made of many chapter pages is imported whole, chapter by chapter.',
 		searchHint: 'Title of a work',
 		homepage: 'https://en.wikisource.org/',
+		policy: { label: 'Copyright policy', url: 'https://en.wikisource.org/wiki/Wikisource:Copyright_policy' },
 		docs: 'https://www.mediawiki.org/wiki/API:Etiquette',
 		structured: true,
 		needsContact: true // Wikimedia throttles automated clients that give no contact in their User-Agent
@@ -43,6 +47,7 @@ export const OPEN_SOURCES = [
 		description: 'A free database of a few thousand English poems by classic poets.',
 		searchHint: 'Poem title or poet',
 		homepage: 'https://poetrydb.org/',
+		policyNote: 'PoetryDB publishes no usage policy.',
 		docs: 'https://github.com/thundercomb/poetrydb#readme'
 	},
 	{
@@ -52,6 +57,7 @@ export const OPEN_SOURCES = [
 		description: 'Free, collaboratively written textbooks (English edition). A book is imported whole, chapter by chapter, up to 100 chapters.',
 		searchHint: 'Title of a book or subject',
 		homepage: 'https://en.wikibooks.org/',
+		policy: { label: 'Copyrights', url: 'https://en.wikibooks.org/wiki/Wikibooks:Copyrights' },
 		docs: 'https://www.mediawiki.org/wiki/API:Etiquette',
 		structured: true,
 		needsContact: true // same Wikimedia rule as Wikisource
@@ -63,6 +69,7 @@ export const OPEN_SOURCES = [
 		description: 'The daily journal of the US government: proposed and final rules, agency notices, executive orders. Government works are in the public domain.',
 		searchHint: 'Topic, agency or title',
 		homepage: 'https://www.federalregister.gov/',
+		policy: { label: 'About this site (copyright)', url: 'https://www.federalregister.gov/reader-aids/government-policy-and-ofr-procedures/about-this-site' },
 		docs: 'https://www.federalregister.gov/developers/documentation/api/v1',
 		structured: true
 	},
@@ -73,6 +80,7 @@ export const OPEN_SOURCES = [
 		description: 'The current text of US federal regulations, section by section. Tick several sections to string them together in order. An unofficial, continuously updated edition.',
 		searchHint: 'Words in a regulation',
 		homepage: 'https://www.ecfr.gov/',
+		policy: { label: 'Legal status', url: 'https://www.ecfr.gov/reader-aids/understanding-the-ecfr/what-is-the-ecfr' },
 		docs: 'https://www.ecfr.gov/developers/documentation/api/v1',
 		structured: true
 	},
@@ -83,6 +91,7 @@ export const OPEN_SOURCES = [
 		description: 'Full-text research articles from PubMed Central’s open-access subset (PubMed itself holds only abstracts, which are not included). Each keeps its own license, shown in the imported details, and some forbid commercial reuse.',
 		searchHint: 'Topic, title or author',
 		homepage: 'https://pmc.ncbi.nlm.nih.gov/',
+		policy: { label: 'Copyright notice', url: 'https://pmc.ncbi.nlm.nih.gov/about/copyright/' },
 		docs: 'https://www.ncbi.nlm.nih.gov/books/NBK25497/',
 		structured: true
 	},
@@ -93,6 +102,7 @@ export const OPEN_SOURCES = [
 		description: 'The documentation of a few hundred languages, libraries and tools in one place (JavaScript, Python, Svelte, CSS, Node and more). Search a name for its whole documentation or a section of it, or a name and a topic (like "react hooks") for single pages. Code stays as code. Each project’s own license applies.',
 		searchHint: 'A language or library, then optionally a topic',
 		homepage: 'https://devdocs.io/',
+		policy: { label: 'Each documentation set’s licence', url: 'https://github.com/freeCodeCamp/devdocs/blob/main/COPYRIGHT' },
 		docs: 'https://github.com/freeCodeCamp/devdocs#readme',
 		structured: true
 	},
@@ -103,7 +113,30 @@ export const OPEN_SOURCES = [
 		description: 'Documentation sites that publish their docs as plain Markdown: a guide listing the pages (at /llms.txt on the site) and sometimes everything in one file. Search a site’s name (Svelte, Stripe, Vite…) or its address (svelte.dev). Only sites that have published a guide work.',
 		searchHint: 'A documentation site’s name or address',
 		homepage: 'https://llmstxt.org/',
+		policyNote: 'Each documentation site’s own terms apply.',
 		docs: 'https://llmstxt.org/',
+		structured: true
+	},
+	{
+		id: 'cairn',
+		name: 'Cairn',
+		kind: 'Tabletop role-playing game: adventures, setting and rules',
+		description: 'An open fantasy role-playing game by Yochai Gal: its adventures (the Cairn Adventure Series), the Warden’s Guide of setting seeds, dungeons, factions and monsters, and the rules. All CC BY-SA 4.0, so a text they go into takes that licence. Search “cairn” for everything.',
+		searchHint: 'A page, like “dungeon seeds”, or “cairn” for all',
+		homepage: 'https://cairnrpg.com/',
+		policy: { label: 'Licensing FAQ', url: 'https://cairnrpg.com/third-party/third-party-content/' },
+		docs: 'https://github.com/yochaigal/cairn',
+		structured: true
+	},
+	{
+		id: 'datasworn',
+		name: 'Ironsworn (Datasworn)',
+		kind: 'Tabletop role-playing game: settings, oracles and moves',
+		description: 'Shawn Tomkin’s Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time: atlases, truths, folk, delve sites, oracle tables, moves. Each part keeps its own licence: the rules and oracles are mostly CC BY 4.0, Ironsworn’s setting and most of Sundered Isles CC BY-NC-SA 4.0 (shown with each result).',
+		searchHint: 'A collection, like “truths” or “ironlands”',
+		homepage: 'https://ironswornrpg.com/',
+		policy: { label: 'Ironsworn licensing', url: 'https://tomkinpress.com/pages/licensing' },
+		docs: 'https://github.com/rsek/datasworn',
 		structured: true
 	}
 ];
@@ -173,5 +206,35 @@ export const HUMAN_SOURCES = [
 		why: 'No public API is published; the site is plain pages meant for reading.',
 		homepage: 'https://sacred-texts.com/',
 		instructions: [{ label: 'About the archive', url: 'https://sacred-texts.com/' }]
+	},
+	{
+		id: 'basic-fantasy',
+		name: 'Basic Fantasy RPG',
+		kind: 'Tabletop role-playing game: adventures and rules',
+		description: 'A free old-school fantasy game with dozens of adventure modules and campaigns, written by its community. Its text and maps are CC BY-SA, so a text they go into takes that licence.',
+		why: 'The site sits behind a check that turns automated clients away, and the adventures are PDF files, which can’t be uploaded yet.',
+		homepage: 'https://www.basicfantasy.org/',
+		policy: { label: 'Licence its books give (CC BY-SA 4.0)', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+		instructions: [{ label: 'Downloads', url: 'https://www.basicfantasy.org/downloads.html' }]
+	},
+	{
+		id: 'one-page-dungeon',
+		name: 'One Page Dungeon Contest',
+		kind: 'Tabletop role-playing game: one-page adventures',
+		description: 'Hundreds of short adventures entered in a yearly contest since 2009, each released under a Creative Commons ShareAlike licence (the version differs by year).',
+		why: 'No API is published, and the entries are single-page PDFs made mostly of maps, which can’t be uploaded yet.',
+		homepage: 'https://www.dungeoncontest.com/',
+		policy: { label: 'Contest rules (entries are CC BY-SA)', url: 'https://itch.io/jam/one-page-dungeon-contest' },
+		instructions: [{ label: 'Entries on itch.io', url: 'https://itch.io/jam/one-page-dungeon-contest/entries' }]
+	},
+	{
+		id: 'flow',
+		name: 'Free, Libre and Open Works',
+		kind: 'A catalogue of openly licensed games and settings',
+		description: 'Over a thousand works, most of them tabletop role-playing games and supplements, each listed with its licence. Check a work’s licence before using it: some listed are only partly open.',
+		why: 'It is a catalogue that links to works hosted elsewhere, in many formats, rather than a source of texts.',
+		homepage: 'https://sanglorian.github.io/flow/',
+		policy: { label: 'What it counts as free', url: 'https://sanglorian.github.io/flow/defining-freedom' },
+		instructions: [{ label: 'Tabletop role-playing works', url: 'https://sanglorian.github.io/flow/tabletop-roleplaying' }]
 	}
 ];

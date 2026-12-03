@@ -81,6 +81,7 @@ A non-linear text is made of **beads** and **linkages**, and its beads can be gr
 | Tags | See [Tags](#tags) |
 | Rally type | Recorded when a text's first [rally](#rally) was run. "Compose" is the only type in use so far |
 | Imported details | For imported text: its source, author, publisher, licence, rights and the like |
+| Licence | Only for a text holding a work under a Creative Commons ShareAlike licence, which it then carries (see [ShareAlike licences](#sharealike-licences)) |
 | Created, last changed | Dates |
 
 A text's **head** is its information (title, description, authors, editors, renunciations, status, tags, dates and imported details). Its **tail** is the commentaries on it. Anyone who may read a text may read its head, whatever has happened to its words.
@@ -521,7 +522,7 @@ A new text asks for a **name** and **visibility** before it is first saved. "Fro
 | --- | --- |
 | Browse Computer | Text, Markdown, XML and Word (`.docx`) files |
 | From Your Texts | Brings in a public text's body only |
-| From Open Libraries | Internet Archive, Wikisource, PoetryDB, Wikibooks, Federal Register, eCFR, PubMed, DevDocs and Markdown documentation sites. Several sources can be searched at once, and several results imported as one text. Other libraries are listed with instructions for fetching from them yourself |
+| From Open Libraries | Internet Archive, Wikisource, PoetryDB, Wikibooks, Federal Register, eCFR, PubMed, DevDocs, Markdown documentation sites, and two tabletop role-playing games: Cairn (its adventures, Warden's Guide, rules and monsters) and Ironsworn (Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time, from Datasworn). Several sources can be searched at once, and several results imported as one text. Every source, and every search result, links to the source's own page on how its texts may be used (its terms, copyright page or licence), or says that it publishes none. Other libraries are listed with instructions for fetching from them yourself |
 
 Each line of an imported file becomes a paragraph, and Markdown headings become sections. A fenced code block stays whole.
 
@@ -532,6 +533,10 @@ Before importing you see a **preview**, where you can:
 - **inject** the text: **Prepend**, **Append** or **Replace**. Replacing with a file or library text starts a new text.
 
 Where an imported text came from, and its rights, are saved with it and shown under **About this text**.
+
+#### ShareAlike licences
+
+A work under a Creative Commons ShareAlike licence (CC BY-SA, or CC BY-NC-SA) may be adapted only if what is made from it is offered under the same licence. So a text it comes into carries that licence, version 4.0, and keeps it; so do its forks and any beadwork a paragraph of it is copied into. Before that happens the user is told what the licence will be and why the law requires it, and may go back. A text can't carry both: bringing a CC BY-NC-SA work into a CC BY-SA text, or the reverse, is refused. A public-domain work is never one, though Wikisource calls its transcriptions CC BY-SA. Holding a text as a bubble bead copies none of it, so it gives the beadwork no licence.
 
 ### The Map
 

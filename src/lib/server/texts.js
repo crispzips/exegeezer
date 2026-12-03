@@ -12,6 +12,7 @@ import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
+import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
@@ -438,6 +439,8 @@ export async function saveText(id, locals, { base, save, changes }, addDetails =
 		if (row.lastSave === save) return { version: row.version };
 		if (isLocked(row)) return isSealed(row) ? 'sealed' : 'locked';
 		if (row.version !== base) return 'stale';
+		// a work under one ShareAlike licence never comes into a text that carries the other (see licenses.js)
+		if (bringingIn(/** @type {Record<string, string>[] | null} */ (row.importedDetails), addDetails).conflict) return { problem: CONFLICT_MESSAGE };
 		const had = await itemsOf(id, tx);
 		const items = parseItems(applyChanges(had, changes));
 		if (!items) return { problem: "The changes don't fit the saved text. Reload the page." };

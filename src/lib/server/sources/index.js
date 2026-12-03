@@ -9,6 +9,8 @@ import * as ecfr from './ecfr.js';
 import * as pubmed from './pubmed.js';
 import * as devdocs from './devdocs.js';
 import * as markdownDocs from './markdownDocs.js';
+import * as cairn from './cairn.js';
+import * as datasworn from './datasworn.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
@@ -23,7 +25,7 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 /** @typedef {{ wholeOnly?: boolean }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn };
 
 /**
  * The sources, each with whether it can be used on this server right now.

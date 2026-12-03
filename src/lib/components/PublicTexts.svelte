@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { Scroll, MessageCircleReply, MessageBubblePlus, MessageBubbleEdit, GitBranch } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import { shareAlike, detailsOf } from '#lib/shareAlike.svelte.js';
 
 	/**
 	 * The public texts listed on a persona's or user's page, palimpsests included. Texts that say what the viewer
@@ -46,6 +47,8 @@
 		if (busy) return;
 		busy = true;
 		problem = '';
+		// a fork carries the text's licence (see licenses.js)
+		if (route === 'fork' && !(await shareAlike.agree([], await detailsOf(id)))) return void (busy = false);
 		try {
 			const res = await fetch(`/api/texts/${id}/${route}`, { method: 'POST' });
 			const body = await res.json().catch(() => null);

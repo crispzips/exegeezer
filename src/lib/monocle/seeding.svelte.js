@@ -1,5 +1,6 @@
 import { toItems, withFrontmatter } from './items.js';
 import { breathe } from './loadText.svelte.js';
+import { shareAlike } from '#lib/shareAlike.svelte.js';
 
 /** The tree of round buttons shown with no text open, and seeding a new text (fresh, or from an existing one). */
 export class Seeding {
@@ -95,6 +96,8 @@ export class Seeding {
     /** @param {string} title @param {string} visibility */
     makeNow = async (title, visibility) => {
         const { doc, load } = this.monocle;
+        // the new text takes the licence of any ShareAlike work it is seeded from (see licenses.js)
+        if (!(await shareAlike.agree([], $state.snapshot(load.details)))) return;
         if (load.keepCopy && load.source !== 'own') {
             try {
                 await load.saveOriginalCopy();

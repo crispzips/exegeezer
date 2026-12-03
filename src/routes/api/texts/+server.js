@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import { createText, isRallyStyle, isVisibility, listTexts, parseImportedDetails, parseItems, tooLong } from '#lib/server/texts.js';
 import { jsonOf } from '#lib/server/reply.js';
 import { isTessellation } from '#lib/tiling.js';
+import { CONFLICT_MESSAGE, textLicense } from '#lib/licenses.js';
 
 /** The requester's texts, most recently changed first. */
 export async function GET({ locals }) {
@@ -23,6 +24,7 @@ export async function POST({ request, locals }) {
 	if (!title) error(400, 'A text needs a title');
 	const importedDetails = parseImportedDetails(body.importedDetails);
 	if (!importedDetails) error(400, 'importedDetails must be a list of entries with short text fields');
+	if (textLicense(importedDetails).conflict) error(409, CONFLICT_MESSAGE);
 	const tessellation = body.tessellation ?? null;
 	if (tessellation !== null && !isTessellation(tessellation)) error(400, "tessellation must be 'triadic', 'tetradic' or 'hexadic'");
 	if (tessellation && items.length) error(400, 'A beadwork starts with no items');

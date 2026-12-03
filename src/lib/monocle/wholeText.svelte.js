@@ -1,4 +1,5 @@
 import { isPermanent } from '#lib/textStatus.js';
+import { shareAlike, detailsOf } from '#lib/shareAlike.svelte.js';
 
 /** The whole-text menu in the title bar: about, settings, fork, delete, wipe clean and repressing. */
 export class WholeText {
@@ -47,6 +48,8 @@ export class WholeText {
         const { doc } = this.monocle;
         const id = doc.id;
         if (!id) return;
+        // a fork carries the text's licence (see licenses.js)
+        if (!(await shareAlike.agree([], await detailsOf(id)))) return;
         try {
             await doc.queue; // let any save in flight finish first
             const res = await fetch(`/api/texts/${id}/fork`, { method: 'POST' });

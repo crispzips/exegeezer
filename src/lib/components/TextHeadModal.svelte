@@ -1,5 +1,6 @@
 <script>
 	import { isWebAddress } from '#lib/utilities/webAddress.js';
+	import { textLicense } from '#lib/licenses.js';
 
 	/**
 	 * A text's head (its metadata), which anyone who may read the text may read, whatever has become of its words.
@@ -82,6 +83,12 @@
 					{#if head.tags.length}<dt class="text-grey3">Tags</dt><dd>{head.tags.join(', ')}</dd>{/if}
 					<dt class="text-grey3">Created</dt><dd>{fmt(head.createdAt)}</dd>
 					<dt class="text-grey3">Last changed</dt><dd>{fmt(head.updatedAt)}</dd>
+					{#if textLicense(head.importedDetails).license}
+						{@const l = textLicense(head.importedDetails)}
+						<!-- forced by the ShareAlike works it holds (licenses.js) -->
+						<dt class="text-grey3">Licence</dt>
+						<dd><a href={l.license?.url} target="_blank" rel="noopener noreferrer" class="underline">{l.license?.name}</a>, because it holds {l.works.map((w) => w.title || w.source).join('; ')}</dd>
+					{/if}
 				</dl>
 				{#each head.credits as c, i (i)}
 					{#if c.attribution}<p class="text-xs text-grey3">{c.attribution}{#if c.licenseUrl}{' '}<a href={c.licenseUrl} target="_blank" rel="noopener noreferrer" class="underline">Licence</a>{/if}</p>{/if}

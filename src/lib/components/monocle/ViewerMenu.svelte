@@ -62,9 +62,9 @@
             </div>
         {/if}
     {:else}
-    <!-- with no text open there is nothing to load into: the Seed a text button starts one -->
+    <!-- with no text open there is nothing to load into: the Seed a text button starts one (a blank text, wiped clean, is still open) -->
     <!-- loading puts text into the open one, so not while commenting -->
-    {#if !doc.noText}
+    {#if !doc.noText || doc.blank}
     <button
         onclick={load.open}
         aria-label="Load text"

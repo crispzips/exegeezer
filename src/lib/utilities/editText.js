@@ -304,7 +304,7 @@ export function gapIndex(list, targetId, place, flat) {
 
 /**
  * How many paragraphs are dangling: not inside any section (before the first header, or in a text with
- * no headers at all). Paragraphs have to be inside sections, so an edit must never raise this number.
+ * no headers at all). An import uses it to tell whether it brought new text above the first header.
  * @param {Para[]} list
  */
 export function danglingCount(list) {

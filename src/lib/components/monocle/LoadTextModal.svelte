@@ -25,12 +25,12 @@
         <!-- Load sources: each is its own button, centered until a text is loaded, then top-left -->
         <div class={!loaded ? 'pointer-events-none absolute inset-x-0 top-1/2 z-40 flex -translate-y-1/2 justify-center' : 'inline-block'}>
             <div class="pointer-events-auto relative z-50 inline-flex gap-5">
-                <!-- a computer file or the web comes in as content for a text that already exists (or to seed a new one), so with no text open only your own texts and other exegeezers' texts are offered -->
-                {#if !doc.noText || load.forSeeding}
+                <!-- a computer file or the web comes in as content for a text that already exists (or to seed a new one), so with no text open (a blank one counts as open) only your own texts and other exegeezers' texts are offered -->
+                {#if !doc.noText || doc.blank || load.forSeeding}
                 <UploadButton bind:uploadedfiles={load.uploadedfiles} onloaded={load.onFileLoaded} small={loaded} active={loaded && load.source === 'computer'} />
                 {/if}
                 <SourceButton name="From Your Texts" onclick={() => (load.ownTextsOpen = true)} small={loaded} active={loaded && load.source === 'own'}><Swatch width={loaded ? 22 : 40} height={loaded ? 22 : 40} /></SourceButton>
-                {#if !doc.noText || load.forSeeding}
+                {#if !doc.noText || doc.blank || load.forSeeding}
                 <SourceButton name="From Open Libraries" onclick={() => (load.openSourcesOpen = true)} small={loaded} active={loaded && load.source === 'web'}><GlobeAlt2 width={loaded ? 22 : 40} height={loaded ? 22 : 40} /></SourceButton>
                 {/if}
                 <SourceButton name="From Other Exegeezers" tipAlign="right" small={loaded}><Mesh width={loaded ? 22 : 40} height={loaded ? 22 : 40} /></SourceButton>

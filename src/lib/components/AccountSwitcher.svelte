@@ -6,6 +6,8 @@
 	let open = $state(false);
 	let busy = $state(false);
 	let message = $state('');
+	/** @type {HTMLDivElement | undefined} */
+	let box = $state();
 
 	/** @param {object} body */
 	async function post(body) {
@@ -29,7 +31,12 @@
 	const label = (/** @type {{ name: string, email: string }} */ a) => a.name || a.email;
 </script>
 
-<div class="fixed bottom-3 left-3 z-50 text-sm">
+<svelte:window
+	onpointerdown={(e) => { if (open && e.target instanceof Node && !box?.contains(e.target)) open = false; }}
+	onkeydown={(e) => { if (open && e.key === 'Escape') open = false; }}
+/>
+
+<div bind:this={box} class="fixed bottom-3 left-3 z-50 text-sm">
 	{#if open}
 		<div class="raised mb-2 w-72 rounded-xl p-2 shadow-lg">
 			<p class="px-2 py-1 text-xs text-grey3">Switch account (admin)</p>

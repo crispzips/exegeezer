@@ -55,6 +55,8 @@
 	/** a download is under way, so the dialog is locked */
 	const busy = $derived(!!importing || batchDone !== null);
 	const shown = $derived(sources?.filter((s) => !structuredOnly || s.structured) ?? []);
+	/** each source by its id, for the usage policy shown with its results */
+	const sourceById = $derived(new Map((sources ?? []).map((s) => [s.id, s])));
 	const pickedIndex = $derived(new Map(picked.map((p, i) => [`${p.source}\u0000${p.id}`, i])));
 	/** the sources a search goes to: ticked, shown, and switched on */
 	const active = $derived(shown.filter((s) => s.available && chosen.includes(s.id)));
@@ -204,6 +206,10 @@
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- every link here leaves the app for an outside site -->
+<!-- a source's usage policy: a link to its own page on how its texts may be used, or a note where it publishes none -->
+{#snippet policy(/** @type {{ name: string, policy?: { label: string, url: string }, policyNote?: string }} */ s)}
+	{#if s.policy}<a href={s.policy.url} target="_blank" rel="noopener noreferrer" aria-label="{s.name}: {s.policy.label} (usage policy)" class="underline">Usage policy: {s.policy.label}</a>{:else if s.policyNote}<span>{s.policyNote}</span>{/if}
+{/snippet}
 <dialog
 	bind:this={dialogEl}
 	onclose={() => (open = false)}
@@ -259,6 +265,8 @@
 				<a href={active[0].homepage} target="_blank" rel="noopener noreferrer" class="underline">Visit</a>
 				·
 				<a href={active[0].docs} target="_blank" rel="noopener noreferrer" class="underline">How its access works</a>
+				·
+				{@render policy(active[0])}
 			</p>
 		{:else if active.length > 1}
 			<p class="mt-2 shrink-0 text-xs text-taupe4">Searching {active.length} sources at once: {active.map((a) => a.name).join(', ')}. Each result shows which one it is from.</p>
@@ -311,6 +319,8 @@
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium">{r.title}</div>
 							<div class="truncate text-xs text-taupe4">{[r.author, r.detail].filter(Boolean).join(' · ')}</div>
+							<!-- what may be done with the text: the source's own word on it -->
+							{#if sourceById.get(r.source)}<div class="truncate text-xs text-taupe4">{@render policy(sourceById.get(r.source))}</div>{/if}
 						</div>
 						<span class="shrink-0 rounded bg-taupe2 px-1.5 py-0.5 text-[10px]">{r.sourceName}</span>
 						<a href={r.url} target="_blank" rel="noopener noreferrer" aria-label="Open {r.title} on {r.sourceName}" class="rounded-md p-1 hover:bg-taupe2"><ArrowUpRightSquare width={16} height={16} /></a>
@@ -335,6 +345,7 @@
 							<span class="text-xs text-taupe4"> · {h.kind}</span>
 							<p class="text-xs">{h.description}</p>
 							<p class="text-xs text-taupe4">{h.why}</p>
+							{#if h.policy}<p class="text-xs">{@render policy(h)}</p>{/if}
 							<p class="mt-0.5 text-xs">
 								{#each h.instructions as ins, i (ins.url)}{i ? ' · ' : ''}<a href={ins.url} target="_blank" rel="noopener noreferrer" class="underline">{ins.label}</a>{/each}
 							</p>

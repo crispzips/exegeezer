@@ -1,3 +1,5 @@
+import { shareAlike, detailsOf } from '#lib/shareAlike.svelte.js';
+
 /**
  * Changes to a beadwork, and the windows open over its board. Each change goes to the server as it is made, which
  * answers with the beadwork as it then is: there is no autosave and no undo.
@@ -104,7 +106,12 @@ export class Beading {
 
     /** A copy of another text's paragraph at an empty place.
      * @param {{ q: number, r: number }} place @param {{ textId: string, paragraphId: string }} from */
-    addLoaded = ({ q, r }, from) => this.send('/beads', 'POST', { q, r, from });
+    addLoaded = async ({ q, r }, from) => {
+        // a paragraph of a ShareAlike work gives its licence to the beadwork (see licenses.js): the user is told first
+        const [had, add] = await Promise.all([detailsOf(this.monocle.doc.id), detailsOf(from.textId)]);
+        if (!(await shareAlike.agree(had, add))) return;
+        return this.send('/beads', 'POST', { q, r, from });
+    };
 
     /** A text bubble at an empty place. @param {{ q: number, r: number }} place @param {string} textId */
     addText = ({ q, r }, textId) => this.send('/beads', 'POST', { q, r, textId });

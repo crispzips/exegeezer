@@ -6,6 +6,7 @@ import { danglingCount, insertAt } from '#lib/utilities/editText.js';
 import { toItems, withFrontmatter } from './items.js';
 import { newStanding } from './document.svelte.js';
 import { Saved } from './saved.svelte.js';
+import { shareAlike, detailsOf } from '#lib/shareAlike.svelte.js';
 
 /** a frame is painted and the event loop has had a turn: the overlay is on screen and input has been handled before heavy work starts */
 // (animation frames pause while the tab is hidden, so a short timer stands in for the frame and the work never waits on one)
@@ -206,6 +207,10 @@ export class LoadText {
     inject = async (where) => {
         const { doc } = this.monocle;
         if (this.paragraphs.length === 0) return;
+        // works under a ShareAlike licence give it to the text they come into: the user is told first, and may go back
+        const intoNew = this.injectGap === null && (doc.items.length === 0 || where === 'replace') && (this.source !== 'own' || doc.noText);
+        const had = intoNew ? [] : [...(await detailsOf(doc.id)), ...doc.pendingDetails];
+        if (!(await shareAlike.agree(had, $state.snapshot(this.details)))) return;
         if (this.keepCopy && this.source !== 'own') {
             try {
                 await this.saveOriginalCopy();

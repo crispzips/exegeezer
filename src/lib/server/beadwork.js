@@ -8,6 +8,7 @@ import { LIMITS } from '#lib/limits.js';
 import { adjacent, isPlace, takesNewBead } from '#lib/tiling.js';
 import { isRegionColor } from '#lib/regions.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
+import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 
 /**
  * Beadwork, a non-linear text (see db/schema.js and tiling.js). The rules kept here:
@@ -264,6 +265,7 @@ export async function addBead(textId, locals, { q, r, textId: bubbled, from }) {
 		const [{ n }] = await tx.select({ n: sql`count(*)::int`.mapWith(Number) }).from(bead).where(eq(bead.textId, textId));
 		if (n >= MAX_BEADS) return refuse(409, `A text holds at most ${MAX_BEADS.toLocaleString('en-US')} beads.`);
 		if (!takesNewBead(n, { q: x, r: y })) return refuse(409, 'The first bead goes in the middle.');
+		if (source && bringingIn(/** @type {Record<string, string>[] | null} */ (row.importedDetails), source.details).conflict) return refuse(409, CONFLICT_MESSAGE);
 		if (bubbled !== undefined) {
 			if (typeof bubbled !== 'string' || !UUID.test(bubbled)) return refuse(400, 'Choose a text.');
 			if (bubbled === textId) return refuse(400, "A text can't hold a bubble of itself.");

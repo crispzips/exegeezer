@@ -324,9 +324,12 @@
 						</div>
 						<span class="shrink-0 rounded bg-taupe2 px-1.5 py-0.5 text-[10px]">{r.sourceName}</span>
 						<a href={r.url} target="_blank" rel="noopener noreferrer" aria-label="Open {r.title} on {r.sourceName}" class="rounded-md p-1 hover:bg-taupe2"><ArrowUpRightSquare width={16} height={16} /></a>
-						<button onclick={() => importText(r)} disabled={!!importing || batchDone !== null || r.tooBig} class="shrink-0 rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
-							{importing === `${r.source}\u0000${r.id}` ? 'Importing…' : 'Import'}
-						</button>
+						<!-- while texts are ticked, the selection's own button is the only way in: a row's Import would bring just that row and drop the rest -->
+						{#if !picked.length}
+							<button onclick={() => importText(r)} disabled={!!importing || batchDone !== null || r.tooBig} class="shrink-0 rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
+								{importing === `${r.source}\u0000${r.id}` ? 'Importing…' : 'Import'}
+							</button>
+						{/if}
 					</li>
 				{/each}
 			</ul>

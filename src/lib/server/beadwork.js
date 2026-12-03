@@ -1,11 +1,12 @@
 import { and, asc, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { bead, linkage, linkageTag, paragraph, tag, text_, textItem } from '#lib/server/db/schema.js';
+import { bead, linkage, linkageTag, paragraph, region, regionBead, tag, text_, textItem } from '#lib/server/db/schema.js';
 import { UUID, readableBy, standing } from '#lib/server/access.js';
 import { loadText, namedAuthors, withDetails } from '#lib/server/texts.js';
 import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { LIMITS } from '#lib/limits.js';
 import { adjacent, isPlace, takesNewBead } from '#lib/tiling.js';
+import { isRegionColor } from '#lib/regions.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
 
 /**
@@ -23,6 +24,9 @@ import { isLocked, lockedMessage } from '#lib/textStatus.js';
  * - a paragraph bead is written in the beadwork, or begins as a copy of one paragraph of a public linear text,
  *   bringing that text's imported details (its source and rights) with it. Nothing is copied from a private text, nor
  *   a private comment
+ * - a region is a group of the beadwork's beads, with a title and a description, both optional, and a colour: one of the
+ *   theme's accents, chosen or picked for it (regions.js). Regions don't nest, and needn't be contiguous. A bead may be
+ *   in several, or none; it stays in them when moved, and leaves them when removed. A region may be empty
  */
 
 /** @typedef {Parameters<Parameters<typeof db.transaction>[0]>[0]} Tx */
@@ -34,20 +38,22 @@ import { isLocked, lockedMessage } from '#lib/textStatus.js';
  *   | { kind: 'withheld' }
  * )} Bead
  * @typedef {{ id: string, a: string, b: string, title: string, description: string, direction: string, tags: string[] }} Linkage
+ * @typedef {{ id: string, title: string, description: string, color: string | null, beads: string[] }} Region
  */
 
 export const DIRECTIONS = ['none', 'ab', 'ba', 'both'];
 const MAX_BEADS = 2000;
+const MAX_REGIONS = 100;
 const CHOICES = 30;
 
 /**
- * A beadwork's beads and linkages as a user may see them. Says nothing about whether they may read the text: the
+ * A beadwork's beads, linkages and regions as a user may see them. Says nothing about whether they may read the text: the
  * caller checks that, and says whether they may see what it says (a recanted or burned text's words are withheld, its
  * shape is not).
  * @param {string} textId
  * @param {string} uid
  * @param {boolean} content
- * @returns {Promise<{ beads: Bead[], linkages: Linkage[] }>}
+ * @returns {Promise<{ beads: Bead[], linkages: Linkage[], regions: Region[] }>}
  */
 export async function beadworkOf(textId, uid, content) {
 	const rows = await db
@@ -67,10 +73,31 @@ export async function beadworkOf(textId, uid, content) {
 		.orderBy(asc(bead.r), asc(bead.q));
 	const links = await db.select().from(linkage).where(eq(linkage.textId, textId)).orderBy(asc(linkage.createdAt), asc(linkage.id));
 
+	const regions = await db.select().from(region).where(eq(region.textId, textId)).orderBy(asc(region.createdAt), asc(region.id));
+	const members = regions.length
+		? await db
+				.select({ regionId: regionBead.regionId, beadId: regionBead.beadId })
+				.from(regionBead)
+				.innerJoin(bead, eq(bead.id, regionBead.beadId))
+				.where(inArray(regionBead.regionId, regions.map((g) => g.id)))
+				// (in the order of the board, as the beads are)
+				.orderBy(asc(bead.r), asc(bead.q))
+		: [];
+	/** @param {boolean} words @returns {Region[]} */
+	const regionsAs = (words) =>
+		regions.map((g) => ({
+			id: g.id,
+			title: words ? (g.title ?? '') : '',
+			description: words ? (g.description ?? '') : '',
+			color: g.color,
+			beads: members.filter((m) => m.regionId === g.id).map((m) => m.beadId)
+		}));
+
 	if (!content) {
 		return {
 			beads: rows.map((b) => ({ id: b.id, q: b.q, r: b.r, kind: /** @type {const} */ ('withheld') })),
-			linkages: links.map((l) => ({ id: l.id, a: l.beadA, b: l.beadB, title: '', description: '', direction: 'none', tags: [] }))
+			linkages: links.map((l) => ({ id: l.id, a: l.beadA, b: l.beadB, title: '', description: '', direction: 'none', tags: [] })),
+			regions: regionsAs(false)
 		};
 	}
 
@@ -120,7 +147,8 @@ export async function beadworkOf(textId, uid, content) {
 			description: l.description ?? '',
 			direction: l.direction,
 			tags: tags.filter((t) => t.id === l.id).map((t) => t.name)
-		}))
+		})),
+		regions: regionsAs(true)
 	};
 }
 
@@ -163,7 +191,7 @@ const refuse = (status, message) => ({ ok: false, status, message });
  * @param {string} textId
  * @param {App.Locals} locals
  * @param {(tx: Tx, row: typeof text_.$inferSelect & { tessellation: import('#lib/tiling.js').Tessellation }, uid: string) => Promise<Refusal | void>} change
- * @returns {Promise<Refusal | { ok: true, version: number, beads: Bead[], linkages: Linkage[] }>}
+ * @returns {Promise<Refusal | { ok: true, version: number, beads: Bead[], linkages: Linkage[], regions: Region[] }>}
  */
 async function changing(textId, locals, change) {
 	const uid = locals.user?.id;
@@ -382,8 +410,96 @@ export function removeLinkage(textId, locals, linkageId) {
 	});
 }
 
+const NO_REGION = 'That region is no longer there.';
+
 /**
- * Give a fork of a beadwork its beads and linkages. Its paragraphs have been copied already: `paragraphs` says which
+ * What is asked of a region's title, description and colour, ready to keep.
+ * @param {Record<string, unknown>} next
+ * @returns {Refusal | { set: { title?: string | null, description?: string | null, color?: string | null } }}
+ */
+function regionSet(next) {
+	/** @type {{ title?: string | null, description?: string | null, color?: string | null }} */
+	const set = {};
+	for (const [key, max] of /** @type {const} */ ([['title', LIMITS.regionTitle], ['description', LIMITS.regionDescription]])) {
+		const value = next[key];
+		if (typeof value !== 'string') continue;
+		const words = value.replace(/\r\n/g, '\n').trim();
+		if (words.length > max) return refuse(400, `The ${key} is too long: it can be at most ${max.toLocaleString('en-US')} characters.`);
+		set[key] = words || null;
+	}
+	if (next.color !== undefined) {
+		if (next.color !== null && !isRegionColor(next.color)) return refuse(400, 'Choose a colour.');
+		set.color = /** @type {string | null} */ (next.color);
+	}
+	return { set };
+}
+
+/**
+ * The ids asked for, once each, if every one is a bead of this beadwork; null if not.
+ * @param {Tx} tx @param {string} textId @param {unknown} ids
+ */
+async function beadsOn(tx, textId, ids) {
+	if (ids === undefined) return [];
+	if (!Array.isArray(ids) || ids.length > MAX_BEADS || !ids.every((id) => typeof id === 'string' && UUID.test(id))) return null;
+	const wanted = [...new Set(ids.map((id) => /** @type {string} */ (id).toLowerCase()))];
+	if (!wanted.length) return [];
+	const rows = await tx.select({ id: bead.id }).from(bead).where(and(eq(bead.textId, textId), inArray(bead.id, wanted)));
+	return rows.length === wanted.length ? wanted : null;
+}
+
+/** @param {Tx} tx @param {string} regionId @param {string[]} beadIds */
+async function putIn(tx, regionId, beadIds) {
+	if (beadIds.length) await tx.insert(regionBead).values(beadIds.map((beadId) => ({ regionId, beadId }))).onConflictDoNothing();
+}
+
+/**
+ * A new region: any of its `title`, `description` and `color` (null or unsaid: one is picked), and the `beads` in it.
+ * @param {string} textId @param {App.Locals} locals @param {Record<string, unknown>} wanted
+ */
+export function addRegion(textId, locals, wanted) {
+	return changing(textId, locals, async (tx) => {
+		const words = regionSet(wanted);
+		if ('message' in words) return words;
+		const beads = await beadsOn(tx, textId, wanted.beads);
+		if (!beads) return refuse(404, NO_BEAD);
+		const [{ n }] = await tx.select({ n: sql`count(*)::int`.mapWith(Number) }).from(region).where(eq(region.textId, textId));
+		if (n >= MAX_REGIONS) return refuse(409, `A text holds at most ${MAX_REGIONS} regions.`);
+		// (timed as it is made, not as its transaction began, which could put it before one made while it waited)
+		const [made] = await tx.insert(region).values({ ...words.set, textId, createdAt: sql`clock_timestamp()` }).returning({ id: region.id });
+		await putIn(tx, made.id, beads);
+	});
+}
+
+/**
+ * Change a region: any of its `title`, `description` and `color`; `add` puts beads in it and `remove` takes them out.
+ * @param {string} textId @param {App.Locals} locals @param {string} regionId @param {Record<string, unknown>} next
+ */
+export function editRegion(textId, locals, regionId, next) {
+	return changing(textId, locals, async (tx) => {
+		const words = regionSet(next);
+		if ('message' in words) return words;
+		if (!UUID.test(regionId)) return refuse(404, NO_REGION);
+		const [had] = await tx.select({ id: region.id }).from(region).where(and(eq(region.textId, textId), eq(region.id, regionId)));
+		if (!had) return refuse(404, NO_REGION);
+		const add = await beadsOn(tx, textId, next.add);
+		const remove = await beadsOn(tx, textId, next.remove);
+		if (!add || !remove) return refuse(404, NO_BEAD);
+		if (Object.keys(words.set).length) await tx.update(region).set(words.set).where(eq(region.id, had.id));
+		if (remove.length) await tx.delete(regionBead).where(and(eq(regionBead.regionId, had.id), inArray(regionBead.beadId, remove)));
+		await putIn(tx, had.id, add);
+	});
+}
+
+/** Take away a region; its beads stay. @param {string} textId @param {App.Locals} locals @param {string} regionId */
+export function removeRegion(textId, locals, regionId) {
+	return changing(textId, locals, async (tx) => {
+		if (!UUID.test(regionId)) return refuse(404, NO_REGION);
+		await tx.delete(region).where(and(eq(region.textId, textId), eq(region.id, regionId)));
+	});
+}
+
+/**
+ * Give a fork of a beadwork its beads, linkages and regions. Its paragraphs have been copied already: `paragraphs` says which
  * of the fork's stands for each of the original's. Tags aren't copied.
  * @param {Tx} tx @param {string} from @param {string} to @param {Map<string, string>} paragraphs
  */
@@ -406,20 +522,28 @@ export async function copyBeadwork(tx, from, to, paragraphs) {
 		const direction = swapped && l.direction === 'ab' ? 'ba' : swapped && l.direction === 'ba' ? 'ab' : l.direction;
 		await tx.insert(linkage).values({ textId: to, beadA: swapped ? other : one, beadB: swapped ? one : other, title: l.title, description: l.description, direction });
 	}
+	for (const g of await tx.select().from(region).where(eq(region.textId, from)).orderBy(asc(region.createdAt), asc(region.id))) {
+		const members = await tx.select({ beadId: regionBead.beadId }).from(regionBead).where(eq(regionBead.regionId, g.id));
+		const [made] = await tx.insert(region).values({ textId: to, title: g.title, description: g.description, color: g.color, createdAt: g.createdAt }).returning({ id: region.id });
+		await putIn(tx, made.id, members.flatMap((m) => ids.get(m.beadId) ?? []));
+	}
 }
 
-/** Take away all of a beadwork's beads, and so its linkages (their words are the caller's to see to). @param {Tx} tx @param {string} textId */
+/** Take away all of a beadwork's beads, and so its linkages, and its regions (the beads' words are the caller's to see
+ * to). @param {Tx} tx @param {string} textId */
 export async function wipeBeadwork(tx, textId) {
 	await tx.delete(bead).where(eq(bead.textId, textId));
+	await tx.delete(region).where(eq(region.textId, textId));
 }
 
 /**
- * Burning a beadwork: its text bubbles are removed, with their linkages, and what the other linkages say is erased.
- * (Its paragraphs are burned with any text's: those beads keep their places.)
+ * Burning a beadwork: its text bubbles are removed, with their linkages, and what the other linkages and the regions
+ * say is erased. (Its paragraphs are burned with any text's: those beads keep their places, and their regions.)
  * @param {Tx} tx @param {string} textId
  */
 export async function burnBeadwork(tx, textId) {
 	await tx.delete(bead).where(and(eq(bead.textId, textId), isNotNull(bead.bubbledTextId)));
 	await tx.delete(linkageTag).where(sql`${linkageTag.linkageId} in (select id from linkage where text_id = ${textId})`);
 	await tx.update(linkage).set({ title: null, description: null, direction: 'none' }).where(eq(linkage.textId, textId));
+	await tx.update(region).set({ title: null, description: null }).where(eq(region.textId, textId));
 }

@@ -60,6 +60,9 @@ export class TextDocument {
     beads = $state.raw([]);
     /** @type {import('#lib/server/beadwork.js').Linkage[]} */
     linkages = $state.raw([]);
+    /** the beadwork's regions: named, coloured groups of its beads
+     * @type {import('#lib/server/beadwork.js').Region[]} */
+    regions = $state.raw([]);
     /** the loaded text's default rally type (null: it has none yet, so the rally's setup is offered) */
     rallyStyle = $state(/** @type {string | null} */ (null));
     /** whether the main text is Markdown, so the linear view renders it */
@@ -126,6 +129,7 @@ export class TextDocument {
         this.tessellation = text.tessellation ?? null;
         this.beads = text.beads ?? [];
         this.linkages = text.linkages ?? [];
+        this.regions = text.regions ?? [];
         this.markdown = text.items.some((/** @type {any} */ p) => p.level > 0);
         this.title = text.title;
         this.rallyStyle = text.rallyStyle ?? null;

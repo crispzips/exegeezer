@@ -454,6 +454,40 @@ export const linkage = pgTable(
   ],
 );
 
+// A beadwork's regions: named, coloured groups of its beads, which needn't touch. A region holds no region; a bead may
+// be in several, or in none. `color` is one of the theme's accents (see regions.js), or null to have one picked.
+export const region = pgTable(
+  "region",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    title: text("title"),
+    description: text("description"),
+    color: text("color"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("region_textId_idx").on(table.textId),
+    check("region_color_check", sql`${table.color} is null or ${table.color} in ('orange', 'red', 'magenta', 'violet', 'blue', 'cyan', 'green')`),
+  ],
+);
+
+// the beads in a region, which are beads of the region's text (kept so by server/beadwork.js)
+export const regionBead = pgTable(
+  "region_bead",
+  {
+    regionId: uuid("region_id")
+      .notNull()
+      .references(() => region.id, { onDelete: "cascade" }),
+    beadId: uuid("bead_id")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.regionId, table.beadId] }), index("region_bead_beadId_idx").on(table.beadId)],
+);
+
 // A comment is left on one or more paragraphs of a text (a comment on a section is a comment on all its paragraphs).
 // Its words are a paragraph in a commentary on that text (so the commentary, a text in its own right, holds its
 // comments); the `comment` row ties those words to the commentary, and `comment_paragraph` lists what they are about.

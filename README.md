@@ -42,7 +42,7 @@ A paragraph or section is content in its own right and can appear in more than o
 
 #### Beadwork
 
-A non-linear text is made of **beads** and **linkages**.
+A non-linear text is made of **beads** and **linkages**, and its beads can be grouped into **regions**.
 
 - Every beadwork has a **tessellation**, chosen when it is made and kept for good: **triadic** (triangles), **tetradic** (squares) or **hexadic** (hexagons).
 - Each bead is a tile. Beads are **neighbors** when their tiles share a side, so a bead has at most three, four or six neighbors. Touching at a corner doesn't count, and the corners are drawn shaved off.
@@ -56,7 +56,9 @@ A non-linear text is made of **beads** and **linkages**.
 - A text can't be deleted while it is a bead in anybody's beadwork (see [held texts](#held-texts)). Once it is recanted or burned, its bubble stays as a **ghost bead**, marked **Recanted** or **Burned**, with the title, authors and publication date it showed. The authors' names are kept as they were at the time. A reader who may not read the text still sees **Confidential**.
 - Neighbors need no explanation. A **linkage** gives their shared side one: a title, a description, tags and a direction (none, either way, or both), all optional. There is at most one to a side.
 - A linkage is about two beads being neighbors, so **moving or removing either bead breaks it**.
-- Recanting hides what the beads and linkages say. Burning erases paragraphs and linkages, whose places remain, and removes the text bubbles. Wiping removes every bead. A fork copies beads and linkages, without the linkages' tags.
+- A **region** is a group of beads, as a section is a group of paragraphs, but its beads needn't touch. It has a title and a description, both optional, and a colour: one of the theme's accent colors (yellow stays with front and back matter), chosen or picked automatically.
+- Regions **don't nest**, but they **overlap**: a bead can be in several, or in none. A moved bead stays in its regions; a removed one leaves them. A region may be empty, and a beadwork holds at most 100.
+- Recanting hides what the beads, linkages and regions say. Burning erases paragraphs and linkages, whose places remain, and the regions' titles and descriptions (their beads and colours remain), and removes the text bubbles. Wiping removes every bead and region. A fork copies beads, linkages and regions, without the linkages' tags.
 - Beadwork can't be commented on yet, can't be imported into a linear text, and can't be your About.
 
 #### Properties
@@ -604,13 +606,14 @@ Every bubble is the same size on one grid. The top level is a row; opening a sec
 
 An empty tab in beading offers **Seed a beadwork** (choose its tessellation, by its polygon, then name it and set its visibility) and **Load a beadwork**.
 
-The title bar shows the beadwork's polygon, and the same whole-text buttons as any text. The menu column has **Zoom in**, **Zoom out**, **Show every bead** and the mode button.
+The title bar shows the beadwork's polygon, and the same whole-text buttons as any text. The menu column has the [**Map**](#the-beadwork-map), **Zoom in**, **Zoom out**, **Show every bead** and the mode button.
 
 On the board:
 
 - **Drag** to move over it. **Scroll** to move, or with Cmd/Ctrl to zoom.
 - Every bead shows its tile's [axis label](#beadwork). In writing mode so do the outlined empty places, and the empty place you point at or drag a bead over.
 - **Click a bead** to open it. In reading mode it can only be read.
+- Each region is a **box** around all its beads, faintly shaded in its colour behind them. A box holds whatever lies between its beads, so a bead inside one isn't necessarily in the region (the [Map](#the-beadwork-map) shows exactly which are). Where boxes overlap, their shades mix.
 - A text bubble's **Open in a new tab** button (point at the bubble, or open it) opens its text in Superscript.
 - In writing mode:
   - **Click an empty place**, then choose a new paragraph, **Load a paragraph from Exegeezer**, or a text bubble. A board with no beads takes one only at the dashed outline in the middle. After that any empty place will do, and the outlines mark those next to beads.
@@ -620,9 +623,22 @@ On the board:
   - **Drag a bead** to another empty place. If that breaks linkages you are asked first.
   - Point at a bead to **remove** it.
   - Click the **+** on a shared side to link two beads: a row of buttons takes its place, one for each direction (none, either way, or both). Choosing one makes the linkage and opens it, to be given a title and the rest. Clicking elsewhere, or Escape, closes the row.
-- A **linkage** shows as a coloured bar on the side, with an arrow for its direction. Click it to read or change it, or to break it.
+- A **linkage** shows as a coloured circle on the shared side, with an arrow in it if it has a direction. Click it to read or change it, or to break it.
 
 Changes are saved as you make them. There is no undo in beading yet.
+
+#### The beadwork Map
+
+The board in miniature: each bead filled with its region's colour, striped if it is in several, beside the list of regions. Drag to move it and scroll to zoom. Point at a bead to see its name and regions, or at a region in the list to set its beads apart. Click a region to read its title and description.
+
+Outside writing mode, click a bead to go to it on the board.
+
+In **writing mode** regions are made and changed here:
+
+- **New region** (the **+**) makes an empty one, with the cursor in its title.
+- With a region chosen, click its title or description to change it in place (leaving the field saves it, Esc puts it back), pick a colour or **Auto**, or delete it. Deleting a region keeps its beads.
+- With a region chosen, **click a bead** to put it in the region or take it out. Click the region again to let it go.
+- With no region chosen, click a bead to see its words and tick the regions it is in.
 
 #### Loading a paragraph
 

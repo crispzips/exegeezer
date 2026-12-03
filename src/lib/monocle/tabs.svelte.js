@@ -207,6 +207,7 @@ export class Tabs {
                 doc.tessellation = null; // (a beadwork's tab is always read again, so never comes this way)
                 doc.beads = [];
                 doc.linkages = [];
+                doc.regions = [];
                 doc.title = target.title;
                 doc.authors = target.authors;
                 doc.publicized = target.publicized;

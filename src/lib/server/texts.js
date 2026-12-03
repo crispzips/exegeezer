@@ -160,8 +160,8 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[] } | null>}
- * (a beadwork has beads and linkages, and no items)
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
+ * (a beadwork has beads, linkages and regions, and no items)
  */
 export async function loadText(id, locals) {
 	const s = await standing(owner(locals), id);
@@ -180,7 +180,7 @@ export async function loadText(id, locals) {
 	const held = (author || editor) && (await isHeld(id));
 	const co = (await authorIds(id)).length > 1;
 	// a beadwork's words are told bead by bead
-	const beadwork = row.tessellation ? await beadworkOf(id, /** @type {string} */ (owner(locals)), s.content && row.productionStatus !== 'burned') : { beads: [], linkages: [] };
+	const beadwork = row.tessellation ? await beadworkOf(id, /** @type {string} */ (owner(locals)), s.content && row.productionStatus !== 'burned') : { beads: [], linkages: [], regions: [] };
 	if (row.tessellation) items = [];
 	const [left] = await db.select({ id: renunciation.textId }).from(renunciation).innerJoin(userPersona, eq(userPersona.personaId, renunciation.personaId)).where(and(eq(renunciation.textId, id), eq(userPersona.userId, /** @type {string} */ (owner(locals))))).limit(1);
 	return {

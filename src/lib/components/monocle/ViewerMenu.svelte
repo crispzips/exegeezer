@@ -1,4 +1,4 @@
-<!-- The vertical menu column: stringing or beading; then load, map, view and mode, each with the settings particular to it (beading has its zoom and mode) -->
+<!-- The vertical menu column: stringing or beading; then load, map, view and mode, each with the settings particular to it (beading has its map, zoom and mode) -->
 <script>
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
@@ -47,6 +47,14 @@
 
     {#if craft === 'beading'}
         {#if doc.tessellation}
+            <button
+                onclick={() => (beading.mapOpen = true)}
+                aria-label="Map"
+                use:tip={'Map'}
+                class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"
+            >
+                {#if editing}<CompassTool />{:else}<MapIcon />{/if}
+            </button>
             <div class="submenu flex w-full flex-col items-center gap-1 py-1">
                 <button onclick={() => beading.board?.zoomIn()} aria-label="Zoom in" use:tip={'Zoom in'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchPlus /></button>
                 <button onclick={() => beading.board?.zoomOut()} aria-label="Zoom out" use:tip={'Zoom out'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchMinus /></button>

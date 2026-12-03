@@ -24,6 +24,7 @@
     import BubbleChooser from '#lib/components/BubbleChooser.svelte';
     import BubblePicker from '#lib/components/BubblePicker.svelte';
     import ParagraphPicker from '#lib/components/ParagraphPicker.svelte';
+    import BeadMap from '#lib/components/BeadMap.svelte';
     import BeadWindow from '#lib/components/BeadWindow.svelte';
     import LinkageWindow from '#lib/components/LinkageWindow.svelte';
 
@@ -124,6 +125,7 @@
         if (place) beading.addLoaded(place, from);
     }}
 />
+<BeadMap {monocle} />
 <BeadWindow {monocle} />
 <LinkageWindow {monocle} />
 

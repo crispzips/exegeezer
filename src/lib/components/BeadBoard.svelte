@@ -1,6 +1,7 @@
 <!--
     A beadwork's board: its beads as tiles of its tessellation, with their corners shaved off, and the linkages across
-    the sides they share. Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
+    the sides they share. Behind the tiles, each region is a box round all its beads, faintly shaded in its colour; where
+    boxes overlap, their shades mix (regions are made and filled on the map, BeadMap). Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
     written: press an empty place to put a bead there (the first goes in the middle), drag a bead to another place, and
     press the mark on a shared side, then choose a direction, to link the two beads.
 -->
@@ -9,14 +10,18 @@
 	import { ArrowOutUpRightSquare, Lock, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
-	import { axisLabel, bounds, center, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
+	import { axisLabel, bounds, center, corners, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
 	import { joinNames } from '#lib/textStatus.js';
+	import { regionBoxes, regionColors, regionsByBead } from '#lib/regions.js';
 
 	/** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
 	let { monocle } = $props();
 	const { doc, beading } = $derived(monocle);
 	const t = $derived(/** @type {import('#lib/tiling.js').Tessellation} */ (doc.tessellation));
 	const writing = $derived(beading.writing);
+	const colors = $derived(regionColors(doc.regions));
+	const byBead = $derived(regionsByBead(doc.regions));
+	const boxes = $derived(regionBoxes(t, doc.regions, doc.beads));
 
 	const MIN = 0.2;
 	const MAX = 2;
@@ -71,15 +76,12 @@
 				if (!side) continue;
 				const from = center(t, a);
 				const to = center(t, b);
-				const along = side.ends;
 				out.push({
 					key: `${a.id} ${b.id}`,
 					a,
 					b,
 					linkage: links.get(`${a.id} ${b.id}`) ?? null,
 					middle: side.middle,
-					// (the middle part of the side, which the shaved corners leave)
-					ends: along.map((e) => [side.middle[0] + (e[0] - side.middle[0]) * 0.55, side.middle[1] + (e[1] - side.middle[1]) * 0.55]),
 					angle: (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI
 				});
 			}
@@ -87,11 +89,21 @@
 		return out;
 	});
 
+	/** how far inside its place each side of a tile is drawn, in the board's units: more than half its border's width */
+	const INSET = 3.5;
+
 	const points = (/** @type {{ q: number, r: number }} */ p) => {
 		const [cx, cy] = center(t, p);
-		// drawn a little inside its place, so that neighbors stand side by side without merging
-		const k = 1 - 4 / bounds(t, p).width;
+		// drawn a little inside its place, so that neighbors stand side by side without their borders merging
+		const [a, b] = corners(t, p);
+		const k = 1 - INSET / Math.hypot((a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cy);
 		return shaved(t, p).map(([px, py]) => `${cx + (px - cx) * k},${cy + (py - cy) * k}`).join(' ');
+	};
+
+	/** the regions a bead is in, said after what it is @param {string} id */
+	const regionsSaid = (id) => {
+		const list = byBead.get(id);
+		return list ? `, in ${list.map((g) => g.title || 'an untitled region').join(', ')}` : '';
 	};
 
 	const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' });
@@ -186,6 +198,18 @@
 	}
 	export const zoomIn = () => zoomBy(1.25);
 	export const zoomOut = () => zoomBy(0.8);
+
+	/** bring a bead to the middle, near enough to read, and give it the keyboard @param {string} id */
+	export function show(id) {
+		const b = doc.beads.find((x) => x.id === id);
+		if (!b || !width || !height) return;
+		const [cx, cy] = center(t, b);
+		zoom = Math.max(0.8, Math.min(1.2, zoom));
+		x = width / 2 - cx * zoom;
+		y = height / 2 - cy * zoom;
+		// (after the window it was asked from has gone, which hands the keyboard back)
+		setTimeout(() => /** @type {SVGElement | null | undefined} */ (board?.querySelector(`[data-bead="${id}"]`))?.focus({ preventScroll: true }));
+	}
 
 	// a text is shown whole when it is opened (and not moved again as it changes)
 	let fitted = false;
@@ -300,7 +324,7 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && beading.linking && (beading.linking = null)} />
 
-<!-- a side's mark: a plus where there is no linkage (no direction given), or the linkage's direction, turned to run from one bead to the other -->
+<!-- the mark in a side's button: a plus where there is no linkage (no direction given), or a direction, turned to run from one bead to the other (a dash for "No direction", among the choices) -->
 {#snippet mark(/** @type {string | null} */ direction, /** @type {number} */ angle)}
 	<svg viewBox="-12 -12 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate({direction ? angle : 0}deg)">
 		{#if !direction}
@@ -333,6 +357,10 @@
 	<div class="absolute top-0 left-0 origin-top-left" style="transform: translate({x}px, {y}px) scale({zoom})">
 		<!-- the tiles -->
 		<svg class="absolute top-0 left-0 overflow-visible" width="1" height="1">
+			<!-- the regions, behind everything on the board -->
+			{#each boxes as { id, ...box } (id)}
+				<rect {...box} rx="28" style="fill: var(--color-{colors.get(id)}); stroke: var(--color-{colors.get(id)})" class="pointer-events-none [fill-opacity:0.14] [stroke-opacity:0.55] [stroke-width:2.5px]" />
+			{/each}
 			{#each offered as p (placeKey(p))}
 				<polygon
 					points={points(p)}
@@ -352,13 +380,13 @@
 					data-bead={b.id}
 					role="button"
 					tabindex="0"
-					aria-label="{label(b)}, at {axisLabel(t, b)}"
+					aria-label="{label(b)}, at {axisLabel(t, b)}{regionsSaid(b.id)}"
 					onkeydown={(e) => keyed(e, () => (beading.beadRequest = { id: b.id }))}
-					class="cursor-pointer outline-none [stroke-linejoin:round] [stroke-width:1.5px] hover:stroke-[var(--color-accent)] focus-visible:stroke-accent focus-visible:[stroke-width:3px] {ghost(b) ? 'fill-taupe1 stroke-taupe3 [stroke-dasharray:3_4]' : 'fill-taupe2 stroke-taupe4'} {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}"
+					class="cursor-pointer outline-none [stroke-linejoin:round] [stroke-width:4px] hover:stroke-[var(--color-accent)] focus-visible:stroke-accent focus-visible:[stroke-width:6px] {ghost(b) ? 'fill-taupe1 stroke-taupe3 [stroke-dasharray:6_9]' : 'fill-taupe2 stroke-taupe4'} {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}"
 				/>
 			{/each}
 			{#if over && press?.bead}
-				<polygon points={points(over)} class="pointer-events-none fill-transparent [stroke-width:4px] {byPlace.has(placeKey(over)) && byPlace.get(placeKey(over))?.id !== press.bead ? 'stroke-red' : 'stroke-accent'}" />
+				<polygon points={points(over)} class="pointer-events-none fill-transparent [stroke-width:6px] {byPlace.has(placeKey(over)) && byPlace.get(placeKey(over))?.id !== press.bead ? 'stroke-red' : 'stroke-accent'}" />
 			{/if}
 		</svg>
 
@@ -406,12 +434,8 @@
 			<span aria-hidden="true" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-sm whitespace-nowrap text-grey3 tabular-nums" style="left: {cx}px; top: {cy}px">{axisLabel(t, p)}</span>
 		{/each}
 
-		<!-- the linkages, across the sides the beads share -->
-		<svg class="pointer-events-none absolute top-0 left-0 overflow-visible" width="1" height="1" aria-hidden="true">
-			{#each sides.filter((s) => s.linkage) as s (s.key)}
-				<line x1={s.ends[0][0]} y1={s.ends[0][1]} x2={s.ends[1][0]} y2={s.ends[1][1]} class="stroke-accent [stroke-linecap:round] [stroke-width:7px]" />
-			{/each}
-		</svg>
+		<!-- the sides the beads share: a coloured circle on one where they are linked (with an arrow if the linkage has a
+		direction), and while writing a plus on one where they aren't -->
 		{#each sides as s (s.key)}
 			{#if (s.linkage || writing) && (s.linkage || beading.linking !== s.key)}
 				<button
@@ -428,7 +452,7 @@
 					class="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border {s.linkage ? 'h-8 w-8 border-accent bg-accent text-on-accent shadow-md' : 'h-6 w-6 border-taupe4 bg-taupe1 text-dark opacity-45 hover:opacity-100 focus-visible:opacity-100'}"
 					style="left: {s.middle[0]}px; top: {s.middle[1]}px"
 				>
-					{@render mark(s.linkage?.direction ?? null, s.angle)}
+					{#if s.linkage?.direction !== 'none'}{@render mark(s.linkage?.direction ?? null, s.angle)}{/if}
 				</button>
 			{/if}
 		{/each}

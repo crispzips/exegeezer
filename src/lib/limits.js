@@ -15,7 +15,9 @@ export const LIMITS = {
 	/** a section's heading, with its leading "#"s */
 	section: 2000,
 	linkageTitle: 500,
-	linkageDescription: 5000
+	linkageDescription: 5000,
+	regionTitle: 500,
+	regionDescription: 5000
 };
 
 /**

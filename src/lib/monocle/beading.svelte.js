@@ -17,8 +17,10 @@ export class Beading {
     linkRequest = $state.raw(null);
     /** the shared side whose choice of direction is open, by its two beads' ids @type {string | null} */
     linking = $state.raw(null);
-    /** the board on the page, for the menu's zoom buttons
-     * @type {{ zoomIn: () => void, zoomOut: () => void, fit: () => void } | undefined} */
+    /** whether the map is open */
+    mapOpen = $state(false);
+    /** the board on the page, for the menu's zoom buttons and for going to a bead from the map
+     * @type {{ zoomIn: () => void, zoomOut: () => void, fit: () => void, show: (id: string) => void } | undefined} */
     board = $state.raw();
 
     /** @param {import('./monocle.svelte.js').Monocle} monocle */
@@ -28,6 +30,7 @@ export class Beading {
         $effect(() => {
             void this.monocle.doc.id;
             this.chooser = this.picking = this.loadingAt = this.beadRequest = this.linkRequest = this.linking = null;
+            this.mapOpen = false;
         });
     }
 
@@ -53,6 +56,7 @@ export class Beading {
                 if (doc.id === id) {
                     doc.beads = answer.beads;
                     doc.linkages = answer.linkages;
+                    doc.regions = answer.regions;
                 }
                 return true;
             } catch (err) {
@@ -77,6 +81,7 @@ export class Beading {
             if (doc.id !== id) return;
             doc.beads = text.beads ?? [];
             doc.linkages = text.linkages ?? [];
+            doc.regions = text.regions ?? [];
             doc.publicized = !!text.publicized;
         } catch (err) {
             console.warn('Could not read the beadwork again', err);
@@ -176,6 +181,47 @@ export class Beading {
             title: 'Break this linkage?',
             message: 'Its title, description, tags and direction are deleted. The beads stay neighbors. This cannot be undone.',
             confirm: 'Break linkage',
+            run: go
+        };
+    };
+
+    /** A new, empty region, its colour picked for it. Answers with its id (null if it couldn't be made). */
+    addRegion = async () => {
+        const { doc } = this.monocle;
+        const had = new Set(doc.regions.map((g) => g.id));
+        if (!(await this.send('/regions', 'POST', {}))) return null;
+        return doc.regions.find((g) => !had.has(g.id))?.id ?? null;
+    };
+
+    /** Change a region (a null colour has one picked); shown at once, and settled by the server's answer.
+     * @param {string} id @param {{ title?: string, description?: string, color?: string | null }} next */
+    editRegion = (id, next) => {
+        const { doc } = this.monocle;
+        doc.regions = doc.regions.map((g) => (g.id === id ? { ...g, ...next } : g));
+        return this.send(`/regions/${id}`, 'PATCH', next);
+    };
+
+    /** Put a bead in a region, or take it out if it is there. @param {string} id @param {string} beadId */
+    toggleInRegion = (id, beadId) => {
+        const { doc } = this.monocle;
+        const region = doc.regions.find((g) => g.id === id);
+        if (!region) return;
+        const had = region.beads.includes(beadId);
+        const beads = had ? region.beads.filter((b) => b !== beadId) : [...region.beads, beadId];
+        doc.regions = doc.regions.map((g) => (g.id === id ? { ...g, beads } : g));
+        return this.send(`/regions/${id}`, 'PATCH', had ? { remove: [beadId] } : { add: [beadId] });
+    };
+
+    /** Delete a region, asking first if it holds anything to lose. @param {string} id */
+    requestRemoveRegion = (id) => {
+        const region = this.monocle.doc.regions.find((g) => g.id === id);
+        if (!region) return;
+        const go = () => this.send(`/regions/${id}`, 'DELETE');
+        if (!region.title && !region.description && !region.beads.length) return go();
+        this.monocle.doc.deleteRequest = {
+            title: 'Delete this region?',
+            message: 'Its title, description and colour are deleted. Its beads stay. This cannot be undone.',
+            confirm: 'Delete region',
             run: go
         };
     };

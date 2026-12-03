@@ -9,3 +9,4 @@
 - [x] Fix Google sign in
 - [ ] Groups
 - [ ] Reintegrate rally mode
+- [ ] Toggle between icon and text based menus

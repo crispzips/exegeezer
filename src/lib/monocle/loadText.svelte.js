@@ -89,7 +89,7 @@ export class LoadText {
 
     /** whether a text chosen from the user's own is to be copied (imported, or seeded from), not just opened */
     get copying() {
-        return this.forSeeding || !this.monocle.doc.noText;
+        return this.forSeeding || !this.monocle.doc.noText || this.monocle.doc.blank;
     }
 
     /** Runs after a file is loaded: split the newest file into paragraphs */
@@ -198,7 +198,7 @@ export class LoadText {
      * If the main text is empty, the loaded text simply becomes the main text.
      * 'replace' discards the existing main text and uses the loaded text instead.
      *
-     * When the import makes a new text (the main text is empty, or it is replaced, and the
+     * When the import makes a new text (no text is open, or it is replaced, and the
      * text is not going into a gap), the new text is named after the incoming file (without its
      * extension), and the old saved text is left as it is. If the user asked to keep an original
      * copy, the unaltered incoming text is first saved as its own text called `ORIGINAL--<name>`.
@@ -208,7 +208,7 @@ export class LoadText {
         const { doc } = this.monocle;
         if (this.paragraphs.length === 0) return;
         // works under a ShareAlike licence give it to the text they come into: the user is told first, and may go back
-        const intoNew = this.injectGap === null && (doc.items.length === 0 || where === 'replace') && (this.source !== 'own' || doc.noText);
+        const intoNew = this.injectGap === null && (doc.items.length === 0 || where === 'replace') && !doc.blank && (this.source !== 'own' || doc.noText);
         const had = intoNew ? [] : [...(await detailsOf(doc.id)), ...doc.pendingDetails];
         if (!(await shareAlike.agree(had, $state.snapshot(this.details)))) return;
         if (this.keepCopy && this.source !== 'own') {
@@ -221,7 +221,7 @@ export class LoadText {
         }
         const replacing = this.injectGap === null && (doc.items.length === 0 || where === 'replace');
         // one of the user's own texts only ever brings its body: it goes into the current text, which keeps its title and settings
-        const makesNewText = replacing && (this.source !== 'own' || doc.noText); // (with no text open there is nothing for an own text's body to go into: it makes the new text)
+        const makesNewText = replacing && !doc.blank && (this.source !== 'own' || doc.noText); // (with no text open there is nothing for an own text's body to go into: it makes the new text; a blank text, wiped clean, is filled and keeps its title)
         // Copy with fresh ids so keys stay unique if the same text is injected twice
         const added = this.paragraphs.map((/** @type {any} */ p) => ({ id: crypto.randomUUID(), originalIndex: 0, text: p.text, level: p.level, ...(p.frontmatter ? { frontmatter: true } : {}), ...(p.backmatter ? { backmatter: true } : {}), ...(p.title ? { title: p.title } : {}), ...(p.description ? { description: p.description } : {}) }));
         let combined =

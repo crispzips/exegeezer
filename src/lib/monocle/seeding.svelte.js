@@ -4,7 +4,7 @@ import { shareAlike } from '#lib/shareAlike.svelte.js';
 
 /** The tree of round buttons shown with no text open, and seeding a new text (fresh, or from an existing one). */
 export class Seeding {
-    /** where the "Seed a text" button is: not clicked yet, or offering heading levels (a text begins with a section: paragraphs have to be inside sections)
+    /** where the "Seed a text" button is: not clicked yet, or offering heading levels
      * @type {'idle' | 'choose' | 'level' | 'existing'} */
     step = $state('idle');
     /** the first choice made in the tree: Seed a text, Load a text, or none yet
@@ -152,6 +152,17 @@ export class Seeding {
                 }
             }
         };
+    };
+
+    /** Begin a text with one empty paragraph, open for writing. */
+    seedParagraph = () => {
+        const { doc, edits } = this.monocle;
+        this.step = 'idle';
+        const item = { id: crypto.randomUUID(), originalIndex: 0, text: '', level: 0 };
+        if (doc.commit([item])) {
+            doc.startEditId = item.id; // the editing cursor goes straight into it
+            edits.lastKind = 'paragraph';
+        }
     };
 
     /**

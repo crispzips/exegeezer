@@ -167,7 +167,6 @@
 		const id = (/** @type {Placed} */ q) => (q.node.kind === 'section' ? q.node.id : q.node.paragraph.id);
 		const at = layout.findIndex((q) => id(q) === z.id);
 		if (at === -1) return false;
-		if (!layout[at].parent) return false; // paragraphs have to be inside sections: never among the top-level bubbles
 		const parent = layout[at].parent?.id ?? null;
 		const sibs = layout.filter((q) => (q.parent?.id ?? null) === parent);
 		const prev = z.place === 'after' ? layout[at] : sibs[sibs.indexOf(layout[at]) - 1];

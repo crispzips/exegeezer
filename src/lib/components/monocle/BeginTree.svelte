@@ -33,11 +33,13 @@
             {/if}
         </div>
     {:else if doc.id && settings.view !== 'rally'}
-        <!-- a blank text is open: only its first heading level is left to choose -->
+        <!-- a blank text is open (wiped clean): it begins with a section at a heading level, a paragraph, or a loaded text -->
         <div class="pointer-events-auto flex items-center gap-5">
             {#each seeding.levels as n (n)}
                 <SourceButton name="Heading {n}" onclick={() => seeding.seedText(n)}><span class="flex h-10 w-10 items-center justify-center text-3xl leading-none font-semibold" style="font-family: Georgia, serif">{'#'.repeat(n)}</span></SourceButton>
             {/each}
+            <SourceButton name="Paragraph" onclick={seeding.seedParagraph}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M4 10c0 3.31 2.69 6 6 6h2v4h2V6h2v14h2V6h3V4H10c-3.31 0-6 2.69-6 6m8 4h-2c-2.21 0-4-1.79-4-4s1.79-4 4-4h2z" /></svg></SourceButton>
+            <SourceButton name="Load text" onclick={load.open}><ArrowOutDownCircleHalf width={36} height={36} /></SourceButton>
         </div>
     {:else}
         <div class="pointer-events-auto flex flex-col items-center gap-14">

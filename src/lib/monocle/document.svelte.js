@@ -1,7 +1,6 @@
 import { replaceState } from '$app/navigation';
 import { History } from '#lib/utilities/history.svelte.js';
 import { withoutMatter, matterSections } from '#lib/utilities/matter.js';
-import { danglingCount } from '#lib/utilities/editText.js';
 import { toItems } from './items.js';
 import { Saved } from './saved.svelte.js';
 import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
@@ -94,6 +93,8 @@ export class TextDocument {
     matter = $derived(matterSections(this.items));
     /** nothing loaded */
     noText = $derived(this.ready && !this.tessellation && this.items.length === 0);
+    /** a text is open but has nothing in it (wiped clean): text can still be loaded into it */
+    blank = $derived(this.noText && !!this.id);
 
     /** @param {(message: string) => void} notify shows the user a short message */
     constructor(notify) {
@@ -248,16 +249,12 @@ export class TextDocument {
     };
 
     /**
-     * Apply an edit to the main text, remembering the text it replaces. Paragraphs have to be inside sections, in
-     * every view: an edit that would leave a new paragraph dangling (above the first section) is refused.
+     * Apply an edit to the main text, remembering the text it replaces. (Paragraphs need not be inside sections:
+     * a text may begin with paragraphs, or have no sections at all.)
      * @param {any[]} next
      * @returns {boolean} whether the edit was applied
      */
     commit = (next) => {
-        if (danglingCount(next) > danglingCount(this.items)) {
-            alert('Paragraphs have to be inside a section. Add a section first.');
-            return false;
-        }
         if (this.standing.lockedIds.length) {
             const after = new Map(next.map((p) => [p.id, p]));
             const changed = /** @type {any[]} */ (this.items).some((p) => {

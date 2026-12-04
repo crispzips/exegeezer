@@ -22,7 +22,7 @@
 	let { label, tabs, tab, counts = {}, onchoose } = $props();
 </script>
 
-<div role="tablist" aria-label={label} class="sunk-gutter mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-0.5">
+<div role="tablist" aria-label={label} data-menu="row" class="sunk-gutter mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-0.5">
 	{#each tabs as t (t)}
 		{@const Icon = icons[t]}
 		<button
@@ -37,7 +37,7 @@
 			onclick={() => onchoose(t)}
 			class="inline-flex items-center justify-center rounded-md p-1.5 text-dark {tab === t ? 'bg-taupe3' : ''}"
 		>
-			<Icon width={28} height={28} aria-hidden="true" />{#if counts[t]}<span class="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-on-accent">{counts[t]}</span>{/if}
+			<Icon width={28} height={28} aria-hidden="true" />{#if counts[t]}<span data-keep class="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-on-accent">{counts[t]}</span>{/if}
 		</button>
 	{/each}
 </div>

@@ -40,7 +40,7 @@
 			<!-- the browser's own clear cross is hidden: ours also clears the results -->
 			<input type="search" bind:value={draft} placeholder="Search users and personae" aria-label="Search users and personae" class="w-full rounded-md py-1.5 pr-8 pl-8 text-sm [&::-webkit-search-cancel-button]:appearance-none" />
 			{#if draft}
-				<button type="button" onclick={clear} aria-label="Clear search" class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-0.5 hover:bg-taupe2"><X size="sm" /></button>
+				<button type="button" onclick={clear} data-symbolism-keep aria-label="Clear search" class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-0.5 hover:bg-taupe2"><X size="sm" /></button>
 			{/if}
 		</form>
 		{#if data.results}

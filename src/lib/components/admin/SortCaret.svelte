@@ -7,4 +7,5 @@
 	const Caret = $derived(down ? CaretDown : CaretUp);
 </script>
 
-<Caret size="xs" class="shrink-0 text-inherit!" aria-hidden="true" />
+<!-- kept beside a labelled heading's words; in the text-based menu symbolism the caret gives way to an arrow written as text -->
+<span data-keep class="inline-flex shrink-0 items-center" aria-hidden="true"><Caret size="xs" class="shrink-0 text-inherit!" /><span class="symbol-text">{down ? '↓' : '↑'}</span></span>

@@ -24,3 +24,27 @@ export function setTheme(id) {
 		// storage blocked: the theme still applies for this visit
 	}
 }
+
+/** Menu symbolism: how menu items show themselves. Kept in localStorage like the theme; app.html applies it before first paint. */
+export const SYMBOLISMS = /** @type {const} */ ([
+	{ id: 'icons', label: 'Iconographic' },
+	{ id: 'text', label: 'Text-based' },
+	{ id: 'both', label: 'Both' }
+]);
+
+const SYMBOLISM_KEY = 'exegeezer-menu-symbolism';
+
+/** @returns {string} the menu symbolism in effect */
+export function currentSymbolism() {
+	return document.documentElement.dataset.symbolism || 'icons';
+}
+
+/** Show every menu's items as icons, words, or both, and remember it. @param {string} id */
+export function setSymbolism(id) {
+	document.documentElement.dataset.symbolism = id;
+	try {
+		localStorage.setItem(SYMBOLISM_KEY, id);
+	} catch {
+		// storage blocked: it still applies for this visit
+	}
+}

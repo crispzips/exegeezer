@@ -19,10 +19,10 @@
 	const current = $derived(/^\/(persona|user)\//.test(page.url.pathname) ? '/community' : (pages.find((p) => page.url.pathname.startsWith(p.href))?.href ?? '/exejeeze'));
 </script>
 
-<!-- The vertical menu column: always at the right edge of every page. Pages put their own buttons at its top (the text viewer does); at its bottom is the toggle between the text viewer, the profile (settings included), the community, the search page and, for admins, the admin page -->
-<div class="fixed inset-y-0 right-0 z-40 w-12 border-l border-taupe2 bg-taupe1">
+<!-- The vertical menu column: always at the right edge of every page, its shadow to the left making it seem to hover over the page. Pages put their own buttons at its top (the text viewer does); at its bottom is the toggle between the text viewer, the profile (settings included), the community, the search page and, for admins, the admin page -->
+<div class="fixed inset-y-0 right-0 z-40 w-(--menu-w) border-l border-taupe2 bg-taupe1 shadow-[-4px_0_10px_-2px_color-mix(in_srgb,var(--color-taupe5)_22%,transparent)]">
 	<div class="absolute right-0 bottom-5 left-0 flex flex-col items-center gap-1">
-		<div role="group" aria-label="Page" class="sunk-gutter flex flex-col gap-0.5 p-0.5">
+		<div role="group" aria-label="Page" data-menu="column" class="sunk-gutter flex flex-col gap-0.5 p-0.5">
 			{#each pages as { href, label, Icon } (href)}
 				<a
 					{href}

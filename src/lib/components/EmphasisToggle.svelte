@@ -9,6 +9,7 @@
 <!-- An on/off toggle for emphasising a paragraph's first sentence. Its icon is a capital A and a lowercase a, drawn heavier when it is on. -->
 <button
 	onclick={toggleEmphasis}
+	data-toggle
 	aria-label={label}
 	aria-pressed={emphasis.first}
 	use:tip={label}

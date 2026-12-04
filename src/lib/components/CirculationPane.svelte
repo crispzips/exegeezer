@@ -69,7 +69,7 @@
 						{#each g.members as m (m.id)}
 							<li class="flex items-center gap-1 rounded-full border border-taupe3 py-0.5 pr-1 pl-2">
 								{m.name}
-								<button type="button" onclick={() => send(`/api/groups/${g.id}`, 'PATCH', { userId: m.id, member: false })} aria-label="Take {m.name} out of {g.name}" class="rounded-full p-0.5 hover:bg-taupe2"><X width={12} height={12} /></button>
+								<button type="button" onclick={() => send(`/api/groups/${g.id}`, 'PATCH', { userId: m.id, member: false })} data-symbolism-keep aria-label="Take {m.name} out of {g.name}" class="rounded-full p-0.5 hover:bg-taupe2"><X width={12} height={12} /></button>
 							</li>
 						{/each}
 					</ul>

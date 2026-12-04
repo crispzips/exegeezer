@@ -27,7 +27,7 @@
 	<!-- a narrow window scrolls the table sideways -->
 	<div class="overflow-x-auto">
 		<div style:min-width={width}>
-			<div style:grid-template-columns={cols} class="grid items-center gap-x-3 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
+			<div style:grid-template-columns={cols} data-menu="row" class="grid items-center gap-x-3 [--label-size:var(--text-xs)] border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
 				{#each columns as column (column.key)}
 					<span class="flex {column.end ? 'justify-end' : 'justify-start'}">
 						{#if spec.sorts[column.key]}

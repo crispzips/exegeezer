@@ -220,6 +220,7 @@
 				<button
 					type="button"
 					onclick={close}
+					data-symbolism-keep
 					aria-label="Close"
 					title="Close"
 					class="inline-flex shrink-0 items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"

@@ -15,7 +15,7 @@
 <Navbar user={data.user} />
 {#if data.switcher && data.user}<AccountSwitcher switcher={data.switcher} userId={data.user.id} />{/if}
 
-<div class="pr-12">
+<div class="pr-(--menu-w)">
 	{@render children()}
 </div>
 

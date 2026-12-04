@@ -1028,7 +1028,7 @@
 				<!-- exploded: each section's whole trail is a single stroke (a thick line with round end caps)
 				     in its colour at half opacity, so joints and branches are not painted twice. Strokes of
 				     different colours blend where they cross. -->
-				<svg class="pointer-events-none absolute inset-0" width={colCount * PITCH} height={rowCount * PITCH}>
+				<svg data-picture class="pointer-events-none absolute inset-0" width={colCount * PITCH} height={rowCount * PITCH}>
 					{#each tubeGroups as g (g.id)}
 						<path d={g.path} transform="translate({g.dx} {g.dy})" fill="none" stroke={g.color} stroke-opacity={STROKE_OPACITY} stroke-width={TUBE} stroke-linecap="round" stroke-linejoin="round" />
 					{/each}
@@ -1051,7 +1051,7 @@
 				</svg>
 			{:else}
 				<!-- connectors run from each section to its children, behind the bubbles -->
-				<svg class="pointer-events-none absolute inset-0" width={colCount * PITCH} height={rowCount * PITCH}>
+				<svg data-picture class="pointer-events-none absolute inset-0" width={colCount * PITCH} height={rowCount * PITCH}>
 					{#each layout as p (p.node.kind === 'section' ? p.node.id : p.node.paragraph.id)}
 						{#if p.parent}
 							<line
@@ -1302,9 +1302,9 @@
 		{/if}
 
 		<!-- zoom controls (Ctrl/⌘ + wheel also zooms) -->
-		<div class="absolute right-3 bottom-3 flex {exploded ? 'hidden' : ''} gap-1 rounded-xl border border-taupe3 bg-taupe1 p-1">
-			<button aria-label="Zoom out" disabled={levelIndex >= levels.length - 1} onclick={() => zoomBy(-1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Minus /></button>
-			<button aria-label="Zoom in" disabled={levelIndex <= 0} onclick={() => zoomBy(1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Plus /></button>
+		<div data-menu="row" class="absolute right-3 bottom-3 flex {exploded ? 'hidden' : ''} gap-1 rounded-xl border border-taupe3 bg-taupe1 p-1">
+			<button aria-label="Zoom out" use:tip={'Zoom out'} data-tip-place="below" disabled={levelIndex >= levels.length - 1} onclick={() => zoomBy(-1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Minus /></button>
+			<button aria-label="Zoom in" use:tip={'Zoom in'} data-tip-place="below" disabled={levelIndex <= 0} onclick={() => zoomBy(1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Plus /></button>
 		</div>
 	{/if}
 </div>

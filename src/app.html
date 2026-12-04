@@ -14,6 +14,12 @@
 			} catch (e) {
 				document.documentElement.dataset.theme = 'taupe';
 			}
+			try {
+				var m = localStorage.getItem('exegeezer-menu-symbolism');
+				document.documentElement.dataset.symbolism = ['text', 'both'].indexOf(m) >= 0 ? m : 'icons';
+			} catch (e) {
+				document.documentElement.dataset.symbolism = 'icons';
+			}
 		</script>
 		%sveltekit.head%
 	</head>

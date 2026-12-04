@@ -1,9 +1,10 @@
 <script>
 	// the profile page's Settings tab: appearance, and the password (its form posts to that page's `changePassword` action)
-	import { ChevronDown, Biceps } from '@boxicons/svelte';
+	import { ChevronDown, Biceps, InfoCircle } from '@boxicons/svelte';
+	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { slide } from 'svelte/transition';
 	import { enhance } from '$app/forms';
-	import { THEMES, currentTheme, setTheme } from '#lib/theme.js';
+	import { THEMES, currentTheme, setTheme, SYMBOLISMS, currentSymbolism, setSymbolism } from '#lib/theme.js';
 	import { onMount } from 'svelte';
 
 	/** @type {{ hasPassword: boolean, message?: string, saved?: boolean }} */
@@ -17,11 +18,16 @@
 	const ACCENTS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'violet', 'magenta'];
 	let theme = $state('taupe');
 	const picked = $derived(THEMES.find((t) => t.id === theme));
-	onMount(() => (theme = currentTheme()));
+	let symbolism = $state('icons');
+	onMount(() => {
+		theme = currentTheme();
+		symbolism = currentSymbolism();
+	});
 </script>
 
 <h2 class="mb-3 font-medium text-dark">Appearance</h2>
-<div role="radiogroup" aria-label="Theme" class="mb-8 grid grid-cols-3 items-start gap-2 sm:flex">
+<h3 id="theme" class="mb-2 text-sm font-medium text-dark">Theme</h3>
+<div role="radiogroup" aria-labelledby="theme" class="mb-8 grid grid-cols-3 items-start gap-2 sm:flex">
 	{#each THEMES as t (t.id)}
 		<button
 			type="button"
@@ -60,6 +66,27 @@
 		<br />Adapted from <a href={c.url} target="_blank" rel="noreferrer" class="underline">{c.text}</a> by {c.by}.
 	{/each}
 </p>
+
+<h3 id="menu-symbolism" class="mb-2 text-sm font-medium text-dark">Menu symbolism</h3>
+<div role="radiogroup" aria-labelledby="menu-symbolism" data-symbolism-keep class="sunk-gutter mb-2 flex w-fit gap-0.5 p-0.5">
+	{#each SYMBOLISMS as s (s.id)}
+		<button
+			type="button"
+			role="radio"
+			aria-checked={symbolism === s.id}
+			onclick={() => { symbolism = s.id; setSymbolism(s.id); }}
+			aria-label={s.label}
+			use:tip={s.id === 'icons' ? s.label : ''}
+			data-tip-place="below"
+			class="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm text-dark {symbolism === s.id ? 'bg-taupe3' : ''}"
+		>
+			<!-- each option shows itself: the icon alone, the name alone, or the icon then the name -->
+			{#if s.id !== 'text'}<InfoCircle width={18} height={18} class="shrink-0 text-inherit!" aria-hidden="true" />{/if}
+			{#if s.id !== 'icons'}{s.label}{/if}
+		</button>
+	{/each}
+</div>
+<p class="mb-8 text-xs text-grey3">Icons show as icons, as words (everywhere), or as both (in menus and column headings). Remembered on this device.</p>
 
 <h2 class="mb-3 font-medium text-dark">Account</h2>
 {#if hasPassword}

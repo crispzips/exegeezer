@@ -86,6 +86,7 @@
 	tabindex="-1"
 	{onkeydown}
 	{onfocusout}
+	data-menu="row"
 	class="pop-in fixed z-50 flex items-center gap-2 rounded-full border border-taupe3 bg-taupe1 p-1 shadow-lg"
 	style="left: {left}px; top: {top}px"
 >

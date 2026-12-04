@@ -329,7 +329,7 @@
 					<div class="my-3 flex text-sm">
 						<span class="flex min-w-0 items-center gap-1 rounded-full bg-taupe2 py-0.5 pr-1 pl-3">
 							<span class="min-w-0 break-words">On “{shownCommentaries[0]?.referent?.title ?? 'one text'}”</span>
-							<button type="button" onclick={() => (onId = '')} aria-label="Stop filtering by this text" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
+							<button type="button" onclick={() => (onId = '')} data-symbolism-keep aria-label="Stop filtering by this text" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
 						</span>
 					</div>
 				{/if}
@@ -750,7 +750,7 @@
 		<div class="my-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 			<span class="flex min-w-0 items-center gap-1 rounded-full bg-taupe2 py-0.5 pr-1 pl-3">
 				<span class="min-w-0 break-words">Tagged “{tagged.name}”</span>
-				<button type="button" onclick={() => (taggedId = '')} aria-label="Stop filtering by this tag" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
+				<button type="button" onclick={() => (taggedId = '')} data-symbolism-keep aria-label="Stop filtering by this tag" use:tip={'Show all'} data-tip-place="below" class="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-taupe3">×</button>
 			</span>
 			<button type="button" onclick={() => (tab = 'Tags')} class="rounded-md px-2 py-0.5 hover:bg-taupe2">Back to tags</button>
 			{#if elsewhere}

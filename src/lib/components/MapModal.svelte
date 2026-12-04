@@ -985,7 +985,7 @@
 		{#if graph.empty}
 			<p class="absolute inset-0 flex items-center justify-center text-sm text-grey3">No sections to map yet.</p>
 		{:else}
-			<svg class="absolute inset-0 h-full w-full" role="img" aria-label="Map of the text's sections">
+			<svg data-picture class="absolute inset-0 h-full w-full" role="img" aria-label="Map of the text's sections">
 				<g transform="translate({view.x} {view.y}) scale({view.k})">
 					<!-- links, under the bubbles -->
 					{#each graph.links as l (l.to.key)}
@@ -1120,7 +1120,7 @@
 			</nav>
 		{/if}
 		{#if insetLines}
-			<svg class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+			<svg data-picture class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
 				<!-- the lines start at the middle of the chosen bubble and pass behind every bubble on the map (a mask cuts the bubbles out of them) -->
 				<defs>
 					<mask id="map-inset-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">

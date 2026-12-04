@@ -356,7 +356,7 @@
 >
 	<div class="absolute top-0 left-0 origin-top-left" style="transform: translate({x}px, {y}px) scale({zoom})">
 		<!-- the tiles -->
-		<svg class="absolute top-0 left-0 overflow-visible" width="1" height="1">
+		<svg data-picture class="absolute top-0 left-0 overflow-visible" width="1" height="1">
 			<!-- the regions, behind everything on the board -->
 			{#each boxes as { id, ...box } (id)}
 				<rect {...box} rx="28" style="fill: var(--color-{colors.get(id)}); stroke: var(--color-{colors.get(id)})" class="pointer-events-none [fill-opacity:0.14] [stroke-opacity:0.55] [stroke-width:2.5px]" />

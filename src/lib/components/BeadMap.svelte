@@ -294,7 +294,7 @@
 				{#if !doc.beads.length}
 					<p class="absolute inset-0 flex items-center justify-center text-sm text-grey3">No beads to map yet.</p>
 				{:else}
-					<svg class="absolute inset-0 h-full w-full" role="group" aria-label="Map of the text's beads">
+					<svg data-picture class="absolute inset-0 h-full w-full" role="group" aria-label="Map of the text's beads">
 						<defs>
 							{#each mixes as [id, names] (id)}
 								<!-- the colours in equal stripes, slanted, with hard edges -->

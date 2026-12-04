@@ -30,10 +30,11 @@
     const wipeOut = (_node) => ({ duration: 280, easing: cubicOut, css: (/** @type {number} */ t) => `clip-path: inset(0 0 0 ${(1 - t) * 100}%)` });
 </script>
 
-<nav aria-label="Menu" class="fixed top-0 right-0 z-50 flex w-12 flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
+<nav aria-label="Menu" data-menu="column" class="fixed top-0 right-0 z-50 flex w-(--menu-w) flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
     <!-- stringing or beading: the interface for linear texts, or for non-linear ones. A text keeps its kind, so this goes to a tab of the other kind -->
     <button
         onclick={tabs.switchCraft}
+        data-toggle
         disabled={!authed || tabs.switching}
         aria-label="{craft === 'beading' ? 'Beading' : 'Stringing'}: switch to {craft === 'beading' ? 'stringing' : 'beading'}"
         use:tip={!authed ? 'Stringing (sign in to try beading)' : craft === 'beading' ? 'Beading: non-linear texts' : 'Stringing: linear texts'}
@@ -88,6 +89,7 @@
     <!-- View toggle: each click moves to the next view, the icon wiping across like the mode button's -->
     <button
         onclick={settings.cycleView}
+        data-toggle
         aria-label="Change view"
         use:tip={`${view[0].toUpperCase() + view.slice(1)} view`}
         class="inline-grid items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"
@@ -117,6 +119,7 @@
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
             <button
                 onclick={() => (settings.exploded = !settings.exploded)}
+                data-toggle
                 aria-label={settings.exploded ? 'Unexplode' : 'Explode'}
                 aria-pressed={settings.exploded}
                 use:tip={settings.exploded ? 'Unexplode' : 'Explode'}
@@ -134,6 +137,7 @@
 
     <button
         onclick={settings.cycleMode}
+        data-toggle
         aria-label="Mode"
         use:tip={!authed ? 'Reading mode (sign in to edit)' : doc.noText ? 'Writing mode (no text is loaded)' : `${mode[0].toUpperCase() + mode.slice(1)} mode`}
         aria-disabled={settings.modeLocked}

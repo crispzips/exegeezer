@@ -1,4 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Momo+Signature&display=swap");
+/* only Lora's dagger and double dagger: the obelus between items of a horizontal menu in the text-based menu symbolism */
+@import url("https://fonts.googleapis.com/css2?family=Lora&text=%E2%80%A0%E2%80%A1&display=swap");
 @import "tailwindcss";
 
 /* the root paints the page too, so the whole window (overscroll, gutters, short pages) follows the theme */
@@ -153,6 +155,7 @@ body {
   --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   /* the connecting words of a byline ("by", "and", commas); names stay in the sans font */
   --font-script: "Momo Signature", cursive;
+  --font-obelus: "Lora", serif;
   --color-dark: #002b36;
   --color-lessdark: #073642;
   --color-grey4: #586e75;
@@ -426,6 +429,62 @@ svg[fill="currentColor"] { color: var(--color-taupe5); }
 /* a submenu in the vertical menu (rally settings, editing tools) is a gutter a little narrower than the menu */
 .submenu { width: calc(100% - 0.5rem); margin-inline: auto; }
 .sunk-gutter button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true'], [aria-selected='true']), .sunk-gutter a:hover:not([aria-current]), .submenu button:hover:not(:disabled, [aria-expanded='true'], [aria-pressed='true']) { background: var(--color-taupe1); }
+
+/* Menu symbolism (Settings > Appearance): icons show as icons, as words, or (in menus and column headings) as the icon then the words.
+   An icon with a tooltip gets a .menu-label holding the tooltip's words from the `use:tip` action, and [data-labelled]: 'menu' inside a
+   [data-menu] (a menu or a row of column headings), else 'any'.
+   - iconographic: no label shows.
+   - both: menu items and column headings show the icon, then the label.
+   - text-based: every icon on the site gives way to words. A labelled icon shows only its label; an icon-only control without one shows
+     its aria-label; any other icon (one beside words) goes. Pictures ([data-picture]: maps, the bead board) stay, and so do
+     the symbolism toggle, whose options are pictures of themselves, and the Xs that close or clear things (a tab, a dialog, a search,
+     a filter, a name in a list), all marked [data-symbolism-keep]. [data-keep] keeps a part of a labelled item
+     (a count, a sort caret's words), and .symbol-text is words that show only then (in place of a sort caret).
+   With labels showing the vertical menu column widens: --menu-w is its width, and the room the pages leave for it. */
+:root { --menu-w: 3rem; }
+:root[data-symbolism='text'], :root[data-symbolism='both'] { --menu-w: 11rem; }
+.menu-label, .symbol-text { display: none; }
+:root[data-symbolism='both'] [data-labelled='menu'] > .menu-label,
+:root[data-symbolism='text'] .menu-label { display: inline; grid-row: 1; grid-column: 2; line-height: 1.25; text-align: left; overflow-wrap: anywhere; font-size: var(--label-size, var(--text-sm)); }
+:root[data-symbolism='both'] [data-labelled='menu'],
+:root[data-symbolism='text'] [data-labelled] { justify-content: flex-start; column-gap: 0.375rem; }
+/* a labelled heading that is no button (a picture's span) lines its icon and label up all the same */
+:root[data-symbolism='both'] [data-labelled='menu']:not(button, a) { display: inline-flex; align-items: center; }
+:root[data-symbolism='both'] [data-labelled='menu'] > [data-keep],
+:root[data-symbolism='text'] [data-labelled] > [data-keep] { order: 1; }
+:root[data-symbolism='both'] [data-menu] [data-labelled='menu'], :root[data-symbolism='text'] [data-menu] [data-labelled] { padding-inline: 0.375rem; }
+/* text-based: a labelled item drops all but its label (font-size 0 hides a glyph written straight into it, such as × or ↺) */
+:root[data-symbolism='text'] [data-labelled] { font-size: 0; }
+:root[data-symbolism='text'] [data-labelled] > :not(.menu-label, .menu-sep, [data-keep]) { display: none; }
+:root[data-symbolism='text'] [data-labelled] > .menu-label { grid-column: 1; }
+:root[data-symbolism='text'] .symbol-text { display: inline; font-size: 0.75rem; }
+:root[data-symbolism='text'] svg:not([data-picture], [data-picture] *, [data-symbolism-keep] *) { display: none; }
+:root[data-symbolism='text'] :is(button, a, [role='img'])[aria-label]:not([data-labelled], [data-symbolism-keep], [data-symbolism-keep] *):has(> svg, > span:not([data-keep]) > svg)::after { content: attr(aria-label); font-size: var(--text-sm); }
+/* a row of column headings or tabs keeps each label on one line; the texts list's icon columns widen to fit their words */
+:root:is([data-symbolism='text'], [data-symbolism='both']) [data-menu='row'] .menu-label { white-space: nowrap; overflow-wrap: normal; }
+:root[data-symbolism='both'] { --tb-marks: 6.5rem; --tb-visibility: 5.5rem; }
+:root[data-symbolism='text'] { --tb-type: 5rem; --tb-marks: 5rem; --tb-actions: 10rem; --tb-min: 52rem; --tb-min-tagged: 62rem; }
+:root[data-symbolism='text'] .tb-scroll { overflow-x: auto; }
+/* outside menus (in a list's rows, say) a label takes the small size icons there stand beside */
+:root[data-symbolism='text'] [data-labelled='any'] { --label-size: var(--text-xs); }
+/* text-based: a toggle (a button that flips or cycles in place, marked [data-toggle]) has a small caret at each end, its words centred between them */
+:root[data-symbolism='text'] [data-toggle][data-labelled] { display: flex; align-items: center; justify-content: space-between; }
+:root[data-symbolism='text'] [data-toggle][data-labelled]::before { content: '‹'; }
+:root[data-symbolism='text'] [data-toggle][data-labelled]::after { content: '›'; }
+:root[data-symbolism='text'] [data-toggle][data-labelled]::before, :root[data-symbolism='text'] [data-toggle][data-labelled]::after { font-size: var(--text-sm); line-height: 1; color: var(--color-taupe4); flex-shrink: 0; }
+:root[data-symbolism='text'] [data-toggle][data-labelled] > .menu-label { flex: 1; text-align: center; }
+/* text-based: in a horizontal menu, an obelus (Lora's dagger) in the middle of the gap before each item that follows another (its
+   .menu-sep, from `use:tip`). A vertical menu has none. */
+.menu-sep { display: none; }
+:root[data-symbolism='text'] [data-menu='row'] [data-labelled] + [data-labelled] { position: relative; margin-left: 0.75rem; }
+:root[data-symbolism='text'] [data-menu='row'] [data-labelled] + [data-labelled] > .menu-sep {
+  display: block; position: absolute; top: 50%; left: -0.5rem; transform: translate(-50%, -50%);
+  font-family: var(--font-obelus); font-size: var(--text-sm); line-height: 1; color: var(--color-taupe4); pointer-events: none;
+}
+:root[data-symbolism='text'] [data-menu='row'] .menu-sep::before { content: '†'; }
+/* in the vertical column each item spans the column, its name beside or instead of its icon */
+:root:is([data-symbolism='text'], [data-symbolism='both']) [data-menu='column'] [data-labelled] { align-self: stretch; }
+:root:is([data-symbolism='text'], [data-symbolism='both']) [data-menu='column'].sunk-gutter { align-self: stretch; margin-inline: 0.25rem; }
 
 /* Rally view's speed slider: vertical, slowest at the bottom, with unlabelled ticks */
 input[type='range'].rally-speed {

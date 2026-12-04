@@ -190,7 +190,7 @@
 						{#each draft.editors as e (e.id)}
 							<span class="flex items-center justify-between gap-2 rounded-md border border-taupe3 px-2 py-0.5">
 								{e.name}
-								{#if !fixed}<button type="button" aria-label="Remove {e.name}" onclick={() => (draft.editors = draft.editors.filter((x) => x.id !== e.id))} class="rounded p-0.5 hover:bg-taupe2"><X width={14} height={14} /></button>{/if}
+								{#if !fixed}<button type="button" data-symbolism-keep aria-label="Remove {e.name}" onclick={() => (draft.editors = draft.editors.filter((x) => x.id !== e.id))} class="rounded p-0.5 hover:bg-taupe2"><X width={14} height={14} /></button>{/if}
 							</span>
 						{/each}
 						{#if !fixed}
@@ -248,7 +248,7 @@
 									<select bind:value={draft.shares[i].privilege} aria-label="What {s.name} may do" class="rounded-md px-1 py-0.5">
 										{#each PRIVILEGES as p (p)}<option value={p}>{p}</option>{/each}
 									</select>
-									<button type="button" aria-label="Remove {s.name}" onclick={() => (draft.shares = draft.shares.filter((_, k) => k !== i))} class="rounded p-0.5 hover:bg-taupe2"><X width={14} height={14} /></button>
+									<button type="button" data-symbolism-keep aria-label="Remove {s.name}" onclick={() => (draft.shares = draft.shares.filter((_, k) => k !== i))} class="rounded p-0.5 hover:bg-taupe2"><X width={14} height={14} /></button>
 								</span>
 							{/each}
 							<PeoplePicker url="/api/search/users" label="Add a user" exclude={draft.shares.flatMap((s) => (s.userId ? [s.userId] : []))} onpick={(u) => addShare(u.id, u.name, 'userId')} />

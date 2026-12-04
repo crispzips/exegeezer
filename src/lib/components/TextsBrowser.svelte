@@ -54,14 +54,15 @@
 	// (the title and the tags share the width the other columns leave)
 	let cols = $derived(
 		[
-			'1.25rem',
+			// the icon columns widen when the menu symbolism writes their icons as words (app.css)
+			'var(--tb-type, 1.25rem)',
 			'minmax(0,1fr)',
-			...(marks ? ['2.25rem'] : []),
+			...(marks ? ['var(--tb-marks, 2.25rem)'] : []),
 			...(tagged ? ['minmax(0,1fr)'] : []),
 			...(marks ? ['5.5rem', '5rem'] : ['6.5rem', '5.5rem']),
-			'4rem',
+			'var(--tb-visibility, 4rem)',
 			'5rem',
-			...(actions ? ['3.5rem'] : [])
+			...(actions ? ['var(--tb-actions, 3.5rem)'] : [])
 		].join(' ')
 	);
 </script>
@@ -79,9 +80,10 @@
 
 {#if view === 'list'}
 	<!-- with a column of tags the list keeps a width its columns fit in, and a narrow window scrolls it sideways -->
-	<div class={tagged ? 'overflow-x-auto' : ''}>
-	<div class={tagged ? 'min-w-[46rem]' : ''}>
-	<div style:grid-template-columns={cols} class="grid items-center gap-x-2 border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
+	<!-- (so does any list whose icons the menu symbolism writes as words: tb-scroll, app.css) -->
+	<div class={tagged ? 'overflow-x-auto' : 'tb-scroll'}>
+	<div class={tagged ? 'min-w-(--tb-min-tagged,46rem)' : 'min-w-(--tb-min,0)'}>
+	<div style:grid-template-columns={cols} data-menu="row" class="grid items-center gap-x-2 [--label-size:var(--text-xs)] border-b border-taupe3 px-1 pb-1 text-xs text-grey3">
 		<span></span><span>{@render column('title', glosses ? 'Title and what it glosses' : 'Title', { Icon: TextUnderline })}</span>{#if marks}<span class="text-center text-xl leading-4" use:tip={'Commented on'}>{#if heading}{@render heading('commented', '⸖', { name: 'Commented on' })}{:else}<span aria-hidden="true">⸖</span><span class="sr-only">Commented on</span>{/if}</span>{/if}{#if tagged}<span>{@render column('tags', 'Tags', { Icon: Hashtag })}</span>{/if}<span>{@render column('author', 'Author', { Icon: Feather })}</span><span>{@render column('status', 'Status', { Icon: WorkflowAlt })}</span><span>{@render column('visibility', 'Visibility', { Icon: EyeAlt })}</span><span class="text-right">{@render column('created', 'Created', { Icon: History })}</span>{#if actions}<span></span>{/if}
 	</div>
 	<ul class="divide-y divide-taupe3 text-sm">
@@ -90,7 +92,7 @@
 			{@const Seen = t.visibility === 'public' ? Eye : EyeClosed}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<li onclick={() => onselect?.(t)} style:grid-template-columns={cols} class="group grid cursor-pointer items-center gap-x-2 rounded-md px-1 hover:bg-taupe2 {tagged ? 'min-h-12' : ''}">
-				<span title={typeLabel[t.type] ?? t.type}><Icon size="sm" /></span>
+				<span class="inline-flex" role="img" aria-label={typeLabel[t.type] ?? t.type} use:tip={typeLabel[t.type] ?? t.type}><Icon size="sm" aria-hidden="true" /></span>
 				<!-- the title selects the text (the whole row does too, for the mouse) -->
 				<button type="button" onclick={(e) => { e.stopPropagation(); onselect?.(t); }} class="min-w-0 py-2 text-left">
 					<span class="block truncate font-medium text-dark">{t.title}</span>

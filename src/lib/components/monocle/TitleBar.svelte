@@ -32,7 +32,7 @@
         {@const { access, repressible, held, visibility } = doc.standing}
         <!-- the whole-text menu: what it offers depends on what the user is to the text, and where the text stands -->
         <span aria-hidden="true" class="shrink-0 cursor-default text-xl leading-none font-bold whitespace-pre text-taupe5 select-none">· · ·</span>
-        <div role="menu" aria-label="Whole text" class="flex shrink-0 items-center gap-1">
+        <div role="menu" aria-label="Whole text" data-menu="row" class="flex shrink-0 items-center gap-1">
             <button role="menuitem" onclick={whole.openHead} aria-label="About this text" use:tip={'About this text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><InfoCircle /></button>
             {#if access !== 'reader'}
                 <button role="menuitem" onclick={whole.openSettings} aria-label="Text settings" use:tip={access === 'editor' ? 'Text settings (propose changes)' : 'Text settings'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><FileCog /></button>
@@ -61,7 +61,7 @@
         <div role="toolbar" aria-label="Picked paragraphs" class="raised ml-auto flex shrink-0 items-center gap-2 rounded-full py-0.5 pr-1 pl-4 text-sm whitespace-nowrap shadow-md">
             <span role="status">{countLabel(commenting.picked.size)} picked</span>
             <button onclick={commenting.commentPicked} class="rounded-full bg-accent px-3 py-0.5 font-medium text-on-accent hover:bg-accent/90">Comment</button>
-            <button onclick={commenting.clearPicked} aria-label="Clear the picked paragraphs" use:tip={'Clear (Esc)'} data-tip-place="below" class="inline-flex items-center justify-center rounded-full p-1 hover:bg-taupe2"><X width={16} height={16} /></button>
+            <button onclick={commenting.clearPicked} data-symbolism-keep aria-label="Clear the picked paragraphs" use:tip={'Clear (Esc)'} data-tip-place="below" class="inline-flex items-center justify-center rounded-full p-1 hover:bg-taupe2"><X width={16} height={16} /></button>
         </div>
     {/if}
     {#if !monocle.authed}

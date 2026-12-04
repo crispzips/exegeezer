@@ -309,6 +309,7 @@ Forthcoming.
 
 - **The menu column** runs down the right edge. Its foot holds the page buttons. Superscript puts its own tools at the top.
 - **Tooltips:** hover over an icon to see its name.
+- **Icons or words:** the [menu symbolism](#settings-tab) setting shows icons as icons, as their names, or both.
 - **Tabs** on the Profile, Search and Admin pages are a row of icons:
 
   | Tab | Icon |
@@ -386,7 +387,15 @@ Every tag you have used.
 
 #### Settings tab
 
-- **Appearance:** six themes (Taupe, Soft, Rose, Dark, Cyber and Fluorescent), remembered on that device.
+- **Appearance**, remembered on that device:
+  - **Theme:** Taupe, Soft, Rose, Dark, Cyber or Fluorescent.
+  - **Menu symbolism:** how icons appear.
+
+    | Choice | What it shows |
+    | --- | --- |
+    | Iconographic | Icons, with their names as tooltips |
+    | Text-based | Every icon's name in its place, across the site. The menu column widens, buttons that flip or cycle have a caret at each end, and items in a horizontal menu are separated by a dagger (†). Pictures such as maps, and the Xs that close or clear things, stay as they are |
+    | Both | In menus and column headings, each icon followed by its name |
 - **Change password**, for accounts that have one.
 
 ### Community

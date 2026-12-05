@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import { distillateProblem } from '#lib/distillate.js';
 
 /**
  * The one comment being written: a new one (`DRAFT_ID`) or one of the user's own being changed. It is not a box of its
@@ -6,7 +7,12 @@ import { getContext, setContext } from 'svelte';
  * apart from the bubbles, so that what has been typed stays while the views redraw them. There is nothing to press to
  * post or cancel: leaving the comment (see `finish`) keeps its words, or deletes it if it has none.
  *
- * @typedef {{ id: string, textId: string, paragraphIds: string[], body: string, public?: boolean }} Writing
+ * Under the words is a field for a distillate to add to the comment (see distillate.js): posted with a new comment, or
+ * added to the ones a comment has. (Changing or deleting one is done in its commentary's Edit window.)
+ *
+ * @typedef {{ id: string, textId: string, paragraphIds: string[], body: string, public?: boolean, distillate?: string, commentaryId?: string, bodyId?: string }} Writing
+ *   `distillate` is the one being written; `commentaryId` and `bodyId` say where an existing comment's words are
+ * @typedef {Writing & { bodyChanged: boolean }} Sending
  */
 
 export const DRAFT_ID = 'draft';
@@ -25,7 +31,7 @@ export class CommentEditor {
 
 	/**
 	 * @param {{
-	 *   send: (writing: Writing) => Promise<string | void>,
+	 *   send: (writing: Sending) => Promise<string | void>,
 	 *   textId: () => string | null,
 	 *   failed: (problem: string) => void,
 	 *   remove: (textId: string, commentId: string) => void,
@@ -65,7 +71,7 @@ export class CommentEditor {
 	/** Change one of the user's own comments. @param {import('#lib/utilities/comments.js').AnchoredComment} comment */
 	edit(comment) {
 		const textId = this.page.textId();
-		if (textId) this.start({ id: comment.id, textId, paragraphIds: comment.targetIds, body: comment.body });
+		if (textId) this.start({ id: comment.id, textId, paragraphIds: comment.targetIds, body: comment.body, commentaryId: comment.commentaryId, bodyId: comment.bodyId });
 	}
 
 	/** Delete one of the user's own comments (the page asks first). @param {import('#lib/utilities/comments.js').AnchoredComment} comment */
@@ -93,17 +99,25 @@ export class CommentEditor {
 		const writing = this.open;
 		if (!writing || this.busy) return;
 		const body = writing.body.trim();
+		const distillate = (writing.distillate ?? '').trim();
 		const isNew = writing.id === DRAFT_ID;
-		if (!body || (!isNew && body === writing.was.trim())) {
+		const bodyChanged = isNew || body !== writing.was.trim();
+		if (!body || (!bodyChanged && !distillate)) {
 			this.open = null;
 			if (!body && !isNew) this.page.remove(writing.textId, writing.id);
+			return;
+		}
+		// a distillate that breaks the rules keeps the editor open, with what is wrong
+		const wrong = distillateProblem(distillate, 'paragraph', "A comment's");
+		if (wrong) {
+			this.problem = wrong;
 			return;
 		}
 		this.busy = true;
 		this.problem = '';
 		let problem;
 		try {
-			problem = await this.page.send({ id: writing.id, textId: writing.textId, paragraphIds: [...writing.paragraphIds], body, public: writing.public });
+			problem = await this.page.send({ ...writing, paragraphIds: [...writing.paragraphIds], body, bodyChanged, distillate });
 		} catch {
 			problem = 'Could not save the comment.';
 		}

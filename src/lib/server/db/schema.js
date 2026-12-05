@@ -364,6 +364,34 @@ export const section = pgTable("section", {
   title: text("title").notNull(),
 });
 
+// A distillate: a paragraph's or a section's gist in a sentence (a section's in 1 or 3), written by one of the authors of
+// a text that holds it, never by the app (see distillate.js). An item can have any number, from each of its authors
+// or several from one (each an interpretation). A comment's distillate (on the paragraph that holds its words) distills
+// the passage the comment is about, not the comment. Once published it can't be changed or deleted (server/distillates.js).
+export const distillate = pgTable(
+  "distillate",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // what it distills: exactly one of these
+    paragraphId: uuid("paragraph_id").references(() => paragraph.id, { onDelete: "cascade" }),
+    sectionId: uuid("section_id").references(() => section.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    // the author persona it is by, and the account that wrote it (the only one that may change it)
+    personaId: uuid("persona_id").references(() => persona.id, { onDelete: "set null" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("distillate_paragraphId_idx").on(table.paragraphId),
+    index("distillate_sectionId_idx").on(table.sectionId),
+    check("distillate_item_check", sql`(${table.paragraphId} is null) <> (${table.sectionId} is null)`),
+  ],
+);
+
 export const textItem = pgTable(
   "text_item",
   {

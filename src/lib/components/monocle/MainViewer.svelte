@@ -57,7 +57,7 @@
     {/if}
 {:else if settings.view === 'tree'}
     <!-- a picture of the text's structure: nothing in it is written or commented on; paragraphs clicked in it are read beside it -->
-    <TreeViewer paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" />
+    <TreeViewer paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" {editing} list={doc.items} onedit={editing ? edits.editParagraph : undefined} onrename={editing ? edits.renameSectionTitle : undefined} onmove={editing ? edits.moveTo : undefined} />
 {:else if settings.view === 'cascading'}
     <CascadingViewer ondelete={editing ? edits.requestDelete : undefined} onleave={edits.leftBubble} {onwrite} comments={commenting.anchored} {oncomment} picked={commenting.shownMarks} bind:this={edits.hierarchy} onrename={editing ? edits.renameSectionTitle : undefined} focusId={doc.focusId} {onfocusitem} exploded={settings.exploded} paragraphs={doc.shown} empty="" onmove={editing ? edits.moveByDrag : undefined} onadd={editing ? edits.addAtGap : undefined} onnewitem={editing ? edits.askNew : undefined} onedit={editing ? edits.editParagraph : undefined} />
 {:else}

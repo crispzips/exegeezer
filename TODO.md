@@ -13,3 +13,4 @@
 - [x] Tree view
 - [ ] bug/markdown-tables
 - [ ] Find and replace
+- [ ] Add expand all/collapse all buttons to the remaining hierarchical views

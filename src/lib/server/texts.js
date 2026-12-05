@@ -5,6 +5,8 @@ import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalim
 import { selfPersonaId } from '#lib/server/personae.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
+import { distillateProblem } from '#lib/distillate.js';
+import { authorPersonaOn, distillatesOf } from '#lib/server/distillates.js';
 import { CREDITED, ownedBy } from '#lib/server/ownership.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { lockedParagraphs, syncCommentary } from '#lib/server/commentaries.js';
@@ -13,7 +15,7 @@ import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
-import { comment, commentParagraph, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
+import { comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
@@ -844,15 +846,18 @@ export async function newCommentary(textId, locals) {
  * @param {string[]} paragraphIds the paragraphs commented on (paragraphs of that text)
  * @param {string} body the comment
  * @param {boolean} [open] mark it public
+ * @param {string} [distillate] a first distillate of it: the passage commented on in one sentence (empty = none)
  * @returns {Promise<{ ok: true, commentaryId: string, commentId: string, created: boolean } | { ok: false, status: number, message: string }>}
  */
-export async function addComment(textId, locals, paragraphIds, body, open = false) {
+export async function addComment(textId, locals, paragraphIds, body, open = false, distillate = '') {
 	const uid = owner(locals);
 	const s = await standing(uid, textId);
 	if (!uid || !s?.read) return { ok: false, status: 404, message: 'No such text' };
 	if (!s.comment) return { ok: false, status: 403, message: isPalimpsest(s.row) ? "A repressed text takes no new comments." : "You can't comment on this text." };
 	if (!body.trim()) return { ok: false, status: 400, message: 'Write a comment.' };
 	if (body.trim().length > LIMITS.comment) return { ok: false, status: 400, message: COMMENT_TOO_LONG };
+	const wrong = distillateProblem(distillate, 'paragraph', "A comment's");
+	if (wrong) return { ok: false, status: 400, message: wrong };
 	const targets = [...new Set(paragraphIds)];
 	if (!targets.length || targets.length > CHUNK || !targets.every((id) => UUID.test(id))) return { ok: false, status: 400, message: 'Choose a paragraph.' };
 	const onText = await db.select({ p: textItem.paragraphId }).from(textItem).where(and(eq(textItem.textId, textId), inArray(textItem.paragraphId, targets)));
@@ -872,6 +877,10 @@ export async function addComment(textId, locals, paragraphIds, body, open = fals
 		await tx.insert(textItem).values({ textId: commentary.id, position: Number(n), paragraphId: para.id });
 		const [row] = await tx.insert(comment).values({ commentaryId: commentary.id, bodyParagraphId: para.id }).returning({ id: comment.id });
 		await tx.insert(commentParagraph).values(targets.map((paragraphId) => ({ commentId: row.id, paragraphId })));
+		if (distillate.trim()) {
+			const by = (await authorPersonaOn(uid, commentary.id, tx)) ?? personaId;
+			await tx.insert(distillateTable).values({ paragraphId: para.id, body: distillate.trim(), personaId: by, userId: uid });
+		}
 		await syncCommentary(tx, commentary.id);
 		return { ok: true, commentaryId: commentary.id, commentId: row.id, created };
 	});
@@ -960,7 +969,7 @@ export async function deleteComment(textId, locals, commentId) {
  * words are withheld as a text's are.
  * @param {string} textId
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, commentaryId: string, authors: string[], body: string, createdAt: string, paragraphIds: string[], editable: boolean, public: boolean, markable: boolean }[] | null>} null when the requester can't read the text
+ * @returns {Promise<{ id: string, commentaryId: string, authors: string[], body: string, bodyId: string, distillates: import('#lib/server/distillates.js').Distillate[], createdAt: string, paragraphIds: string[], editable: boolean, public: boolean, markable: boolean }[] | null>} null when the requester can't read the text
  */
 export async function listComments(textId, locals) {
 	const uid = owner(locals);
@@ -984,8 +993,9 @@ export async function listComments(textId, locals) {
 		names.set(id, await authorNames(id));
 		memory.set(id, await lockedParagraphs(db, id));
 	}
-	/** @type {Map<string, { id: string, commentaryId: string, authors: string[], body: string, createdAt: string, paragraphIds: string[], editable: boolean, public: boolean, markable: boolean }>} */
+	/** @type {Map<string, { id: string, commentaryId: string, authors: string[], body: string, bodyId: string, distillates: import('#lib/server/distillates.js').Distillate[], createdAt: string, paragraphIds: string[], editable: boolean, public: boolean, markable: boolean }>} */
 	const out = new Map();
+	const distillates = await distillatesOf([...new Set(seen.map((r) => r.bodyId))], uid);
 	for (const r of seen) {
 		const c = out.get(r.id);
 		if (c) {
@@ -995,7 +1005,7 @@ export async function listComments(textId, locals) {
 		const own = mine.has(r.commentaryId);
 		const fixed = isPalimpsest(r) || !!memory.get(r.commentaryId)?.has(r.bodyId);
 		const withheld = r.productionStatus === 'burned' || (r.productionStatus === 'recanted' && !own);
-		out.set(r.id, { id: r.id, commentaryId: r.commentaryId, authors: names.get(r.commentaryId) ?? [], body: withheld ? `[${r.productionStatus}]` : r.body, createdAt: r.createdAt.toISOString(), paragraphIds: [r.paragraphId], editable: own && !fixed, public: r.open, markable: !!mine.get(r.commentaryId) && !fixed });
+		out.set(r.id, { id: r.id, commentaryId: r.commentaryId, authors: names.get(r.commentaryId) ?? [], body: withheld ? `[${r.productionStatus}]` : r.body, bodyId: r.bodyId, distillates: withheld ? [] : (distillates.get(r.bodyId) ?? []), createdAt: r.createdAt.toISOString(), paragraphIds: [r.paragraphId], editable: own && !fixed, public: r.open, markable: !!mine.get(r.commentaryId) && !fixed });
 	}
 	return [...out.values()];
 }

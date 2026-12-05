@@ -36,12 +36,12 @@ export async function DELETE({ params, request, locals }) {
 	return json({ commentaryId: result.commentaryId });
 }
 
-/** Leave a comment on paragraphs of this text: `{ paragraphIds, body, public? }`. The first one creates the requester's commentary on the text. */
+/** Leave a comment on paragraphs of this text: `{ paragraphIds, body, public?, distillate? }`. The first one creates the requester's commentary on the text. */
 export async function POST({ params, request, locals }) {
 	signedIn(locals);
 	const body = await bodyOf(request);
 	const ids = Array.isArray(body.paragraphIds) ? body.paragraphIds.map(str) : [];
-	const result = await addComment(params.id, locals, ids, str(body.body), body.public === true);
+	const result = await addComment(params.id, locals, ids, str(body.body), body.public === true, str(body.distillate));
 	if (!result.ok) return json({ message: result.message }, { status: result.status });
 	return json({ commentaryId: result.commentaryId, commentId: result.commentId }, { status: result.created ? 201 : 200 });
 }

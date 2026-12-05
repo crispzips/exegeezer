@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { X } from '@boxicons/svelte';
 	import { findPosition, indexInfo, moveItem } from '#lib/utilities/editText.js';
+	import DistillateList from './DistillateList.svelte';
 
 	/**
 	 * The editor modal for one paragraph or section. It grows out of the bubble it was
@@ -13,17 +14,22 @@
 	 * The header holds the section title (or "Section # n" / "Paragraph # n" when there is
 	 * none) and a dark exit button, over a thin taupe2 divider. The body holds the
 	 * editable fields: for a section its title; for a paragraph its title, the body (the paragraph's text)
-	 * and its description (in that order); then the item's indices. The indices are
+	 * and its description (in that order); then its distillates (see DistillateList, which saves them at once); then the
+	 * item's indices. The indices are
 	 * linked: they all describe one position in the text, so changing one moves the
 	 * item and the others update to match. Nothing changes in the text until Save.
 	 *
 	 * @type {{
 	 *   request: { id: string, kind: 'paragraph' | 'section', from: DOMRect, focus?: 'title' | 'text' } | null,
 	 *   list: { id: string, originalIndex: number, text: string, level?: number }[],
+	 *   textId?: string | null,
+	 *   commentary?: boolean,
+	 *   canDistill?: boolean,
+	 *   ready?: () => Promise<unknown>,
 	 *   onsave: (change: { id: string, title: string | null, position: number, fields?: { text: string, title: string, description: string } }) => void
 	 * }}
 	 */
-	let { request = $bindable(null), list, onsave } = $props();
+	let { request = $bindable(null), list, textId = null, commentary = false, canDistill = false, ready = undefined, onsave } = $props();
 
 	/** @type {HTMLDialogElement | undefined} */
 	let dialogEl = $state();
@@ -265,6 +271,8 @@
 						></textarea>
 					</label>
 				{/if}
+
+				<DistillateList {textId} itemId={request.id} kind={request.kind} {commentary} {canDistill} {ready} />
 
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-1 text-sm font-medium">

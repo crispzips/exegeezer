@@ -197,20 +197,28 @@ export class Commenting {
         }
     };
 
-    /** @param {import('#lib/utilities/commentEditor.svelte.js').Writing} writing @returns {Promise<string | void>} what went wrong, if it did */
-    send = async ({ id, textId: on, paragraphIds, body, public: open }) => {
+    /** @param {import('#lib/utilities/commentEditor.svelte.js').Sending} writing @returns {Promise<string | void>} what went wrong, if it did */
+    send = async ({ id, textId: on, paragraphIds, body, bodyChanged, distillate, commentaryId, bodyId, public: open }) => {
         const isNew = id === DRAFT_ID;
         await this.monocle.doc.queue; // let any save in flight finish first, so the paragraphs exist on the server
-        const res = await fetch(`/api/texts/${on}/comments`, {
-            method: isNew ? 'POST' : 'PATCH',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(isNew ? { paragraphIds, body, public: open } : { commentId: id, body })
-        });
-        const answer = await res.json().catch(() => null);
-        if (!res.ok) return answer?.message ?? 'Could not save the comment.';
+        let answer = null;
+        if (bodyChanged) {
+            const res = await fetch(`/api/texts/${on}/comments`, {
+                method: isNew ? 'POST' : 'PATCH',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(isNew ? { paragraphIds, body, distillate, public: open } : { commentId: id, body })
+            });
+            answer = await res.json().catch(() => null);
+            if (!res.ok) return answer?.message ?? 'Could not save the comment.';
+        }
+        // a distillate added to a comment already there is one on the paragraph holding its words, in its commentary
+        if (!isNew && distillate && commentaryId && bodyId) {
+            const res = await fetch(`/api/texts/${commentaryId}/distillates`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemId: bodyId, body: distillate }) });
+            if (!res.ok) return (await res.json().catch(() => null))?.message ?? 'Could not add the distillate.';
+        }
         if (isNew && paragraphIds.some((p) => this.picked.has(p))) this.clearPicked();
         // a commentary is a text too: a tab holding it is now out of date (and saving from it would undo the change), so it reloads
-        this.monocle.tabs.deload(answer?.commentaryId);
+        this.monocle.tabs.deload(answer?.commentaryId ?? commentaryId);
         await this.load(on);
     };
 

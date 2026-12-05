@@ -455,7 +455,7 @@ There is an interface for each [kind of text](#the-two-kinds-of-text): **stringi
 
 | Interface | Shows a text as | Modes |
 | --- | --- | --- |
-| Stringing | [Linear](#linear-view), [Hierarchical](#hierarchical-view) or [Cascading](#cascading-view) view | [Reading](#reading-mode), [Writing](#writing-mode), [Commenting](#commenting-mode) |
+| Stringing | [Linear](#linear-view), [Hierarchical](#hierarchical-view), [Cascading](#cascading-view) or [Tree](#tree-view) view | [Reading](#reading-mode), [Writing](#writing-mode), [Commenting](#commenting-mode) |
 | Beading | A [board](#beading) in the text's tessellation | Reading, writing |
 
 Stringing is in one **view** (how the text is laid out) and one **mode** (what you are doing with it) at any moment. Rally is [set aside for now](#rally).
@@ -497,7 +497,7 @@ In stringing, from the top:
 | Load text | Brings another text into this one. See [Importing](#importing) |
 | Map | Opens the [Map](#the-map) |
 | View | Each press moves to the next view |
-| View tools | Linear: **Zoom**. Cascading: **Explode** |
+| View tools | Linear: **Zoom**. Cascading: **Explode**. Tree: **Layout** |
 | Mode | Each press moves through reading, writing and commenting |
 | Undo, Redo | In writing mode |
 | Text appearance | In every view |
@@ -615,6 +615,20 @@ Every bubble is the same size on one grid. The top level is a row; opening a sec
 - **Explode** opens every section at once, zoomed out, showing only colours.
 - **Expand** opens a paragraph in a reading window; the arrow keys step through paragraphs.
 - In writing mode, a paragraph has buttons to edit its title, description and text, and to delete it; a section has its settings (its title) and delete. A **+** between bubbles adds a paragraph or section.
+
+### Tree view
+
+A picture of the text's structure: its sections branching from the text, and their paragraphs as leaves, coloured as in the other views and sized (where a layout has sizes) by their words. Labels grow a little with each level up the hierarchy, from paragraphs (the smallest) to the text's title, and are never covered by anything else drawn. The **Layout** button under the view button shows the layout in use; pressing it lists them all:
+
+- **Cluster tree** (the first shown): a tree with each level in its own column.
+- **Zoomable icicle**: nested bars, the sections down the left (the text itself isn't shown). Click a section to zoom into it, and click it again to zoom back out; a folded section unfolds when clicked.
+- **Cascaded treemap**: each section a card laid on its parent, holding its paragraphs.
+- **Tangled tree**: a column for each level, with lines bundled from each section to what it holds.
+- **Indented tree**: an outline, the only layout that counts each line's words and paragraphs, in columns on the right, each count followed by a column of its share: a section's share of the whole text, a paragraph's share of its section.
+
+Click a section to fold or unfold it (in the icicle, see above). In the tangled, indented and cluster trees, each run of paragraphs side by side in a section is gathered into one node ("3 paragraphs"), closed at first: click it to open or close it. **Collapse all** and **Expand all**, in the bottom right corner, fold everything down to the top-level sections or open every section and paragraph. What is opened or folded stays so when you change layouts.
+
+Click a paragraph to select it in place of any other; Cmd-click (Ctrl-click on Windows and Linux) adds it to the selection, or lets it go. While anything is selected, everything else fades: only the selected paragraphs stay bright, with the sections (and bundles) that hold them and the lines down to them, drawn in their sections' colours. Selected paragraphs are read, in the text's order and as bare text under breadcrumbs of the sections they are in, in a paragraph viewer that slides out at the right (a quarter of the pane), the picture shrinking beside it; its **×** lets them all go. Hovering over a part names it and the sections it is in. Nothing is written or commented on in Tree view.
 
 ### Beading
 

@@ -10,4 +10,5 @@
 - [ ] Groups
 - [ ] Reintegrate rally mode
 - [x] Toggle between icon and text based menus
-- [ ] Tree view
+- [x] Tree view
+- [ ] bug/markdown-tables

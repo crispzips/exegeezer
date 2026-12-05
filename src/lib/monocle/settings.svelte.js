@@ -1,15 +1,16 @@
 import { onMount } from 'svelte';
 import { emphasis } from '#lib/emphasis.svelte.js';
 import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
+import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
-/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'rally'} View */
+/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'rally'} View */
 /** @typedef {'reading' | 'writing' | 'commenting'} Mode */
 /** the interface for a kind of text: stringing for linear texts, beading for non-linear ones
  * @typedef {'stringing' | 'beading'} Craft */
 
 /** stringing's views. Rally is left out for now (its parts remain, to come back as a game of its own).
  * @type {View[]} */
-export const VIEWS = ['linear', 'hierarchical', 'cascading'];
+export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree'];
 /** reading (default), editing, or commenting (the toggle's order)
  * @type {Mode[]} */
 const MODES = ['reading', 'writing', 'commenting'];
@@ -31,6 +32,10 @@ export class Settings {
     restored = $state(false);
     /** cascading view only: every section open at once, zoomed all the way out, colours only */
     exploded = $state(false);
+    /** tree view only: which d3 layout draws the text's hierarchy, and whether the menu's list of layouts is showing
+     * @type {import('#lib/utilities/treeLayouts.js').TreeLayout} */
+    treeLayout = $state('cluster');
+    treeLayoutsOpen = $state(false);
     /** linear view only: whether the comments are to the left of the text */
     commentsLeft = $state(false);
     /** linear view only: the text's zoom (a step of ZOOMS) and whether its slider is showing */
@@ -74,7 +79,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, commentsLeft: this.commentsLeft, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, commentsLeft: this.commentsLeft, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -94,6 +99,7 @@ export class Settings {
                 if (this.monocle.authed) this.mode = saved.mode;
             }
             if (typeof saved.exploded === 'boolean') this.exploded = saved.exploded;
+            if (TREE_LAYOUTS.some(([l]) => l === saved.treeLayout)) this.treeLayout = saved.treeLayout;
             if (typeof saved.commentsLeft === 'boolean') this.commentsLeft = saved.commentsLeft;
             const z = ZOOMS.indexOf(saved.zoom);
             this.monocle.appearance.restore(saved.appearance ?? {});

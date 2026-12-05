@@ -5,6 +5,7 @@
     import ParagraphViewer from '#lib/components/ParagraphViewer.svelte';
     import CascadingViewer from '#lib/components/CascadingViewer.svelte';
     import HierarchyViewer from '#lib/components/HierarchyViewer.svelte';
+    import TreeViewer from '#lib/components/TreeViewer.svelte';
     import RallyViewer from '#lib/components/RallyViewer.svelte';
     import RallyWriter from '#lib/components/RallyWriter.svelte';
     import BeadBoard from '#lib/components/BeadBoard.svelte';
@@ -54,6 +55,9 @@
             <button onclick={() => (rally.setupOpen = true)} aria-label="Rally on!" use:tip={'Rally on!'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 text-taupe1 hover:bg-accent/90"><FlagChequered class="text-taupe1!" width={28} height={28} /></button>
         </div>
     {/if}
+{:else if settings.view === 'tree'}
+    <!-- a picture of the text's structure: nothing in it is written or commented on; paragraphs clicked in it are read beside it -->
+    <TreeViewer paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" />
 {:else if settings.view === 'cascading'}
     <CascadingViewer ondelete={editing ? edits.requestDelete : undefined} onleave={edits.leftBubble} {onwrite} comments={commenting.anchored} {oncomment} picked={commenting.shownMarks} bind:this={edits.hierarchy} onrename={editing ? edits.renameSectionTitle : undefined} focusId={doc.focusId} {onfocusitem} exploded={settings.exploded} paragraphs={doc.shown} empty="" onmove={editing ? edits.moveByDrag : undefined} onadd={editing ? edits.addAtGap : undefined} onnewitem={editing ? edits.askNew : undefined} onedit={editing ? edits.editParagraph : undefined} />
 {:else}

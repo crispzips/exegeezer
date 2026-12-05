@@ -1,0 +1,142 @@
+<!-- Tree view: the text's hierarchy (the text, its sections, their paragraphs) in one of the d3 layouts chosen in the menu column.
+     Selected paragraphs are read, as bare text, in a paragraph viewer that slides out at the right, the graph shrinking beside it. -->
+<script>
+	import { untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { X, ChevronsDownUp, ChevronsUpDown } from '@boxicons/svelte';
+	import { tip, menuTip } from '#lib/utilities/menuTip.svelte.js';
+	import { DRAW, FITTED, foldKeys, treeOf } from '#lib/utilities/treeLayouts.js';
+	import { definitionsOf, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
+
+	/**
+	 * @type {{
+	 *   paragraphs: import('#lib/utilities/buildSections.js').Paragraph[],
+	 *   title: string,
+	 *   layout: import('#lib/utilities/treeLayouts.js').TreeLayout,
+	 *   markdown?: boolean,
+	 *   onfocusitem?: (id: string) => void,
+	 *   empty?: string
+	 * }}
+	 */
+	let { paragraphs, title, layout, markdown = false, onfocusitem, empty = '' } = $props();
+
+	let width = $state(0);
+	let height = $state(0);
+	/** @type {SVGSVGElement | undefined} */
+	let svg = $state();
+	const data = $derived(treeOf(paragraphs, title));
+	const fitted = $derived(FITTED.has(layout));
+
+	/** opened bundles and folded sections, by key (kept across layouts and redraws) */
+	const toggled = new SvelteSet();
+	/** the selected paragraphs, by id */
+	const selected = new SvelteSet();
+	/** the icicle's zoomed-in section: kept by the icicle as it zooms, read when it is drawn again */
+	const zoom = { id: /** @type {string | null} */ (null) };
+	/** the selected paragraphs, in the text's order */
+	const chosen = $derived(paragraphs.filter((p) => selected.has(p.id)));
+	/** each paragraph's ancestry: the text's title, then every section it is in, outermost first */
+	const ancestry = $derived.by(() => {
+		/** @type {Record<string, { id: string, name: string, color: string }[]>} */
+		const map = {};
+		/** @param {import('#lib/utilities/treeLayouts.js').TreeDatum} d @param {{ id: string, name: string, color: string }[]} path */
+		const walk = (d, path) => {
+			if (d.kind === 'paragraph') return void (map[d.id] = path);
+			const here = [...path, { id: d.id, name: d.name, color: d.color }];
+			d.children?.forEach((c) => walk(c, here));
+		};
+		walk(data, []);
+		return map;
+	});
+	/** the text's footnote and reference definitions, so a selected paragraph's marks resolve */
+	const defs = $derived(markdown ? definitionsOf(paragraphs) : undefined);
+
+	const toggle = (/** @type {SvelteSet<string>} */ set, /** @type {string} */ key) => (set.has(key) ? set.delete(key) : set.add(key));
+	/** a click on a paragraph selects it alone; with Cmd/Ctrl (`more`) it is added to the selection, or let go if it was in it */
+	const onselect = (/** @type {string} */ id, /** @type {boolean} */ more) => {
+		if (more) toggle(selected, id);
+		else {
+			selected.clear();
+			selected.add(id);
+		}
+		if (selected.has(id)) onfocusitem?.(id);
+	};
+	/** fold every section and close every bundle: only the top-level sections show */
+	const collapseAll = () => {
+		toggled.clear();
+		for (const k of foldKeys(data).sections) toggled.add(k);
+		zoom.id = null;
+	};
+	/** unfold every section and open every bundle: every paragraph shows */
+	const expandAll = () => {
+		toggled.clear();
+		for (const k of foldKeys(data).bundles) toggled.add(k);
+	};
+
+	// drawn again whenever the text, the layout, the pane's size, what is open or what is selected changes;
+	// while the viewer slides out the pane resizes every frame, so drawing waits for the next frame
+	let frame = 0;
+	$effect(() => {
+		if (!svg || !width || !height) return;
+		const [el, d, w, h, draw] = [svg, data, width, height, DRAW[layout]];
+		// read here so a change to either draws again
+		[...toggled, ...selected];
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() =>
+			untrack(() => {
+				el.replaceChildren();
+				for (const a of ['viewBox', 'width', 'height', 'style']) el.removeAttribute(a);
+				draw(el, d, { width: w, height: h, state: { toggled, selected, zoom }, onselect, ontoggle: (key) => toggle(toggled, key) });
+				// a tooltip whose node was drawn over would never hear the pointer leave it
+				if (menuTip.owner && !menuTip.owner.isConnected) {
+					menuTip.owner = null;
+					menuTip.text = '';
+				}
+			})
+		);
+		return () => cancelAnimationFrame(frame);
+	});
+</script>
+
+{#if paragraphs.length}
+	<div class="flex h-full w-full">
+		<div class="relative h-full min-w-0 flex-1">
+			<div bind:clientWidth={width} bind:clientHeight={height} class="h-full w-full {fitted ? 'overflow-hidden' : 'overflow-auto'}">
+				<svg bind:this={svg} class="block" role="img" aria-label="{title || 'The text'}: tree"></svg>
+			</div>
+			<!-- fold everything or open everything: in the pane's bottom right corner, one above the other -->
+			<div class="absolute right-3 bottom-3 flex flex-col gap-1">
+				<button onclick={collapseAll} aria-label="Collapse all" use:tip={'Collapse all'} class="inline-flex items-center justify-center rounded-md border border-taupe3 bg-taupe1 p-1 text-dark shadow-sm hover:bg-taupe2"><ChevronsDownUp /></button>
+				<button onclick={expandAll} aria-label="Expand all" use:tip={'Expand all'} class="inline-flex items-center justify-center rounded-md border border-taupe3 bg-taupe1 p-1 text-dark shadow-sm hover:bg-taupe2"><ChevronsUpDown /></button>
+			</div>
+		</div>
+		<!-- the paragraph viewer: slides out while any paragraph is selected, holding only their words -->
+		<aside aria-label="Selected paragraphs" aria-hidden={!chosen.length} class="relative h-full shrink-0 overflow-x-hidden overflow-y-auto border-taupe3 transition-[width] duration-300 ease-out {chosen.length ? 'w-1/4 border-l' : 'w-0'}">
+			{#if chosen.length}
+				<button onclick={() => selected.clear()} data-symbolism-keep aria-label="Let go of every paragraph" use:tip={'Let go of every paragraph'} class="sticky top-1 float-right mr-1 inline-flex items-center justify-center rounded-md p-0.5 text-dark hover:bg-taupe2"><X width={18} height={18} /></button>
+				<div class="flex flex-col gap-6 px-5 py-6">
+					{#each chosen as p (p.id)}
+						<section aria-label="Paragraph">
+							<!-- its ancestry as breadcrumbs: the text, then each section it is in, each in its colour -->
+							<nav aria-label="Ancestry" class="mb-1 flex flex-wrap items-center gap-x-1 text-xs leading-snug text-grey3">
+								{#each ancestry[p.id] ?? [] as crumb, i (crumb.id)}
+									{#if i}<span aria-hidden="true">›</span>{/if}
+									<span class="inline-flex items-center gap-1"><span aria-hidden="true" class="inline-block size-2 shrink-0 rounded-full" style="background: {crumb.color}"></span>{crumb.name}</span>
+								{/each}
+							</nav>
+							{#if markdown}
+								<!-- markdown-it renders with raw HTML off, so the text's own markup is escaped -->
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+								<div class="md para-text">{@html renderMarkdown(p.text, defs, 'tree' + p.id)}</div>
+							{:else}
+								<p class="para-text whitespace-pre-wrap">{p.text}</p>
+							{/if}
+						</section>
+					{/each}
+				</div>
+			{/if}
+		</aside>
+	</div>
+{:else}
+	<div class="flex h-full items-center justify-center text-grey3">{empty}</div>
+{/if}

@@ -3,7 +3,8 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked } from '@boxicons/svelte';
+    import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import { ZOOMS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
@@ -19,6 +20,8 @@
     const mode = $derived(settings.mode);
     const editing = $derived(settings.editing);
     const commenting = $derived(settings.commenting);
+    /** tree view's layout, by name */
+    const treeName = $derived(TREE_LAYOUTS.find(([l]) => l === settings.treeLayout)?.[1] ?? '');
 
     // The mode and view icons change with a horizontal wipe: the new icon is revealed left to right
     // while the old one is wiped away in the same direction.
@@ -29,6 +32,11 @@
     // eslint-disable-next-line no-unused-vars
     const wipeOut = (_node) => ({ duration: 280, easing: cubicOut, css: (/** @type {number} */ t) => `clip-path: inset(0 0 0 ${(1 - t) * 100}%)` });
 </script>
+
+<!-- each tree layout's icon -->
+{#snippet layoutIcon(/** @type {import('#lib/utilities/treeLayouts.js').TreeLayout} */ layout)}
+    {#if layout === 'cascaded'}<Layout />{:else if layout === 'tangled'}<GitMerge />{:else if layout === 'indented'}<LeftIndent />{:else if layout === 'cluster'}<GitRepoForked />{:else}<ChartStackedRows />{/if}
+{/snippet}
 
 <nav aria-label="Menu" data-menu="column" class="fixed top-0 right-0 z-50 flex w-(--menu-w) flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
     <!-- stringing or beading: the interface for linear texts, or for non-linear ones. A text keeps its kind, so this goes to a tab of the other kind -->
@@ -96,7 +104,7 @@
     >
         {#key view}
             <span in:wipeIn out:wipeOut class="inline-flex [grid-area:1/1]">
-                {#if view === 'hierarchical'}<Sitemap />{:else if view === 'cascading'}<StepsDown />{:else if view === 'rally'}<FlagChequered />{:else}<Queue />{/if}
+                {#if view === 'hierarchical'}<Sitemap />{:else if view === 'cascading'}<StepsDown />{:else if view === 'tree'}<TreeAlt />{:else if view === 'rally'}<FlagChequered />{:else}<Queue />{/if}
             </span>
         {/key}
     </button>
@@ -109,6 +117,20 @@
                 <div transition:slide={{ duration: 200 }} class="flex items-stretch gap-0.5 py-1">
                     <div aria-hidden="true" class="flex flex-col justify-between py-[7px]">{#each ZOOMS as z (z)}<span class="h-px w-1.5 bg-taupe4"></span>{/each}</div>
                     <input type="range" min="0" max={ZOOMS.length - 1} step="1" bind:value={settings.zoomStep} aria-label="Zoom" use:tip={'Zoom'} class="rally-speed" style="height: 5.5rem; --p: {settings.zoomStep / (ZOOMS.length - 1)}{editing ? `; --mode: var(--color-${WRITING_COLOUR})` : ''}" />
+                </div>
+            {/if}
+        </div>
+    {/if}
+
+    {#if view === 'tree'}
+        <!-- Tree settings: the layout, its icon showing; a click lists them all to choose from (choosing one closes the list) -->
+        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+            <button onclick={() => (settings.treeLayoutsOpen = !settings.treeLayoutsOpen)} aria-label="Layout: {treeName}" aria-expanded={settings.treeLayoutsOpen} use:tip={`Layout: ${treeName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayoutsOpen ? 'bg-taupe3' : ''}">{@render layoutIcon(settings.treeLayout)}</button>
+            {#if settings.treeLayoutsOpen}
+                <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="radiogroup" aria-label="Tree layout">
+                    {#each TREE_LAYOUTS as [layout, name] (layout)}
+                        <button onclick={() => ((settings.treeLayout = layout), (settings.treeLayoutsOpen = false))} role="radio" aria-checked={settings.treeLayout === layout} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayout === layout ? 'bg-taupe3' : ''}">{@render layoutIcon(layout)}</button>
+                    {/each}
                 </div>
             {/if}
         </div>

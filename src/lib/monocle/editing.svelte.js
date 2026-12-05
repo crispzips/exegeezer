@@ -101,6 +101,12 @@ export class Editing {
         doc.commit(moveItem(next, id, position));
     };
 
+    /** Move a paragraph or section (with everything in it) to a position in the text. @param {string} id @param {number} position */
+    moveTo = (id, position) => {
+        const { doc } = this.monocle;
+        doc.commit(moveItem(doc.items, id, position));
+    };
+
     /** @param {{ id: string, title: string }} change a section's new title */
     renameSectionTitle = ({ id, title }) => {
         const { doc } = this.monocle;

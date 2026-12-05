@@ -18,7 +18,8 @@ import { menuTip } from '#lib/utilities/menuTip.svelte.js';
  * What a layout is drawn from besides the text. `toggled` holds the keys of bundles that are open and of
  * sections that are folded; `zoom` is the icicle's zoomed-in section, kept by the icicle itself (not a redraw).
  * @typedef {{ toggled: Set<string>, selected: Set<string>, zoom: { id: string | null } }} TreeState
- * @typedef {{ width: number, height: number, state: TreeState, onselect: (id: string, more: boolean) => void, ontoggle: (key: string) => void }} Frame
+ * `editing` (writing mode): a click on a section also selects it, as well as folding or unfolding it (in the icicle, zooming).
+ * @typedef {{ width: number, height: number, editing?: boolean, state: TreeState, onselect: (id: string, more: boolean) => void, ontoggle: (key: string) => void }} Frame
  */
 
 /** in the menu's order, with their names */
@@ -131,7 +132,9 @@ function hierarchyOf(data, state, { bundles = false } = {}) {
 }
 /** whether a node has children hidden (a closed bundle, a folded section) */
 const folded = (/** @type {TreeNode} */ d) => !!d.data.children && !d.children;
-const selected = (/** @type {TreeNode} */ d, /** @type {Frame} */ f) => d.data.kind === 'paragraph' && f.state.selected.has(d.data.id);
+const selected = (/** @type {TreeNode} */ d, /** @type {Frame} */ f) => (d.data.kind === 'paragraph' || d.data.kind === 'section') && f.state.selected.has(d.data.id);
+/** whether a click on a section selects it as well (writing mode) */
+const picks = (/** @type {TreeNode} */ d, /** @type {Frame} */ f) => !!f.editing && d.data.kind === 'section';
 
 /** a node's name for a tooltip: its path down from the text */
 const titleOf = (/** @type {TreeNode} */ d) =>
@@ -159,15 +162,16 @@ const hoverTip = (/** @type {d3.Selection<any, any, any, any>} */ sel) =>
 const adding = (/** @type {MouseEvent} */ e) => e.metaKey || e.ctrlKey;
 /**
  * What a click on a node does: a paragraph is selected (with Cmd/Ctrl, added to the selection or let go);
- * a bundle opens or closes; a section folds or unfolds.
+ * a bundle opens or closes; a section folds or unfolds (and in writing mode is selected too).
  * @param {Frame} f
  */
 const clickFor = (f) => (/** @type {MouseEvent} */ e, /** @type {TreeNode} */ d) => {
-	if (d.data.kind === 'paragraph') f.onselect(d.data.id, adding(e));
-	else if (d.data.kind === 'bundle' || (d.data.kind === 'section' && d.data.children)) f.ontoggle(d.data.id);
+	if (d.data.kind === 'paragraph') return f.onselect(d.data.id, adding(e));
+	if (picks(d, f)) f.onselect(d.data.id, adding(e));
+	if (d.data.kind === 'bundle' || (d.data.kind === 'section' && d.data.children)) f.ontoggle(d.data.id);
 };
 /** whether a node does anything when clicked */
-const clickable = (/** @type {TreeNode} */ d) => d.data.kind === 'paragraph' || d.data.kind === 'bundle' || (d.data.kind === 'section' && !!d.data.children);
+const clickable = (/** @type {TreeNode} */ d, /** @type {Frame} */ f) => d.data.kind === 'paragraph' || d.data.kind === 'bundle' || (d.data.kind === 'section' && (!!f.editing || !!d.data.children));
 /** text that stays legible over lines: a halo of the page colour */
 const halo = (/** @type {d3.Selection<any, any, any, any>} */ s) => s.attr('stroke', BACK).attr('stroke-width', 3).attr('stroke-linejoin', 'round').attr('paint-order', 'stroke');
 /** a node's dot: filled when it hides children, ringed in ink when it is a selected paragraph */
@@ -207,11 +211,11 @@ function raiseLabels(svg) {
 	}
 }
 
-/** how faint everything is that neither is a selected paragraph nor holds one */
+/** how faint everything is that is neither selected, nor holds something selected, nor lies inside a selected section */
 const FADED = 0.18;
 /**
- * While paragraphs are selected, fade everything but them and their ancestors (the bundles, sections and text that
- * hold them, folded or not), and draw the lines down to them in their sections' colours. Each node, label and line is
+ * While paragraphs (or sections) are selected, fade everything but them, their ancestors (the bundles, sections and text that
+ * hold them, folded or not) and whatever is inside a selected section, and draw the lines down to them in their sections' colours. Each node, label and line is
  * faded once (not again through what it is drawn inside).
  * @param {d3.Selection<SVGSVGElement, any, any, any>} svg @param {Frame} f
  */
@@ -223,9 +227,11 @@ function highlight(svg, f) {
 	/** whether a node is a selected paragraph or holds one @param {TreeDatum} d @returns {boolean} */
 	const holds = (d) => {
 		let v = memo.get(d);
-		if (v === undefined) memo.set(d, (v = d.kind === 'paragraph' ? chosen.has(d.id) : !!d.children?.some(holds)));
+		if (v === undefined) memo.set(d, (v = chosen.has(d.id) || !!d.children?.some(holds)));
 		return v;
 	};
+	/** whether a node stays bright: it is selected or holds something selected, or a selected section holds it @param {TreeNode} n */
+	const bright = (n) => holds(n.data) || (typeof n.ancestors === 'function' && n.ancestors().some((a) => a.data.kind === 'section' && chosen.has(a.data.id)));
 	/** a line's colour: that of the section it runs within (its nearest section, from its lower end up) @param {TreeNode} n */
 	const lineColor = (n) => {
 		let a = /** @type {TreeNode | null} */ (n);
@@ -237,11 +243,11 @@ function highlight(svg, f) {
 		if (!x || x === /** @type {any} */ (el.parentNode)?.__data__) return;
 		const item = /** @type {any} */ (x);
 		if (item.source && item.target) {
-			// a line: lit when it leads down to a selected paragraph
-			if (!holds(item.target.data)) return void d3.select(el).attr('opacity', FADED);
+			// a line: lit when it leads down to something selected, or runs inside a selected section
+			if (!bright(item.target)) return void d3.select(el).attr('opacity', FADED);
 			const line = el.tagName === 'path' ? el : el.querySelector('path:last-of-type');
 			if (line) d3.select(line).attr('stroke', lineColor(item.target)).attr('stroke-width', 2.5);
-		} else if (item.data && item.depth !== undefined && !holds(item.data)) d3.select(el).attr('opacity', FADED);
+		} else if (item.data && item.depth !== undefined && !bright(item)) d3.select(el).attr('opacity', FADED);
 	});
 }
 
@@ -318,6 +324,7 @@ function zoomableIcicle(el, data, f) {
 	/** @param {MouseEvent} e @param {any} p */
 	function clicked(e, p) {
 		if (p.data.kind === 'paragraph') return f.onselect(p.data.id, adding(e));
+		if (picks(p, f)) f.onselect(p.data.id, adding(e));
 		if (folded(p)) return f.ontoggle(p.data.id);
 		// the section zoomed into is the first column: clicking it zooms back out a level
 		focus = focus === p ? p.parent : p;
@@ -349,7 +356,7 @@ function cascadedTreemap(el, data, f) {
 		.data((d) => d[1])
 		.join('g')
 		.attr('transform', (d) => `translate(${d.x0},${d.y0})`)
-		.style('cursor', (/** @type {any} */ d) => (clickable(d) ? 'pointer' : null))
+		.style('cursor', (/** @type {any} */ d) => (clickable(d, f) ? 'pointer' : null))
 		.on('click', /** @type {any} */ (clickFor(f)))
 		.call(hoverTip);
 	node.append('rect')
@@ -438,7 +445,7 @@ function tangledTree(el, data, f) {
 		.data(root.descendants())
 		.join('g')
 		.attr('transform', (/** @type {any} */ d) => `translate(${d.x},${d.y})`)
-		.style('cursor', (d) => (clickable(d) ? 'pointer' : null))
+		.style('cursor', (d) => (clickable(d, f) ? 'pointer' : null))
 		.on('click', /** @type {any} */ (clickFor(f)))
 		.call(hoverTip);
 	// a bar per node; a closed bundle's bar is hollow, a selected paragraph's ringed in ink
@@ -489,6 +496,17 @@ function indentedTree(el, data, f) {
 		while (a && a.data.kind === 'bundle') a = a.parent;
 		return a ?? root;
 	};
+	/**
+	 * A share's colour: one hue, the theme's accent, mixed into the page colour, from faint to full. Each is weighed against
+	 * its siblings' (the sections, bundles and lone paragraphs that share its parent; a bundle's paragraphs among
+	 * themselves), so the largest among them is full however small its share of the whole. The text is full.
+	 * @param {TreeNode} d @param {(d: TreeNode) => number} value
+	 */
+	const shade = (d, value) => {
+		const n = value(d);
+		const of = d3.max(d.parent?.children ?? [d], value) ?? n;
+		return `color-mix(in srgb, var(--color-accent) ${Math.round(40 + 60 * Math.min(1, of ? n / of : 0))}%, ${BACK})`;
+	};
 	const percent = (/** @type {number} */ n, /** @type {number} */ of) => (!of ? '' : n > 0 && n / of < 0.005 ? '<1%' : `${Math.round((100 * n) / of)}%`);
 	const height = (nodes.length + 1) * nodeSize;
 	const svg = d3
@@ -511,7 +529,7 @@ function indentedTree(el, data, f) {
 		.data(nodes)
 		.join('g')
 		.attr('transform', (/** @type {any} */ d) => `translate(0,${d.index * nodeSize})`)
-		.style('cursor', (d) => (clickable(d) ? 'pointer' : null))
+		.style('cursor', (d) => (clickable(d, f) ? 'pointer' : null))
 		.on('click', /** @type {any} */ (clickFor(f)))
 		.call(hoverTip);
 	dot(node, f).attr('cx', (d) => d.depth * nodeSize);
@@ -551,8 +569,7 @@ function indentedTree(el, data, f) {
 				.attr('dy', '0.32em')
 				.attr('x', share)
 				.attr('text-anchor', 'end')
-				.attr('fill', ink)
-				.attr('fill-opacity', 0.6)
+				.attr('fill', (d) => shade(d, value))
 				.text((d) => percent(value(d), value(whole(d))))
 		);
 	}
@@ -604,7 +621,7 @@ function clusterTree(el, data, f) {
 		.data(all)
 		.join('g')
 		.attr('transform', (/** @type {any} */ d) => `translate(${d.y},${d.x})`)
-		.style('cursor', (/** @type {any} */ d) => (clickable(d) ? 'pointer' : null))
+		.style('cursor', (/** @type {any} */ d) => (clickable(d, f) ? 'pointer' : null))
 		.on('click', /** @type {any} */ (clickFor(f)))
 		.call(hoverTip);
 	dot(node, f, 3);

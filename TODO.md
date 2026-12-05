@@ -12,3 +12,4 @@
 - [x] Toggle between icon and text based menus
 - [x] Tree view
 - [ ] bug/markdown-tables
+- [ ] Find and replace

@@ -347,22 +347,15 @@ body {
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p { margin: 0; white-space: pre-wrap; }
-/* reading mode: a paragraph's first sentence can stand on its own line, set larger and justified,
-   on a faint highlight with rounded, blurred edges (the glow is a shadow of the same colour) */
+/* reading mode: a paragraph's first sentence can stand on its own line, set larger and justified, the same width as
+   the sentences after it (no padding or indent on either, so their edges line up) */
 :has(> .sent-first) { text-align: left; } /* the body sentences stay left-aligned, even in the rally's centred bubbles */
-/* the rally's bubbles hold the body sentences further in from the bubble's edge than the first sentence */
-.rally-chunk .sent-body { display: block; padding: 0 1.25em; }
-/* the linear view: the sentences after the emphasised first are indented past where the emphasised text starts (that is 0.6em: 0.5em of their own, larger, size) */
-.ends-aligned .sent-body { display: block; padding-left: 1.4em; }
+.sent-body { display: block; }
 .sent-first {
   display: block;
   text-align: justify;
   font-size: 1.2em;
   margin: 0.4em 0;
-  padding: 0.2em 0.5em;
-  border-radius: 0.6em;
-  background: color-mix(in srgb, var(--color-taupe3) 30%, transparent);
-  box-shadow: 0 0 0.5em 0.2em color-mix(in srgb, var(--color-taupe3) 30%, transparent);
 }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-weight: 700; line-height: 1.25; margin: 0; }
 .md h1 { font-size: calc(1.875rem * var(--z, 1)); }
@@ -402,7 +395,9 @@ body {
 .hljs-deletion, .hljs-link { color: var(--color-red); }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 700; }
-.md table { display: block; max-width: 100%; overflow-x: auto; }
+.md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.md th, .md td { border: 1px solid var(--color-taupe2); padding: 0.25rem 0.75rem; vertical-align: top; }
+.md th { font-weight: 700; background: var(--color-taupe1); }
 .md hr { border: 0; border-top: 1px solid var(--color-taupe2); }
 .md .footnote-ref { color: var(--color-accent); cursor: help; }
 .md p + p { margin-top: 0.5rem; }

@@ -1,7 +1,12 @@
+/** A Markdown table's divider row: "| :---- | ---: |" or "--- | :-:" */
+const DIVIDER = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+
 /**
  * Split text into paragraph objects (one per line break), except that a fenced code block
  * (from a line starting with ``` or ~~~ to the matching closing fence) stays together as one
- * paragraph, its lines (and the blank ones between them) and their indentation kept.
+ * paragraph, its lines (and the blank ones between them) and their indentation kept; and a
+ * Markdown table (a header row, its divider row, and the rows with a "|" that follow it with
+ * no blank line between) stays together as one paragraph too.
  *
  * `level` is the header level of the paragraph: 1-6 for a Markdown header
  * ("# Title" = 1, "### Part" = 3), or 0 for ordinary text. Documents that have
@@ -17,6 +22,10 @@ export function splitParagraphs(text) {
 	let code = null;
 	/** the fence that opened it (a closing fence is the same character, at least as long) */
 	let fence = '';
+	/** whether the last paragraph is a table that the next row can join */
+	let table = false;
+	/** the line just read, if it is the last paragraph (a blank line between a row and a divider makes no table) */
+	let prevLine = '';
 	for (const raw of text.split(/\r\n|\n|\r/)) {
 		if (code) {
 			code.push(raw.trimEnd());
@@ -34,7 +43,21 @@ export function splitParagraphs(text) {
 			continue;
 		}
 		const line = raw.trim();
+		// a table row joins the table above it (the table began with a header row and its divider row)
+		if (table && line.includes('|')) {
+			chunks[chunks.length - 1] += `\n${line}`;
+			continue;
+		}
+		table = false;
+		// a divider row ("| :--- | ---: |") under a row with a "|" in it makes that row the header of a table
+		const above = chunks[chunks.length - 1];
+		if (line.includes('|') && DIVIDER.test(line) && prevLine === above && above?.includes('|') && !above.includes('\n')) {
+			chunks[chunks.length - 1] += `\n${line}`;
+			table = true;
+			continue;
+		}
 		if (line) chunks.push(line); // drop empty chunks
+		prevLine = line;
 	}
 	if (code) chunks.push(code.join('\n')); // a fence left open runs to the end, as in Markdown
 	return chunks.map((p, i) => ({

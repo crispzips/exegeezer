@@ -122,7 +122,7 @@
 	{#each list as d (d.id)}
 		{@const wrong = drafts[d.id] !== undefined ? distillateProblem(drafts[d.id], kind, whose) : null}
 		<div class="flex flex-col gap-0.5">
-			<span class="text-xs text-grey3">{d.author}{d.locked ? ' · published' : ''}</span>
+			<span class="text-xs text-grey3">{d.author}{d.sealed ? ' · sealed' : d.locked ? ' · published' : ''}</span>
 			{#if d.mine && !d.locked}
 				<div class="flex items-start gap-1">
 					<textarea

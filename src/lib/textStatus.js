@@ -9,8 +9,9 @@
  *
  * A sealed text is one set with a time at which it is published, by itself (server/sealed.js), becoming public if it
  * wasn't. It is a status of texts not yet published: a publication or palimpsest can't be sealed. Sealing is one-way:
- * nobody can edit a sealed text (its words, title and description stay as they are) or unseal it. All that can become
- * of it is publication, at its time or sooner (its time can be brought forward, never put off), or deletion.
+ * nobody can edit a sealed text (its words, title and description stay as they are) or unseal it, and its time can't be
+ * changed. Its distillates are sealed with it (server/distillates.js): none can be added, changed or deleted, and all of
+ * them are published with it. All that can become of it is publication, at its time, or deletion.
  */
 export const PRODUCTION_STATUSES = ['draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed'];
 export const DEFAULT_PRODUCTION_STATUS = 'draft';
@@ -73,11 +74,10 @@ export const SEALED_MESSAGE = "A sealed text can't be edited.";
 /** why a locked text is locked @param {Standing} t */
 export const lockedMessage = (t) => (isSealed(t) ? SEALED_MESSAGE : LOCKED_MESSAGE);
 export const UNSEAL_MESSAGE = "A sealed text can't be unsealed.";
-export const POSTPONE_MESSAGE = "A sealed text's publication can be brought forward, but not put off.";
+export const SEALED_TIME_MESSAGE = "A sealed text is published at the time it was sealed with. That time can't be changed.";
+export const SEALED_DISTILLATE_MESSAGE = "A sealed text's distillates are sealed with it: they can't be added, changed or deleted.";
 /** what someone about to seal a text is asked @param {string} when */
-export const sealWarning = (when) => `Sealing can't be undone: nobody can edit or unseal this text, though it can be deleted until it is published. On ${when} it is published and made public, and can then never be deleted, only recanted or burned. Seal it?`;
-/** what someone about to bring a sealed text's publication forward is asked @param {string} when */
-export const advanceWarning = (when) => `Publish this text on ${when} instead? It can't be put off again.`;
+export const sealWarning = (when) => `Sealing can't be undone: nobody can edit or unseal this text or change its time, and its distillates are sealed with it, though it can be deleted until it is published. On ${when} it is published and made public, with all its distillates, and can then never be deleted, only recanted or burned. Seal it?`;
 export const PUBLIC_MEMORY_MESSAGE = "A public comment on a published text has entered public memory: it can't be changed, hidden or deleted.";
 
 /** "A", "A and B", "A, B, and C" @param {string[]} names */

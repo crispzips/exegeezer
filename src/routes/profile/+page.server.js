@@ -225,16 +225,18 @@ export const actions = {
 		const title = formData.get('title')?.toString().trim().slice(0, 200) ?? '';
 		const productionStatus = formData.get('productionStatus')?.toString() ?? '';
 		const visibility = formData.get('visibility')?.toString() ?? '';
-		// sent only when a text is being sealed, or a sealed one given another time
+		// sent only when a text is being sealed
 		const publishAt = formData.get('publishAt')?.toString() ?? '';
 		const personaId = formData.get('personaId')?.toString() ?? '';
+		// sent only when a text is being published: what becomes of its distillates
+		const distillates = formData.get('distillates')?.toString() ?? '';
 		const keep = { textEditId: id, textTitle: title, textProductionStatus: productionStatus, textVisibility: visibility, textPersonaId: personaId };
 		if (!UUID.test(id)) return fail(404, { ...keep, textMessage: 'Text not found.' });
 		// this table edits the first author; any further authors stay (they are set in the viewer's text settings)
 		const had = await authorIds(id);
 		const next = !personaId || personaId === had[0] ? had : [personaId, ...had.slice(1).filter((x) => x !== personaId)];
 		// (a status or visibility left as it was is not a change, so a commentary or publication can still be saved)
-		const asked = await changeProperties(id, locals, { title, ...(productionStatus ? { productionStatus } : {}), ...(visibility ? { visibility } : {}), ...(publishAt ? { publishAt } : {}), ...(next.length ? { personaIds: next } : {}) });
+		const asked = await changeProperties(id, locals, { title, ...(productionStatus ? { productionStatus } : {}), ...(visibility ? { visibility } : {}), ...(publishAt ? { publishAt } : {}), ...(distillates ? { distillates } : {}), ...(next.length ? { personaIds: next } : {}) });
 		if ('status' in asked) return fail(asked.status, { ...keep, textMessage: asked.message });
 		return asked.done ? { textUpdated: true } : { notice: asked.message };
 	},

@@ -227,7 +227,7 @@ const SENTENCE_BREAK = /([.!?]+["'”’)\]]*)\s+(?=["“‘(\[]*[A-Z0-9])/g;
  * @param {boolean} [short] also set off the sentence of a paragraph of just one (the linear view does)
  */
 export function emphasizeFirst(html, short = false) {
-	if (!html || !emphasis.first || /^\s*<(?:h[1-6]|pre)\b/i.test(html)) return html; // headings and code blocks stay as they are
+	if (!html || !emphasis.first || /^\s*<(?:h[1-6]|pre|table)\b/i.test(html)) return html; // headings, code blocks and tables stay as they are
 	const tokens = html.split(/(<[^>]*>)/);
 	// the text a reader sees (footnote marks left out), with where each piece of it begins
 	let plain = '';

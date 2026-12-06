@@ -16,7 +16,8 @@
 	import { definitionsOf, emphasizeFirst, isDefinition, plainFirst, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
 	import CommentFlow from '#lib/components/CommentFlow.svelte';
 	import { isCommentClick } from '#lib/utilities/comments.js';
-	import { SwapHorizontal } from '@boxicons/svelte';
+	import { SwapHorizontal, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from '@boxicons/svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	/**
 	 * A scrolling list of paragraphs with a minimap-style overview column.
@@ -245,7 +246,42 @@
 	// before). Clicking a row puts the cursor on it; the up and down arrows move it.
 	/** @type {import('#lib/utilities/readerNav.js').Stop | null} */
 	let cursor = $state(null);
-	let stops = $derived(linearStops(paragraphs, !!oninject));
+	// ---- Folding: a section's header can fold away everything under it, down to the next header of its own or a higher level ----
+	/** the ids of the section headers that are folded */
+	const folded = new SvelteSet();
+	/** the ids of the paragraphs and headers hidden by a fold above them */
+	let hidden = $derived.by(() => {
+		const out = new Set();
+		let level = 0; // the level of the outermost fold in force (0 = none)
+		for (const p of paragraphs) {
+			const lv = p.level ?? 0;
+			if (level && lv > 0 && lv <= level) level = 0;
+			if (level) out.add(p.id);
+			else if (lv > 0 && folded.has(p.id)) level = lv;
+		}
+		return out;
+	});
+	/** the headers with something under them, which can be folded */
+	let foldable = $derived.by(() => {
+		const out = new Set();
+		paragraphs.forEach((p, i) => {
+			const lv = p.level ?? 0;
+			const next = paragraphs[i + 1];
+			if (lv > 0 && next && ((next.level ?? 0) === 0 || (next.level ?? 0) > lv)) out.add(p.id);
+		});
+		return out;
+	});
+	const collapseAll = () => {
+		for (const id of foldable) folded.add(id);
+		const c = cursor;
+		if (c && c.type !== 'gap' && hidden.has(c.id)) cursor = null;
+	};
+	const expandAll = () => folded.clear();
+	/** @param {string} id */
+	const toggleFold = (id) => {
+		if (!folded.delete(id)) folded.add(id);
+	};
+	let stops = $derived(linearStops(paragraphs.filter((p) => !hidden.has(p.id)), !!oninject));
 	/** the row that is tabbable when the cursor is nowhere */
 	let firstId = $derived(paragraphs[0]?.id ?? '');
 	/** @param {string} id */
@@ -736,7 +772,7 @@
 			gap.y = y;
 		}}
 		onpointerleave={(e) => oninject && pointerMoved(e) && gap.leave()}
-		class="relative h-5"
+		class="relative h-5 {place === 'before' && hidden.has(id) ? 'hidden' : ''}"
 	>
 		{#if gapLit(id, place)}
 			<div class="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-taupe3"></div>
@@ -818,6 +854,7 @@
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
 					data-para={para.id}
+					inert={hidden.has(para.id) || undefined}
 					style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined}
 					tabindex={isCursor(para.id) ? 0 : -1}
 					onfocus={() => {
@@ -848,8 +885,11 @@
 						? (e) => pointerMoved(e) && editHover.enter({ id: para.id, kind: (para.level ?? 0) > 0 ? 'section' : 'paragraph', el: e.currentTarget })
 						: undefined}
 					onpointerleave={ondelete ? (e) => pointerMoved(e) && editHover.leave() : undefined}
-					class="para-row flex gap-2 rounded py-1.5 pl-1 {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
+					class="para-row flex gap-2 rounded py-1.5 pl-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
 				>
+					{#if foldable.has(para.id)}
+						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="shrink-0 self-start text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>
+					{/if}
 					<span class="text-xs text-gray-500">{para.originalIndex}</span>
 					{#if editing === para.id}
 						<p
@@ -877,6 +917,13 @@
 		</div>
 		{#if matter}<MatterBar sections={matter.back} label="Back matter" edge="bottom" {markdown} />{/if}
 		</div>
+		{#if foldable.size}
+			<!-- fold every section or open every section: in the page's bottom right corner, one above the other -->
+			<div class="absolute right-3 bottom-3 z-20 flex flex-col gap-1">
+				<button type="button" onclick={collapseAll} aria-label="Collapse all" use:tip={'Collapse all'} class="inline-flex items-center justify-center rounded-md border border-taupe3 bg-taupe1 p-1 text-dark shadow-sm hover:bg-taupe2"><ChevronsDownUp /></button>
+				<button type="button" onclick={expandAll} aria-label="Expand all" use:tip={'Expand all'} class="inline-flex items-center justify-center rounded-md border border-taupe3 bg-taupe1 p-1 text-dark shadow-sm hover:bg-taupe2"><ChevronsUpDown /></button>
+			</div>
+		{/if}
 		{#if comments && onflipcomments}
 			<!-- flip: at the foot of the page, on the line between the text and the comments -->
 			<button
@@ -931,8 +978,9 @@
 					style="width: {m.w}px; padding: {PAGE_PAD_TOP} {padX}; font-size: {zoom}em; transform: scale({m.k})"
 				>
 					{#each visible as para (para.id)}
-						{#if oninject}<div data-gap class="h-5"></div>{/if}
-						<div style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined} class="para-row flex gap-2 py-1.5 pl-1 pr-1">
+						{#if oninject}<div data-gap class="h-5 {hidden.has(para.id) ? 'hidden' : ''}"></div>{/if}
+						<div style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined} class="para-row flex gap-2 py-1.5 pl-1 pr-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''}">
+							{#if foldable.has(para.id)}<span class="w-4 shrink-0"></span>{/if}
 							<span class="text-xs text-gray-500">{para.originalIndex}</span>
 							{@render body(para, 'mini-')}
 						</div>

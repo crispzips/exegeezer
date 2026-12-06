@@ -18,7 +18,8 @@
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import TabMenu from '#lib/components/TabMenu.svelte';
 	import { caretAtEnd } from '#lib/utilities/caretAtEnd.js';
-	import { choosableStatuses, advanceWarning, isSealed, LOCKED_MESSAGE, SEALED_MESSAGE, sealWarning, UNSEAL_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
+	import { choosableStatuses, isSealed, LOCKED_MESSAGE, SEALED_MESSAGE, SEALED_TIME_MESSAGE, sealWarning, UNSEAL_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
+	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
 	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
 	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, Edit, Trash, Key } from '@boxicons/svelte';
 
@@ -53,10 +54,18 @@
 		const t = data.texts.find((x) => x.id === editTextId);
 		if (t) tdraft = { title: t.title, personaId: t.personaId ?? '', productionStatus: t.productionStatus, visibility: t.visibility, publishAt: toLocalInput(t.publishAt) };
 	}
+	/** publishing asks first what becomes of the text's distillates (DistillateChoice); the answer goes with the form */
+	let askDistillates = $state(false);
+	let tdistillates = $state('');
+	/** said once a text is published with its distillates to be chosen later */
+	let tnote = $state('');
 	function openTextEditor(id) {
 		editTextId = id;
 		resetDraft();
 		tfield = '';
+		askDistillates = false;
+		tdistillates = '';
+		tnote = '';
 		textDialog?.showModal();
 	}
 	/** leave a field: save if its value changed, otherwise just close it */
@@ -66,21 +75,27 @@
 		tfield = '';
 		const t = data.texts.find((x) => x.id === editTextId);
 		if (!t) return;
-		// a text is sealed once it has its time: choosing the status asks for that next
-		const sealing = tdraft.productionStatus === 'sealed' && t.type !== 'commentary' && (t.productionStatus !== 'sealed' || tdraft.publishAt !== toLocalInput(t.publishAt));
+		// a text is sealed once it has its time: choosing the status asks for that next (a sealed text's time never changes)
+		const sealing = tdraft.productionStatus === 'sealed' && t.type !== 'commentary' && t.productionStatus !== 'sealed';
 		if (sealing && !fromLocalInput(tdraft.publishAt)) {
 			if (left === 'publishAt') return resetDraft();
 			return void (tfield = 'publishAt');
 		}
 		const same = !sealing && tdraft.title.trim() === t.title && tdraft.personaId === (t.personaId ?? '') && tdraft.productionStatus === t.productionStatus && tdraft.visibility === t.visibility;
 		if (same) return;
-		// (a later time for a sealed text is sent without asking: it is refused, saying why)
-		const sealed = isSealed(t);
-		const later = sealed && tdraft.publishAt > toLocalInput(t.publishAt);
-		if (sealing && !later && !confirm((sealed ? advanceWarning : sealWarning)(fmt(fromLocalInput(tdraft.publishAt))))) return resetDraft();
-		if (tdraft.productionStatus === 'published' && tdraft.visibility === 'public' && !confirm('Publishing is for good. A published, public text is locked and can never be deleted, only recanted or burned. Publish it?')) return resetDraft();
+		if (sealing && !confirm(sealWarning(fmt(fromLocalInput(tdraft.publishAt))))) return resetDraft();
+		if (tdraft.productionStatus === 'published' && tdraft.visibility === 'public' && t.productionStatus !== 'published') return void (askDistillates = true);
+		await submitText();
+	}
+	async function submitText() {
 		await tick(); // the form posts its hidden fields, which must have caught up with the draft first
 		textFormEl?.requestSubmit();
+	}
+	/** @param {string} choice */
+	async function publishWith(choice) {
+		askDistillates = false;
+		tdistillates = choice;
+		await submitText();
 	}
 	/** a value just clicked becomes its dropdown, focused and already dropped @param {HTMLSelectElement} node */
 	function dropped(node) {
@@ -616,9 +631,9 @@
 		{@const authorOptions = [...data.authorChoices, ...(editText.coAuthors ?? [])]}
 		{@const authorName = authorOptions.find((c) => c.id === (editText.personaId ?? ''))?.name ?? '—'}
 		{@const follows = editText.type === 'commentary' ? "A commentary follows the text it is on" : ''}
-		{@const statuses = [...new Set([editText.productionStatus, ...(isSealed(editText) ? ['published'] : choosableStatuses(!!editText.circulatedAt)).filter((v) => editText.visibility === 'public' || v !== 'published')])]}
-		<!-- (a private sealed text has no other status to go to) -->
-		{@const stays = isSealed(editText) && statuses.length === 1 ? UNSEAL_MESSAGE : ''}
+		{@const statuses = [...new Set([editText.productionStatus, ...(isSealed(editText) ? [] : choosableStatuses(!!editText.circulatedAt)).filter((v) => editText.visibility === 'public' || v !== 'published')])]}
+		<!-- (a sealed text stays sealed until its time) -->
+		{@const stays = isSealed(editText) ? `${UNSEAL_MESSAGE} ${SEALED_TIME_MESSAGE}` : ''}
 		<form
 			bind:this={textFormEl}
 			method="post"
@@ -629,6 +644,8 @@
 					await update({ reset: false });
 					await invalidateAll();
 					if (result.type !== 'success') resetDraft();
+					else if (tdistillates === 'select') tnote = "Published, with no distillates yet. Choosing which to publish happens in the distillate view, which isn't built yet.";
+					tdistillates = '';
 					busy = false;
 				};
 			}}
@@ -639,7 +656,8 @@
 			<input type="hidden" name="personaId" value={tdraft.personaId} />
 			<input type="hidden" name="productionStatus" value={tdraft.productionStatus} />
 			<input type="hidden" name="visibility" value={tdraft.visibility} />
-			<input type="hidden" name="publishAt" value={tdraft.productionStatus === 'sealed' && tdraft.publishAt !== toLocalInput(editText.publishAt) ? fromLocalInput(tdraft.publishAt) : ''} />
+			<input type="hidden" name="publishAt" value={tdraft.productionStatus === 'sealed' && !isSealed(editText) ? fromLocalInput(tdraft.publishAt) : ''} />
+			<input type="hidden" name="distillates" value={tdistillates} />
 
 			<!-- the title: reads as a heading, becomes an input on click -->
 			{#if tfield === 'title'}
@@ -705,7 +723,6 @@
 									type="datetime-local"
 									autofocus
 									bind:value={tdraft.publishAt}
-									max={isSealed(editText) ? toLocalInput(editText.publishAt) : undefined}
 									aria-label="Publication time"
 									onkeydown={(e) => {
 										if (e.key === 'Enter') { e.preventDefault(); commitField(); }
@@ -714,6 +731,8 @@
 									onblur={commitField}
 									class="w-full rounded-md px-2 py-1"
 								/>
+							{:else if isSealed(editText)}
+								<span class="block px-2 py-1 text-dark" use:tip={SEALED_TIME_MESSAGE}>{fmt(editText.publishAt)}</span>
 							{:else}
 								<button type="button" onclick={() => (tfield = 'publishAt')} use:tip={'Click to edit'} class="w-full cursor-pointer rounded-md px-2 py-1 text-left text-dark hover:bg-taupe2">{editText.publishAt ? fmt(editText.publishAt) : '—'}</button>
 							{/if}
@@ -734,6 +753,8 @@
 			<div class="mt-2 px-2">
 				<TagField kind="text" id={editText.id} onchange={invalidateAll} />
 			</div>
+			{#if askDistillates}<DistillateChoice {busy} onchoose={publishWith} oncancel={() => { askDistillates = false; resetDraft(); }} />{/if}
+			{#if tnote}<p role="status" class="mt-2 px-2">{tnote}</p>{/if}
 			<p class="mt-2 px-2 text-xs text-grey3">Click a value to change it. Changes save when you leave the field; Esc cancels.</p>
 			<div class="mt-3 flex justify-end">
 				<button type="button" onclick={() => textDialog?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">Close</button>

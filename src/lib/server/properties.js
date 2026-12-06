@@ -6,11 +6,15 @@ import { propose } from '#lib/server/consent.js';
 import { planStatus } from '#lib/server/actions.js';
 import { authorChoices, loadTextProperties } from '#lib/server/texts.js';
 import { PRIVILEGES } from '#lib/textStatus.js';
+import { DISTILLATE_CHOICES } from '#lib/distillate.js';
 
 /**
  * The settings a request changes, checked, as a proposal's payload holds them: only what differs.
  * @typedef {{ title?: string, description?: string, commentPolicy?: string, productionStatus?: string, visibility?: string,
- *   publishAt?: string, personaIds?: string[], editorIds?: string[], shares?: { userId: string | null, groupId: string | null, privilege: string }[] }} Change
+ *   publishAt?: string, personaIds?: string[], editorIds?: string[], shares?: { userId: string | null, groupId: string | null, privilege: string }[],
+ *   distillates?: string }} Change
+ *   `distillates`: only with a change that publishes the text: which of its distillates are published with it
+ *   (DISTILLATE_CHOICES). Left out, none are. (Sealing needs no choice: a sealed text's are all published at its time.)
  */
 
 const sorted = (/** @type {unknown[]} */ list) => JSON.stringify(list.map((x) => JSON.stringify(x)).sort());
@@ -61,6 +65,11 @@ export async function changeProperties(id, locals, next) {
 			if (planned.visibility !== had.visibility) change.visibility = planned.visibility;
 			const publishAt = planned.publishAt?.toISOString();
 			if (publishAt && publishAt !== had.publishAt) change.publishAt = publishAt;
+			// publishing it: what becomes of its distillates
+			if (change.productionStatus === 'published') {
+				if (next.distillates !== undefined && !DISTILLATE_CHOICES.includes(/** @type {string} */ (next.distillates))) return bad('Choose what to do with the distillates.');
+				if (next.distillates !== undefined) change.distillates = /** @type {string} */ (next.distillates);
+			}
 		}
 	}
 

@@ -118,7 +118,8 @@ Sealing sets a text to publish itself. It applies only to texts not yet publishe
 - You give a publication time still to come. When it arrives, the text becomes **published**, and **public** if it wasn't.
 - Nobody can edit a sealed text, authors and editors included: its words, title and description are fixed, and it can't be wiped clean.
 - Sealing can't be undone.
-- The publication time can be brought forward but not put off, and a public sealed text can be published straight away.
+- The publication time can't be changed, earlier or later, and a sealed text can't be published before it.
+- Its distillates are sealed with it: none can be added, changed or deleted, and all of them are published with it.
 - A sealed text can be deleted. Its visibility, circulation, commenting setting, authors, editors and tags can still change.
 - Commenting stays open, and commentaries on a sealed text can still be edited.
 
@@ -128,6 +129,7 @@ A **publication** is a text that is both public and published.
 
 - Its words, title, description, authors, status and visibility are fixed. Only its commenting setting and tags can change.
 - It is never deleted. It can only be [repressed](#repression), or [renounced](#renouncing-authorship) by one of its co-authors.
+- Its distillates have a publication status of their own. Publishing a text asks whether to publish all of them, none, or to choose which (the view for choosing is still to come). Unpublished ones are seen only by the text's authors and editors.
 
 #### Held texts
 

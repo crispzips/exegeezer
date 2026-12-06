@@ -6,8 +6,9 @@ import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/
 import { authorsShown, burnText, destroyText, dropUnused } from '#lib/server/repression.js';
 import { raiseVersion } from '#lib/server/versions.js';
 import { wipeBeadwork } from '#lib/server/beadwork.js';
+import { publishDistillatesOf } from '#lib/server/distillates.js';
 import { HELD_MESSAGE, HELD_TAIL_MESSAGE, isBubbled, isHeld } from '#lib/server/holding.js';
-import { COMMENT_POLICIES, LOCKED_MESSAGE, POSTPONE_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, UNSEAL_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
+import { COMMENT_POLICIES, LOCKED_MESSAGE, SEALED_TIME_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, UNSEAL_MESSAGE, VISIBILITIES, choosableStatuses, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 
 /**
  * Everything that waits on agreement (see consent.js). Each action says whether it still makes sense (`check`: what is
@@ -47,8 +48,8 @@ async function renunciationOf(conn, textId, personaId) {
 /**
  * What a text's status and visibility become, or why they can't. Circulating a private text (naming anyone in
  * `shares`) makes a draft of it a manuscript, for good. Changing visibility alone leaves the status as it is.
- * A sealed text has the time it is to be published (`publishAt`); no other text does. It stays sealed until it is
- * published, and its time never moves later.
+ * A sealed text has the time it is to be published (`publishAt`); no other text does. It stays sealed until that time,
+ * which never changes.
  * @param {{ productionStatus: string, visibility: string, circulatedAt: Date | string | null, publishAt: Date | string | null }} row
  * @param {{ productionStatus?: string, visibility?: string, publishAt?: unknown, shares?: unknown[] }} next
  * @returns {{ error: string } | { productionStatus: string, visibility: string, publishAt: Date | null, circulating: boolean }}
@@ -64,7 +65,8 @@ export function planStatus(row, next) {
 	if (productionStatus === 'manuscript' && !circulated) return { error: 'A draft becomes a manuscript by being circulated.' };
 	if (productionStatus === 'published' && visibility !== 'public') return { error: "A private text can't be published. Circulate it instead." };
 	const sealed = row.productionStatus === 'sealed';
-	if (sealed && productionStatus !== 'sealed' && productionStatus !== 'published') return { error: UNSEAL_MESSAGE };
+	if (sealed && productionStatus === 'published') return { error: SEALED_TIME_MESSAGE };
+	if (sealed && productionStatus !== 'sealed') return { error: UNSEAL_MESSAGE };
 	if (productionStatus !== 'sealed') {
 		if (next.publishAt) return { error: 'Only a sealed text is set to be published later.' };
 		return { productionStatus, visibility, publishAt: null, circulating };
@@ -73,7 +75,7 @@ export function planStatus(row, next) {
 	const publishAt = typeof given === 'string' || given instanceof Date ? new Date(given) : null;
 	// (a year past 9999 is more than the database is sent)
 	if (!publishAt || !(publishAt.getTime() < Date.UTC(10000, 0))) return { error: 'A sealed text needs the time it is to be published.' };
-	if (sealed && row.publishAt && publishAt > new Date(row.publishAt)) return { error: POSTPONE_MESSAGE };
+	if (sealed && row.publishAt && publishAt.getTime() !== new Date(row.publishAt).getTime()) return { error: SEALED_TIME_MESSAGE };
 	return { productionStatus, visibility, publishAt, circulating };
 }
 
@@ -112,11 +114,13 @@ const properties = {
 	},
 	async run(tx, p) {
 		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
-		const { title, description, commentPolicy, personaIds, editorIds, shares } = p.payload ?? {};
+		const { title, description, commentPolicy, personaIds, editorIds, shares, distillates } = p.payload ?? {};
 		const commentary = row.type === 'commentary';
 		const planned = commentary ? null : /** @type {Exclude<ReturnType<typeof planStatus>, { error: string }>} */ (planStatus(row, p.payload ?? {}));
 		// (a commentary is private until something in it is public, and its status then follows from having been circulated)
 		const circulating = planned ? planned.circulating : row.visibility === 'private' && !!shares?.length;
+		// its distillates are published with it only as chosen (a sealed text's are all published at its time: sealed.js)
+		const publishing = planned?.productionStatus === 'published' && row.productionStatus !== 'published';
 		await tx
 			.update(text_)
 			.set({
@@ -124,10 +128,11 @@ const properties = {
 				...(description !== undefined ? { description: description || null } : {}),
 				...(commentPolicy !== undefined ? { commentPolicy } : {}),
 				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility, publishAt: planned.publishAt } : {}),
-				...(planned?.productionStatus === 'published' && row.productionStatus !== 'published' ? { publishedAt: new Date() } : {}),
+				...(publishing ? { publishedAt: new Date() } : {}),
 				...(circulating && !row.circulatedAt ? { circulatedAt: new Date() } : {})
 			})
 			.where(eq(text_.id, row.id));
+		if (publishing && distillates === 'all') await publishDistillatesOf(tx, row.id);
 		if (personaIds) await setAuthors(tx, row.id, personaIds);
 		if (editorIds) {
 			await tx.delete(textEditor).where(eq(textEditor.textId, row.id));

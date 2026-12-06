@@ -1,13 +1,15 @@
 /**
  * Distillates. A paragraph or a section can have any number: each its gist in a sentence (a section's in 1 or 3),
  * written by one of the authors of a text that holds it and never by the app. Several authors can each give theirs, and
- * one author can give several, as several interpretations. A published distillate can't be changed or deleted (see
+ * one author can give several, as several interpretations. A distillate has a publication status of its own: publishing
+ * a text publishes its distillates only as its publisher chooses (DISTILLATE_CHOICES). Sealing a text seals all its
+ * distillates, which are all published at its time. A published or sealed distillate can't be changed or deleted (see
  * server/distillates.js). A comment's distillate (the distillate of a paragraph in a commentary) is the gist of the
  * passage the comment is about, not of the comment itself.
  *
- * @typedef {{ id: string, body: string, author: string, mine: boolean, locked: boolean, createdAt: string }} Distillate
+ * @typedef {{ id: string, body: string, author: string, mine: boolean, locked: boolean, sealed: boolean, createdAt: string }} Distillate
  *   as the page gets it: `author` is the persona's name, `mine` whether the requester wrote it (only they may change
- *   it), `locked` whether it is published
+ *   it), `locked` whether it can't be changed: it is published, or `sealed` (in a sealed text, to be published with it)
  *
  * What counts as a sentence is decided by sbd (https://github.com/Tessmore/sbd, MIT), a rule-based sentence splitter
  * that knows abbreviations ("Dr.", "et al.", "e.g."). Footnote markers ("…shorthand.[^106] When…") are taken out
@@ -31,6 +33,17 @@ export const DISTILLATE_SENTENCES = {
 
 /** the most characters a whole distillate may have, checked before it is split */
 export const DISTILLATE_MAX = 3 * DISTILLATE_SENTENCE_MAX + 100;
+
+/**
+ * What someone publishing a text chooses to do with its distillates: publish them all,
+ * none, or choose which in the distillate view. Those not published stay unpublished, to be published later or never.
+ */
+export const DISTILLATE_CHOICES = ['all', 'none', 'select'];
+export const DISTILLATE_CHOICE_LABELS = /** @type {Record<string, string>} */ ({
+	all: 'Publish the text and all its distillates',
+	none: 'Publish the text with no distillates',
+	select: 'Choose which distillates to publish'
+});
 
 /** what the distillate field says while it is empty */
 export const DISTILLATE_PLACEHOLDER = {

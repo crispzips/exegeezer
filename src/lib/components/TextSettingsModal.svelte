@@ -3,8 +3,10 @@
 	import PeoplePicker from '#lib/components/PeoplePicker.svelte';
 	import TagField from '#lib/components/TagField.svelte';
 	import { X } from '@boxicons/svelte';
-	import { choosableStatuses, COMMENT_POLICIES, COMMENT_POLICY_LABELS, PRIVILEGES, VISIBILITIES, LOCKED_MESSAGE, SEALED_MESSAGE, advanceWarning, sealWarning } from '#lib/textStatus.js';
+	import { choosableStatuses, COMMENT_POLICIES, COMMENT_POLICY_LABELS, PRIVILEGES, VISIBILITIES, LOCKED_MESSAGE, SEALED_MESSAGE, SEALED_TIME_MESSAGE, sealWarning } from '#lib/textStatus.js';
 	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
+	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
+	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
 	/**
 	 * A modal for editing a whole text's settings. Open it by setting `request` to `{ id }`; `onsaved()` is called after
@@ -34,6 +36,13 @@
 	let message = $state('');
 	let notice = $state('');
 	let busy = $state(false);
+	/**
+	 * Publishing a text asks first what becomes of its distillates (DistillateChoice): `asking` while the question is
+	 * open, and `choice` the answer, until the save it was asked for is sent.
+	 */
+	let asking = $state(false);
+	/** @type {string} */
+	let choice = $state('');
 
 	const typeLabel = /** @type {Record<string, string>} */ ({ original: 'Original text', commentary: 'Commentary' });
 	const fmt = (/** @type {string} */ iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' });
@@ -42,12 +51,12 @@
 	const commentary = $derived(info?.type === 'commentary');
 	/** the head of a publication or palimpsest can't change (nor can an editor change it) */
 	const fixed = $derived(!!info?.publicized || editorOnly);
-	/** nor can a sealed text's title and description; and it can't be unsealed */
+	/** nor can a sealed text's title and description; it can't be unsealed, and its time can't be changed */
 	const sealed = $derived(!commentary && info?.productionStatus === 'sealed');
-	// a private text can't be published; a sealed one can only be left sealed or published
+	// a private text can't be published; a sealed one stays sealed until its time
 	const statuses = $derived([
 		...new Set(
-			[info?.productionStatus, ...(sealed ? ['published'] : choosableStatuses(!!info?.circulatedAt))].filter((s) => s && (s === info?.productionStatus || draft.visibility === 'public' || s !== 'published'))
+			[info?.productionStatus, ...(sealed ? [] : choosableStatuses(!!info?.circulatedAt))].filter((s) => s && (s === info?.productionStatus || draft.visibility === 'public' || s !== 'published'))
 		)
 	]);
 
@@ -62,6 +71,8 @@
 
 	/** @param {string} id */
 	async function load(id) {
+		asking = false;
+		choice = '';
 		try {
 			const res = await fetch(`/api/texts/${id}/properties`);
 			if (!res.ok) throw new Error(`${res.status}`);
@@ -98,15 +109,22 @@
 		if (!draft.title.trim()) return void (message = 'Enter a title.');
 		if (!draft.personaIds.length && !editorOnly) return void (message = 'Choose at least one author.');
 		const publishing = !commentary && !info.publicized && draft.productionStatus === 'published' && draft.visibility === 'public';
-		if (publishing && !confirm('Publishing is for good. A published, public text is locked and can never be deleted, only recanted or burned. Publish it?')) return;
-		// sealing the text, or bringing a sealed one's publication forward
-		const sealing = !commentary && !info.publicized && draft.productionStatus === 'sealed' && (info.productionStatus !== 'sealed' || draft.publishAt !== toLocalInput(info.publishAt));
+		// sealing the text (with all its distillates, published at its time)
+		const sealing = !commentary && !info.publicized && !sealed && draft.productionStatus === 'sealed';
 		const publishAt = sealing ? fromLocalInput(draft.publishAt) : '';
 		if (sealing) {
 			if (!publishAt || new Date(publishAt) <= new Date()) return void (message = 'Choose a time still to come.');
-			if (!confirm((sealed ? advanceWarning : sealWarning)(fmt(publishAt)))) return;
+			if (!confirm(sealWarning(fmt(publishAt)))) return;
 		}
-		const circulation = { productionStatus: draft.productionStatus, visibility: draft.visibility, ...(sealing ? { publishAt } : {}), shares: draft.shares.map(({ userId, groupId, privilege }) => ({ userId, groupId, privilege })) };
+		if (publishing && !choice) {
+			message = '';
+			asking = true;
+			return;
+		}
+		const distillates = publishing ? choice : '';
+		asking = false;
+		choice = '';
+		const circulation = { productionStatus: draft.productionStatus, visibility: draft.visibility, ...(sealing ? { publishAt } : {}), ...(distillates ? { distillates } : {}), shares: draft.shares.map(({ userId, groupId, privilege }) => ({ userId, groupId, privilege })) };
 		const body = info.publicized
 			? { commentPolicy: draft.commentPolicy }
 			: editorOnly
@@ -131,6 +149,11 @@
 				// some of it may have been saved: show the text as it now stands
 				await load(info.id);
 				return void (notice = answer.message);
+			}
+			if (distillates === 'select') {
+				// (the distillate view, where they are chosen, is still to be built)
+				await load(info.id);
+				return void (notice = "Published, with no distillates yet. Choosing which to publish happens in the distillate view, which isn't built yet.");
 			}
 			dialogEl?.close();
 		} finally {
@@ -169,7 +192,7 @@
 		<form onsubmit={(e) => { e.preventDefault(); save(); }} class="flex flex-col gap-2 text-sm">
 			<h2 class="text-base font-semibold">Text settings</h2>
 			{#if info?.publicized}<p class="text-xs text-grey3">{LOCKED_MESSAGE} Only who may comment, and its tags, can still be changed.</p>{/if}
-			{#if sealed}<p class="text-xs text-grey3">{SEALED_MESSAGE} Nor can it be unsealed. It can be published sooner, or deleted.</p>{/if}
+			{#if sealed}<p class="text-xs text-grey3">{SEALED_MESSAGE} Nor can it be unsealed, or its time changed, and its distillates are sealed with it. It can be deleted.</p>{/if}
 			{#if editorOnly && !info.publicized}<p class="text-xs text-grey3">You edit this text. You can propose its status, visibility and circulation; its authors decide.</p>{/if}
 			{#if info}
 				<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
@@ -217,7 +240,7 @@
 				{:else}
 					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
 						<span class="text-grey3">Production status</span>
-						{#if info.publicized}
+						{#if info.publicized || sealed}
 							<span class="py-1">{info.productionStatus}</span>
 						{:else}
 							<select bind:value={draft.productionStatus} class="rounded-md px-2 py-1">
@@ -228,7 +251,11 @@
 					{#if !info.publicized && draft.productionStatus === 'sealed'}
 						<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
 							<span class="text-grey3">Publication time</span>
-							<input type="datetime-local" bind:value={draft.publishAt} max={sealed ? toLocalInput(info.publishAt) : undefined} class="rounded-md px-2 py-1" />
+							{#if sealed}
+								<span class="py-1" use:tip={SEALED_TIME_MESSAGE}>{fmt(info.publishAt)}</span>
+							{:else}
+								<input type="datetime-local" bind:value={draft.publishAt} class="rounded-md px-2 py-1" />
+							{/if}
 						</label>
 					{/if}
 					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
@@ -280,7 +307,8 @@
 			{/if}
 			{#if message}<p role="alert" class="text-red">{message}</p>{/if}
 			{#if notice}<p role="status">{notice}</p>{/if}
-			<div class="mt-2 flex justify-end gap-2">
+			{#if asking}<DistillateChoice {busy} onchoose={(c) => { choice = c; save(); }} oncancel={() => (asking = false)} />{/if}
+			<div class="mt-2 flex justify-end gap-2" class:hidden={asking}>
 				<button type="button" onclick={() => dialogEl?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">{notice ? 'Close' : 'Cancel'}</button>
 				<button disabled={!info || busy} class="rounded-md bg-accent px-3 py-1.5 font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">{editorOnly ? 'Propose' : 'Save'}</button>
 			</div>

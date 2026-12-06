@@ -1,4 +1,4 @@
-<!-- The vertical menu column: stringing or beading; then load, map, view and mode, each with the settings particular to it (beading has its map, zoom and mode) -->
+<!-- The vertical menu column: the logo; stringing or beading; then load, map, view and mode, each with the settings particular to it (beading has its map, zoom and mode) -->
 <script>
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
@@ -6,6 +6,7 @@
     import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
+    import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
     import { ZOOMS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
@@ -39,6 +40,9 @@
 {/snippet}
 
 <nav aria-label="Menu" data-menu="column" class="fixed top-0 right-0 z-50 flex w-(--menu-w) flex-col items-center gap-1 overflow-y-auto pt-2 {!authed ? 'bottom-[14.625rem]' : monocle.admin ? 'bottom-[14.25rem]' : 'bottom-[12.125rem]'}">
+    <!-- the logo, at the head of the column -->
+    <span role="img" aria-label="Exegeezer" class="inline-flex p-1 text-dark"><LogoIcon /></span>
+    <span aria-hidden="true" class="my-0.5 h-px w-6 shrink-0 bg-taupe3"></span>
     <!-- stringing or beading: the interface for linear texts, or for non-linear ones. A text keeps its kind, so this goes to a tab of the other kind -->
     <button
         onclick={tabs.switchCraft}

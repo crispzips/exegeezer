@@ -18,5 +18,5 @@
 - [ ] tweak/cascading view paragraphs start bundled
 - [ ] feature/distillate-view
 - [ ] bug/matter-selection-map-resizing
-- [ ] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
+- [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
 

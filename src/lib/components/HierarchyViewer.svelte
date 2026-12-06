@@ -383,7 +383,11 @@
 	// ---- Synced with the other views: report the focused bubble, and open centred on the shared one ----
 	$effect(() => {
 		const c = cursor;
-		if (c && c.type !== 'gap') untrack(() => onfocusitem?.(c.id));
+		if (!c || c.type === 'gap') return;
+		// the view now has a focus of its own, so the shared one is no longer opened on: otherwise the first
+		// click's focus, reported out and back, would open its section just before the click toggled it shut
+		revealed = true;
+		untrack(() => onfocusitem?.(c.id));
 	});
 	let revealed = false;
 	$effect(() => {

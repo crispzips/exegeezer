@@ -399,7 +399,8 @@
 		// Back matter is left out of the sums and drawn at the minimum size.
 		// in writing mode a bubble's size is its share of all the text (what its percentage says), the contents of its subsections
 		// included, so it follows paragraphs as they are moved; otherwise it is the text directly in the section
-		if (full) for (const n of nodes) if (n.kind === 'section') n.own = n.size;
+		// (the matter map shows only the top row, so there too a bubble stands for its whole section, subsections included)
+		if (full || picking) for (const n of nodes) if (n.kind === 'section') n.own = n.size;
 		/** @type {Map<number, number>} */
 		const rowMax = new Map();
 		for (const n of nodes) if (n.kind === 'section' && !n.aside) rowMax.set(n.depth, Math.max(rowMax.get(n.depth) ?? 0, n.own));

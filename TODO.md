@@ -13,10 +13,10 @@
 - [x] Tree view
 - [x] bug/markdown-tables
 - [ ] Find and replace
-- [ ] Add expand all/collapse all buttons to the remaining hierarchical views
+- [x] Add expand all/collapse all buttons to the remaining hierarchical views
 - [ ] Distillate view: choose which of a published text's distillates to publish (POST /api/texts/[id]/distillates/publish is ready)
-- [ ] tweak/cascading view paragraphs start bundled
+- [x] tweak/cascading view paragraphs start bundled
 - [ ] feature/distillate-view
-- [ ] bug/matter-selection-map-resizing
+- [x] bug/matter-selection-map-resizing
 - [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
-
+- [ ] tweak/vertical-menu-reorganization

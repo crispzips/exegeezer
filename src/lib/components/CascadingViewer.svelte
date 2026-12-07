@@ -3,6 +3,7 @@
 	import { caretOffsetAt, editable, noLineBreaks } from '#lib/utilities/editable.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { tick, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { ChevronsUp, Cog, Fullscreen, Minus, PencilEditCircle, Plus, QuoteRightAlt, TrashX } from '@boxicons/svelte';
 	import { buildSections, ancestorsOf, countParagraphs } from '#lib/utilities/buildSections.js';
 	import { sectionColor } from '#lib/utilities/sectionColor.js';
@@ -132,12 +133,14 @@
 	/** @typedef {{ id: string, place: 'before' | 'after' | 'inside' }} GapSpec */
 	/** @param {GapSpec} z */
 	const gapKey = (z) => `${z.id}:${z.place}`;
+	/** the bubble that shows an item: its own, or the bundle it is gathered in @param {string} id */
+	const cellOf = (id) => layout.find((q) => (q.node.kind === 'section' ? q.node.id : q.node.paragraph.id) === id || !!q.bundle?.includes(id));
 	/**
 	 * The line (and its middle) for a gap.
 	 * @param {GapSpec} z
 	 */
 	function lineFor(z) {
-		const p = layout.find((q) => (q.node.kind === 'section' ? q.node.id : q.node.paragraph.id) === z.id);
+		const p = cellOf(z.id);
 		if (!p) return null;
 		const LINE = 10; // as thick as a bubble's border
 		const step = z.place === 'before' ? 0 : 1;
@@ -164,8 +167,7 @@
 	/** @param {GapSpec} z */
 	function paragraphFits(z) {
 		if (z.place === 'inside') return true; // the first thing in a section
-		const id = (/** @type {Placed} */ q) => (q.node.kind === 'section' ? q.node.id : q.node.paragraph.id);
-		const at = layout.findIndex((q) => id(q) === z.id);
+		const at = layout.findIndex((q) => q === cellOf(z.id));
 		if (at === -1) return false;
 		const parent = layout[at].parent?.id ?? null;
 		const sibs = layout.filter((q) => (q.parent?.id ?? null) === parent);
@@ -187,7 +189,8 @@
 			const last = layout.filter((q) => (q.parent?.id ?? null) === (p.parent?.id ?? null)).at(-1) === p;
 			/** @type {GapSpec[]} */
 			const specs = [{ id, place: 'before' }];
-			if (last) specs.push({ id, place: 'after' });
+			// after a bundle is after its last paragraph
+			if (last) specs.push({ id: p.bundle?.at(-1) ?? id, place: 'after' });
 			if (p.node.kind === 'section') specs.push({ id, place: 'inside' });
 			for (const z of specs) {
 				const line = lineFor(z);
@@ -253,16 +256,16 @@
 	const SIZE = 224;
 	// the gap between bubbles: wide enough for the hover plus (with room around it) when editing, tight when only reading;
 	// commenting, wide enough that comments are plainly nearer their own bubble than the one on their other side
-	let PLAIN_GAP = $derived(onadd || exploded ? 80 : 24);
-	const COMMENTING_GAP = 48;
+	let PLAIN_GAP = $derived(exploded ? 80 : onadd ? 44 : 12);
+	const COMMENTING_GAP = 36;
 	let GAP = $derived(comments && !exploded ? COMMENTING_GAP : PLAIN_GAP);
-	/** commenting: the room kept above and to the left of every bubble for the comments on it (0 otherwise). While a
+	/** commenting: the room kept above and to the left of every bubble for the comments on it (0 otherwise, and while there are no comments at all; a comment's draft counts, so the room opens when one is begun). While a
 	 * comment is being written every cell has more of it, so the editor fits its place without covering any bubble. */
 	const NOTE_ROOM = 198;
 	const EDITOR_ROOM = 310;
 	/** how much of that room is left empty between the comments and the bubble they are about */
 	const NOTE_CLEAR = 28;
-	let INSET = $derived(!comments || exploded ? 0 : comments.some((c) => editor?.is(c.id)) ? EDITOR_ROOM : NOTE_ROOM);
+	let INSET = $derived(!comments?.length || exploded ? 0 : comments.some((c) => editor?.is(c.id)) ? EDITOR_ROOM : NOTE_ROOM);
 	let PITCH = $derived(SIZE + GAP + INSET);
 	/** how much the comment room enlarges a cell: cell sizes are scaled by it, so bubbles stay the size they were */
 	let stretch = $derived(PITCH / (SIZE + PLAIN_GAP));
@@ -314,9 +317,47 @@
 	/** @type {HTMLDivElement | undefined} */
 	let host = $state();
 
+	// ---- Bundles: in every mode, a run of two or more sibling paragraphs starts as one bubble, which a click opens (as in the Tree view); to edit or comment on a paragraph, open its bundle ----
+	/** every bubble is its own (placing works on single paragraphs; exploded draws them all) */
+	let bundling = $derived(!exploded && !placing);
+	/** the first paragraph of each bundle that has been opened */
+	const openBundles = new SvelteSet();
+	/** the paragraphs in each bundle (a run of two or more sibling paragraphs), by the first one's id */
+	let bundles = $derived.by(() => {
+		/** @type {Map<string, string[]>} */
+		const map = new Map();
+		/** @param {SectionChild[]} nodes */
+		const walk = (nodes) => {
+			for (let i = 0; i < nodes.length; i++) {
+				const n = nodes[i];
+				if (n.kind === 'section') {
+					walk(n.children);
+					continue;
+				}
+				const run = [n.paragraph.id];
+				while (nodes[i + 1]?.kind === 'paragraph') run.push(/** @type {any} */ (nodes[++i]).paragraph.id);
+				if (run.length > 1) map.set(run[0], run);
+			}
+		};
+		walk(tree);
+		return map;
+	});
+	/** the first paragraph of the bundle holding a paragraph, if it holds one @type {Map<string, string>} */
+	let bundleOf = $derived(new Map([...bundles].flatMap(([first, ids]) => ids.map((id) => /** @type {[string, string]} */ ([id, first])))));
+	// a paragraph being written (just added, or double-clicked) must be on show
+	$effect(() => {
+		const id = inlineEditId;
+		if (id) untrack(() => unbundle(id));
+	});
+	/** open the bundle holding a paragraph, so the paragraph is on show @param {string} id */
+	const unbundle = (id) => {
+		const first = bundleOf.get(id);
+		if (first) openBundles.add(first);
+	};
+
 	/**
 	 * Place every visible bubble on the grid.
-	 * @typedef {{ node: SectionChild, row: number, col: number, color: string | null, open: boolean, horizontal: boolean, depth: number, parent: { row: number, col: number, id: string } | null }} Placed
+	 * @typedef {{ node: SectionChild, bundle?: string[], row: number, col: number, color: string | null, open: boolean, horizontal: boolean, depth: number, parent: { row: number, col: number, id: string } | null }} Placed
 	 */
 	let layout = $derived.by(() => {
 		/** @type {Placed[]} */
@@ -333,7 +374,12 @@
 			// takes no cell, so whatever follows closes up behind it)
 			let slot = 0;
 			let paragraphs = 0;
+			/** @type {Set<string>} paragraphs gathered into the bundle bubble before them */
+			const gathered = new Set();
 			nodes.forEach((node) => {
+				if (node.kind === 'paragraph' && gathered.has(node.paragraph.id)) return;
+				const run = bundling && node.kind === 'paragraph' && !openBundles.has(node.paragraph.id) ? bundles.get(node.paragraph.id) : undefined;
+				if (run) for (const id of run) gathered.add(id);
 				if (exploded && node.kind === 'paragraph') {
 					if (paragraphs >= PARAGRAPH_RUN) return;
 					paragraphs++;
@@ -342,7 +388,7 @@
 				const r = horizontal ? row : row + i;
 				const c = horizontal ? col + i : col;
 				const open = node.kind === 'section' && (exploded || selected[depth] === node.id);
-				out.push({ node, row: r, col: c, color: node.kind === 'section' ? (colors.get(node.id) ?? null) : color, open, horizontal, depth, parent });
+				out.push({ node, bundle: run, row: r, col: c, color: node.kind === 'section' ? (colors.get(node.id) ?? null) : color, open, horizontal, depth, parent });
 				if (node.kind === 'section' && open) {
 					// children go orthogonally: beneath a bubble in a row, to the right of one in a column
 					if (horizontal) place(node.children, false, r + 1, c, depth + 1, colors.get(node.id) ?? null, { row: r, col: c, id: node.id });
@@ -448,6 +494,7 @@
 	/** close every section, so only the first level shows, and zoom out until all of it is in view; a cursor inside one moves to the section that held it */
 	async function collapseAll() {
 		selected = [];
+		openBundles.clear();
 		const anc = cursor ? ancestorsOf(tree, cursor.id) : null;
 		if (cursor && anc?.length) cursor = { id: anc[0], place: 'after' };
 		// then zoom out to the level that fits the whole (now one-level) layout, so every top-level section is in view
@@ -694,6 +741,7 @@
 		const anc = ancestorsOf(tree, id);
 		if (!anc) return;
 		revealed = true;
+		unbundle(id);
 		const isSection = paragraphs.some((p) => p.id === id && (p.level ?? 0) > 0);
 		selected = isSection ? [...anc, id] : anc;
 		tick().then(() => host?.querySelector(`[data-node="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
@@ -705,6 +753,7 @@
 	 */
 	export async function openPath(ids) {
 		selected = ids;
+		unbundle(ids[ids.length - 1] ?? '');
 		await tick();
 		reveal(host?.querySelector(`[data-node="${CSS.escape(ids[ids.length - 1] ?? '')}"]`));
 	}
@@ -1131,6 +1180,33 @@
 							</div>
 						{/if}
 					</div>
+				{:else if p.bundle && p.node.kind === 'paragraph'}
+					{@const pid = p.node.paragraph.id}
+					<!-- a bundle: the run of paragraphs that begins here, closed; a click opens them -->
+					<div
+						data-node={pid}
+						data-bundle
+						role="button"
+						tabindex="0"
+						aria-expanded="false"
+						aria-label="{p.bundle.length} paragraphs"
+						{style}
+						onclick={() => {
+							onfocusitem?.(pid);
+							openBundles.add(pid);
+						}}
+						onkeydown={(e) => {
+							if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+								e.preventDefault();
+								openBundles.add(pid);
+							}
+						}}
+						class="absolute flex cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-[5rem] border-10 border-dashed border-(--c) {p.bundle.some((id) => picked?.has(id)) ? 'outline-8 outline-accent' : p.bundle.some((id) => marked.has(id)) ? 'outline-8 outline-accent/60' : ''} bg-[color-mix(in_srgb,var(--c)_10%,var(--color-taupe1))] px-6 py-4 text-center text-sm text-dark hover:bg-[color-mix(in_srgb,var(--c)_20%,var(--color-taupe1))] focus:outline-none"
+					>
+						<span class="mb-1 text-xs text-gray-500">{p.node.paragraphIndex}</span>
+						<span class="text-xl leading-snug">{p.bundle.length} paragraphs</span>
+						<svg class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M7.2 4.8a.75.75 0 011.06 0l4.5 4.5a.75.75 0 010 1.06l-4.5 4.5a.75.75 0 01-1.06-1.06L11.17 9.8 7.2 5.86a.75.75 0 010-1.06z" /></svg>
+					</div>
 				{:else}
 					{@const pid = p.node.paragraph.id}
 					<div
@@ -1297,14 +1373,17 @@
 		</div>
 		</div>
 
-		{#if placing}
-			<button type="button" onclick={collapseAll} aria-label="Collapse to the first level" use:tip={'Collapse to the first level'} data-tip-place="below" class="absolute top-3 right-3 z-20 rounded-xl border border-taupe3 bg-taupe2 p-1.5 text-dark hover:bg-taupe3"><ChevronsUp /></button>
-		{/if}
-
-		<!-- zoom controls (Ctrl/⌘ + wheel also zooms) -->
-		<div data-menu="row" class="absolute right-3 bottom-3 flex {exploded ? 'hidden' : ''} gap-1 rounded-xl border border-taupe3 bg-taupe1 p-1">
-			<button aria-label="Zoom out" use:tip={'Zoom out'} data-tip-place="below" disabled={levelIndex >= levels.length - 1} onclick={() => zoomBy(-1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Minus /></button>
-			<button aria-label="Zoom in" use:tip={'Zoom in'} data-tip-place="below" disabled={levelIndex <= 0} onclick={() => zoomBy(1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Plus /></button>
+		<!-- bottom right, one above the other: collapse all (closes every section and re-bundles every paragraph), then the zoom controls (Ctrl/⌘ + wheel also zooms) -->
+		<div class="absolute right-3 bottom-3 flex flex-col items-end gap-1 {exploded ? 'hidden' : ''}">
+			{#if placing || bundling}
+				<div data-menu="column" class="rounded-xl border border-taupe3 bg-taupe1 p-1">
+					<button type="button" onclick={collapseAll} aria-label="Collapse all" use:tip={'Collapse all'} class="block rounded-lg p-1 text-dark hover:bg-taupe2"><ChevronsUp /></button>
+				</div>
+			{/if}
+			<div data-menu="column" class="flex flex-col gap-1 rounded-xl border border-taupe3 bg-taupe1 p-1">
+				<button aria-label="Zoom in" use:tip={'Zoom in'} disabled={levelIndex <= 0} onclick={() => zoomBy(1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Plus /></button>
+				<button aria-label="Zoom out" use:tip={'Zoom out'} disabled={levelIndex >= levels.length - 1} onclick={() => zoomBy(-1)} class="rounded-lg p-1 text-dark hover:bg-taupe2 disabled:opacity-30"><Minus /></button>
+			</div>
 		</div>
 	{/if}
 </div>

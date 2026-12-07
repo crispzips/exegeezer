@@ -21,7 +21,7 @@
 	import { rowHeights } from '#lib/utilities/rowHeights.js';
 	import { useCommentEditor } from '#lib/utilities/commentEditor.svelte.js';
 	import { isCommentClick } from '#lib/utilities/comments.js';
-	import { QuoteRightAlt } from '@boxicons/svelte';
+	import { ChevronsUp, QuoteRightAlt } from '@boxicons/svelte';
 
 	/**
 	 * Hierarchical view: every header becomes a container (a large button labelled
@@ -626,6 +626,15 @@
 		if (!ondelete && !comments && document.activeElement?.closest('.hv-rows [data-node]:not([data-section])')) e.preventDefault();
 	}
 
+	/** close every open section, so only the first row shows; a cursor inside one moves to the section that held it */
+	async function collapseAll() {
+		selected = [];
+		const anc = cursor && cursor.type !== 'gap' ? ancestorsOf(tree, cursor.id) : null;
+		if (cursor && cursor.type !== 'gap' && anc?.length) cursor = { type: 'section', id: anc[0] };
+		await tick();
+		host?.querySelector('.hv-rows')?.scrollTo?.({ left: 0, top: 0 });
+	}
+
 	/**
 	 * Close the section open in the row holding `el` (a paragraph bubble), and with it every row beneath.
 	 * @param {Element} el
@@ -957,8 +966,14 @@
 	}}
 	class="flex h-full min-h-0 flex-col"
 >
-	<div class="hv-rows min-h-0 flex-1" bind:clientHeight={rowsHeight}>
+	<div class="hv-rows relative min-h-0 flex-1" bind:clientHeight={rowsHeight}>
 		{@render stack(0)}
+		{#if selected.length}
+			<!-- bottom right -->
+			<div data-menu="column" class="absolute right-3 bottom-3 z-20 rounded-xl border border-taupe3 bg-taupe1 p-1">
+				<button type="button" onclick={collapseAll} aria-label="Collapse all" use:tip={'Collapse all'} class="block rounded-lg p-1 text-dark hover:bg-taupe2"><ChevronsUp /></button>
+			</div>
+		{/if}
 	</div>
 
 	<!-- Global Hierarchical Minimap: the whole text along the bottom of the pane -->

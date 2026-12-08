@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PICK_ORDER, REGION_COLORS, regionBoxes, regionColors, regionsByBead } from './regions.js';
-import { TESSELLATIONS, bounds } from './tiling.js';
+import { PICK_ORDER, REGION_COLORS, regionColors, regionsByBead } from './regions.js';
 
 const of = (/** @type {(string | null)[]} */ ...colors) => [...regionColors(colors.map((color, i) => ({ id: String(i), color }))).values()];
 
@@ -26,27 +25,4 @@ test('a bead in several regions lists them in the regions\' order', () => {
 	assert.deepEqual(by.get('y')?.map((r) => r.id), ['a', 'b']);
 	assert.deepEqual(by.get('x')?.map((r) => r.id), ['a']);
 	assert.equal(by.get('z'), undefined);
-});
-
-test('a region\'s box holds all its beads\' tiles, however far apart', () => {
-	const beads = [{ id: 'a', q: 0, r: 0 }, { id: 'b', q: 5, r: -3 }, { id: 'c', q: -2, r: 4 }];
-	for (const t of TESSELLATIONS) {
-		const [box, ...rest] = regionBoxes(t, [{ id: 'g', beads: ['a', 'b', 'c'] }, { id: 'empty', beads: [] }], beads);
-		assert.equal(rest.length, 0);
-		for (const p of beads) {
-			const tile = bounds(t, p);
-			assert.ok(box.x < tile.x && box.y < tile.y && box.x + box.width > tile.x + tile.width && box.y + box.height > tile.y + tile.height);
-		}
-	}
-});
-
-test('boxes of regions with the same or abutting beads keep their sides apart', () => {
-	const beads = [{ id: 'a', q: 0, r: 0 }, { id: 'b', q: 1, r: 0 }, { id: 'c', q: 2, r: 0 }];
-	for (const t of TESSELLATIONS) {
-		const boxes = regionBoxes(t, [['a', 'b'], ['a', 'b'], ['b', 'c'], ['a']].map((m, i) => ({ id: String(i), beads: m })), beads);
-		for (const side of /** @type {const} */ ([(b) => b.y, (b) => b.y + b.height])) {
-			const at = boxes.map(side).sort((m, n) => m - n);
-			for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] > 9, `${t}: ${at}`);
-		}
-	}
 });

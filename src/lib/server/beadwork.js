@@ -1,12 +1,13 @@
 import { and, asc, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { bead, linkage, linkageTag, paragraph, region, regionBead, tag, text_, textItem } from '#lib/server/db/schema.js';
+import { bead, beadPrerequisite, beadVisit, linkage, linkageTag, paragraph, region, regionBead, tag, text_, textItem } from '#lib/server/db/schema.js';
 import { UUID, readableBy, standing } from '#lib/server/access.js';
 import { loadText, namedAuthors, withDetails } from '#lib/server/texts.js';
 import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { LIMITS } from '#lib/limits.js';
 import { adjacent, isPlace, takesNewBead } from '#lib/tiling.js';
 import { isRegionColor } from '#lib/regions.js';
+import { isLock, unlockedFor, wouldLoop } from '#lib/locks.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 
@@ -25,6 +26,8 @@ import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
  * - a paragraph bead is written in the beadwork, or begins as a copy of one paragraph of a public linear text,
  *   bringing that text's imported details (its source and rights) with it. Nothing is copied from a private text, nor
  *   a private comment
+ * - a bead may be locked (locks.js): a reader who hasn't visited all of its prerequisite beads sees it as `locked` (its place
+ *   and nothing else) or, if it is hidden, not at all, nor any linkage to it; its authors and editors see every bead
  * - a region is a group of the beadwork's beads, with a title and a description, both optional, and a colour: one of the
  *   theme's accents, chosen or picked for it (regions.js). Regions don't nest, and needn't be contiguous. A bead may be
  *   in several, or none; it stays in them when moved, and leaves them when removed. A region may be empty
@@ -37,7 +40,8 @@ import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
  *   | { kind: 'text', state: 'open' | 'recanted' | 'burned', textId: string, title: string, authors: string[], publishedAt: string | null, tessellation: string | null }
  *   | { kind: 'text', state: 'confidential' }
  *   | { kind: 'withheld' }
- * )} Bead
+ *   | { kind: 'locked' }
+ * ) & { visited?: boolean, lock?: import('#lib/locks.js').Lock, requires?: string[] }} Bead
  * @typedef {{ id: string, a: string, b: string, title: string, description: string, direction: string, tags: string[] }} Linkage
  * @typedef {{ id: string, title: string, description: string, color: string | null, beads: string[] }} Region
  */
@@ -57,6 +61,54 @@ const CHOICES = 30;
  * @returns {Promise<{ beads: Bead[], linkages: Linkage[], regions: Region[] }>}
  */
 export async function beadworkOf(textId, uid, content) {
+	return gated(textId, uid, await everything(textId, uid, content));
+}
+
+/**
+ * What a reader sees of a beadwork, given its locks and the beads they have visited. Authors and editors are shown
+ * everything, with each bead's lock and prerequisites.
+ * @param {string} textId @param {string} uid
+ * @param {{ beads: Bead[], linkages: Linkage[], regions: Region[] }} whole
+ * @returns {Promise<{ beads: Bead[], linkages: Linkage[], regions: Region[] }>}
+ */
+async function gated(textId, uid, whole) {
+	const s = await standing(uid, textId);
+	const inside = !!s && (s.author || s.editor);
+	const marks = await db.select({ id: bead.id, lock: bead.lock }).from(bead).where(eq(bead.textId, textId));
+	const needs = await db
+		.select({ id: beadPrerequisite.beadId, requires: beadPrerequisite.requiresBeadId })
+		.from(beadPrerequisite)
+		.innerJoin(bead, eq(bead.id, beadPrerequisite.beadId))
+		.where(eq(bead.textId, textId));
+	const lockables = marks.map((m) => ({ id: m.id, lock: /** @type {import('#lib/locks.js').Lock} */ (m.lock), requires: needs.filter((n) => n.id === m.id).map((n) => n.requires) }));
+	const visits = uid
+		? (await db.select({ id: beadVisit.beadId }).from(beadVisit).innerJoin(bead, eq(bead.id, beadVisit.beadId)).where(and(eq(beadVisit.userId, uid), eq(bead.textId, textId)))).map((v) => v.id)
+		: [];
+	const visited = new Set(visits);
+	const by = new Map(lockables.map((l) => [l.id, l]));
+	if (inside) return { ...whole, beads: whole.beads.map((b) => ({ ...b, lock: by.get(b.id)?.lock ?? 'open', requires: by.get(b.id)?.requires ?? [], visited: visited.has(b.id) })) };
+	if (!lockables.some((l) => l.lock !== 'open')) return { ...whole, beads: whole.beads.map((b) => ({ ...b, visited: visited.has(b.id) })) };
+
+	const open = unlockedFor(lockables, visits);
+	const hidden = new Set(lockables.filter((l) => l.lock === 'hidden' && !open.has(l.id)).map((l) => l.id));
+	/** @type {Bead[]} */
+	const beads = [];
+	for (const b of whole.beads) {
+		if (hidden.has(b.id)) continue;
+		beads.push(open.has(b.id) ? { ...b, visited: visited.has(b.id) } : { id: b.id, q: b.q, r: b.r, kind: 'locked' });
+	}
+	return {
+		beads,
+		linkages: whole.linkages
+			.filter((l) => !hidden.has(l.a) && !hidden.has(l.b))
+			.map((l) => (open.has(l.a) && open.has(l.b) ? l : { ...l, title: '', description: '', direction: 'none', tags: [] })),
+		// (a locked bead is no part of a region the reader can see)
+		regions: whole.regions.map((g) => ({ ...g, beads: g.beads.filter((id) => open.has(id)) }))
+	};
+}
+
+/** @param {string} textId @param {string} uid @param {boolean} content @returns {Promise<{ beads: Bead[], linkages: Linkage[], regions: Region[] }>} */
+async function everything(textId, uid, content) {
 	const rows = await db
 		.select({
 			id: bead.id,
@@ -337,6 +389,65 @@ export function editBead(textId, locals, beadId, next) {
 	});
 }
 
+const MAX_PREREQUISITES = 20;
+
+/**
+ * Lock a bead or open it, and say which beads it needs visited: `lock` ('open', 'visible' or 'hidden') and `requires`
+ * (the ids of other beads of this beadwork), either or both. Opening a bead clears its prerequisites. A bead can't need
+ * itself, directly or through the beads it needs.
+ * @param {string} textId @param {App.Locals} locals @param {string} beadId @param {{ lock?: unknown, requires?: unknown }} next
+ */
+export function lockBead(textId, locals, beadId, { lock, requires }) {
+	return changing(textId, locals, async (tx) => {
+		const had = await beadOn(tx, textId, beadId);
+		if (!had) return refuse(404, NO_BEAD);
+		if (lock !== undefined && !isLock(lock)) return refuse(400, 'A bead is open, or locked and visible or hidden.');
+		/** @type {string[] | undefined} */
+		let wanted;
+		if (requires !== undefined) {
+			if (!Array.isArray(requires) || requires.some((id) => typeof id !== 'string' || !UUID.test(id))) return refuse(400, 'Choose beads that must be visited first.');
+			wanted = [...new Set(/** @type {string[]} */ (requires))];
+			if (wanted.length > MAX_PREREQUISITES) return refuse(400, `A bead can need at most ${MAX_PREREQUISITES} others.`);
+			if (wanted.includes(beadId)) return refuse(400, "A bead can't need itself.");
+			const found = wanted.length ? await tx.select({ id: bead.id }).from(bead).where(and(eq(bead.textId, textId), inArray(bead.id, wanted))) : [];
+			if (found.length !== wanted.length) return refuse(404, NO_BEAD);
+		}
+		const now = /** @type {import('#lib/locks.js').Lock} */ (lock ?? had.lock);
+		if (now === 'open') wanted = [];
+		if (wanted) {
+			const all = await tx
+				.select({ id: beadPrerequisite.beadId, requires: beadPrerequisite.requiresBeadId })
+				.from(beadPrerequisite)
+				.innerJoin(bead, eq(bead.id, beadPrerequisite.beadId))
+				.where(eq(bead.textId, textId));
+			/** @type {Map<string, string[]>} */
+			const map = new Map();
+			for (const n of all) map.set(n.id, [...(map.get(n.id) ?? []), n.requires]);
+			if (wouldLoop(map, beadId, wanted)) return refuse(409, "A bead can't need a bead that needs it.");
+			await tx.delete(beadPrerequisite).where(eq(beadPrerequisite.beadId, beadId));
+			if (wanted.length) await tx.insert(beadPrerequisite).values(wanted.map((requiresBeadId) => ({ beadId, requiresBeadId })));
+		}
+		if (now !== had.lock) await tx.update(bead).set({ lock: now }).where(eq(bead.id, beadId));
+	});
+}
+
+/**
+ * A reader visits a bead (reads that part of the story), which is what unlocks the beads that need it. Only a bead that
+ * is unlocked for them can be visited. Makes no change to the beadwork itself. Answers with the beadwork as they now see it.
+ * @param {string} textId @param {App.Locals} locals @param {string} beadId
+ */
+export async function visitBead(textId, locals, beadId) {
+	const uid = locals.user?.id;
+	const s = await standing(uid, textId);
+	if (!uid || !s || !s.content || !s.row.tessellation || !UUID.test(beadId)) return refuse(404, 'No such text');
+	const seen = await beadworkOf(textId, uid, true);
+	const mine = seen.beads.find((b) => b.id === beadId);
+	if (!mine) return refuse(404, NO_BEAD);
+	if (mine.kind === 'locked') return refuse(403, 'That bead is still locked.');
+	await db.insert(beadVisit).values({ userId: uid, beadId }).onConflictDoNothing();
+	return { ok: /** @type {const} */ (true), ...(await beadworkOf(textId, uid, true)) };
+}
+
 /** Remove a bead, with its linkages; a paragraph bead's words go too, unless another text uses them.
  * @param {string} textId @param {App.Locals} locals @param {string} beadId */
 export function removeBead(textId, locals, beadId) {
@@ -501,7 +612,7 @@ export function removeRegion(textId, locals, regionId) {
 }
 
 /**
- * Give a fork of a beadwork its beads, linkages and regions. Its paragraphs have been copied already: `paragraphs` says which
+ * Give a fork of a beadwork its beads (locked as they were, with their prerequisites), linkages and regions. No visits are copied. Its paragraphs have been copied already: `paragraphs` says which
  * of the fork's stands for each of the original's. Tags aren't copied.
  * @param {Tx} tx @param {string} from @param {string} to @param {Map<string, string>} paragraphs
  */
@@ -513,7 +624,12 @@ export async function copyBeadwork(tx, from, to, paragraphs) {
 		if ((b.paragraphId && !paragraphId) || b.bubbledTextId === to) continue;
 		const id = crypto.randomUUID();
 		ids.set(b.id, id);
-		await tx.insert(bead).values({ id, textId: to, q: b.q, r: b.r, paragraphId, bubbledTextId: b.bubbledTextId });
+		await tx.insert(bead).values({ id, textId: to, q: b.q, r: b.r, paragraphId, bubbledTextId: b.bubbledTextId, lock: b.lock });
+	}
+	for (const n of await tx.select({ id: beadPrerequisite.beadId, requires: beadPrerequisite.requiresBeadId }).from(beadPrerequisite).innerJoin(bead, eq(bead.id, beadPrerequisite.beadId)).where(eq(bead.textId, from))) {
+		const one = ids.get(n.id);
+		const needed = ids.get(n.requires);
+		if (one && needed) await tx.insert(beadPrerequisite).values({ beadId: one, requiresBeadId: needed });
 	}
 	for (const l of await tx.select().from(linkage).where(eq(linkage.textId, from))) {
 		const one = ids.get(l.beadA);

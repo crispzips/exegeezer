@@ -643,7 +643,7 @@ On the board:
 - **Drag** to move over it. **Scroll** to move, or with Cmd/Ctrl to zoom.
 - Every bead shows its tile's [axis label](#beadwork). In writing mode so do the outlined empty places, and the empty place you point at or drag a bead over.
 - **Click a bead** to open it. In reading mode it can only be read.
-- Each region is a **box** around all its beads, faintly shaded in its colour behind them. A box holds whatever lies between its beads, so a bead inside one isn't necessarily in the region (the [Map](#the-beadwork-map) shows exactly which are). Where boxes overlap, their shades mix.
+- Each region colours the grid cell under each of its beads' tiles (the whole place, so its colour shows round the tile's edge and at its shaved corners, and faintly tints the tile). A bead in several regions has its cell striped in their colours, and a bead in none has none. Regions needn't be contiguous, so nothing is drawn between their beads. The [Map](#the-beadwork-map) shows exactly which beads each holds.
 - A text bubble's **Open in a new tab** button (point at the bubble, or open it) opens its text in Superscript.
 - In writing mode:
   - **Click an empty place**, then choose a new paragraph, **Load a paragraph from Exegeezer**, or a text bubble. A board with no beads takes one only at the dashed outline in the middle. After that any empty place will do, and the outlines mark those next to beads.

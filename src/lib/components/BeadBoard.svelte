@@ -1,7 +1,7 @@
 <!--
     A beadwork's board: its beads as tiles of its tessellation, with their corners shaved off, and the linkages across
-    the sides they share. Behind the tiles, each region is a box round all its beads, faintly shaded in its colour; where
-    boxes overlap, their shades mix (regions are made and filled on the map, BeadMap). Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
+    the sides they share. Under each tile, its place is coloured for the region its bead is in (striped, for several), and the tile
+    faintly tinted; regions are made and filled on the map, BeadMap. Beads, and the empty places outlined or pointed at, show their tiles' axis labels. Drag the board to move over it, and scroll (with Cmd or Ctrl, to zoom). Where it can be
     written: press an empty place to put a bead there (the first goes in the middle), drag a bead to another place, and
     press the mark on a shared side, then choose a direction, to link the two beads.
 -->
@@ -12,7 +12,7 @@
 	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
 	import { axisLabel, bounds, center, corners, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
 	import { joinNames } from '#lib/textStatus.js';
-	import { regionBoxes, regionColors, regionsByBead } from '#lib/regions.js';
+	import { regionColors, regionsByBead } from '#lib/regions.js';
 
 	/** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
 	let { monocle } = $props();
@@ -21,7 +21,19 @@
 	const writing = $derived(beading.writing);
 	const colors = $derived(regionColors(doc.regions));
 	const byBead = $derived(regionsByBead(doc.regions));
-	const boxes = $derived(regionBoxes(t, doc.regions, doc.beads));
+	/** the name of the stripes for a set of colours @param {string[]} names */
+	const mixId = (names) => `board-mix-${names.join('-')}`;
+	/** the colours of the regions a bead is in @param {string} id */
+	const colorsOf = (id) => (byBead.get(id) ?? []).map((g) => /** @type {string} */ (colors.get(g.id)));
+	/** each set of colours some bead needs striped */
+	const mixes = $derived([...new Map([...byBead.values()].filter((l) => l.length > 1).map((l) => l.map((g) => /** @type {string} */ (colors.get(g.id)))).map((names) => [mixId(names), names]))]);
+	/** what fills a bead's place: its region's colour, or stripes of them @param {string} id */
+	const paint = (id) => {
+		const names = colorsOf(id);
+		return names.length === 1 ? `var(--color-${names[0]})` : `url(#${mixId(names)})`;
+	};
+	/** a whole place, corners and all @param {{ q: number, r: number }} p */
+	const place = (p) => corners(t, p).map(([x, y]) => `${x},${y}`).join(' ');
 
 	const MIN = 0.2;
 	const MAX = 2;
@@ -357,9 +369,20 @@
 	<div class="absolute top-0 left-0 origin-top-left" style="transform: translate({x}px, {y}px) scale({zoom})">
 		<!-- the tiles -->
 		<svg data-picture class="absolute top-0 left-0 overflow-visible" width="1" height="1">
-			<!-- the regions, behind everything on the board -->
-			{#each boxes as { id, ...box } (id)}
-				<rect {...box} rx="28" style="fill: var(--color-{colors.get(id)}); stroke: var(--color-{colors.get(id)})" class="pointer-events-none [fill-opacity:0.14] [stroke-opacity:0.55] [stroke-width:2.5px]" />
+			<defs>
+				{#each mixes as [id, names] (id)}
+					<!-- the colours in equal stripes, slanted, with hard edges -->
+					<linearGradient {id} x1="0" y1="0" x2="0.5" y2="0.5" spreadMethod="repeat">
+						{#each names as name, i (i)}
+							<stop offset={i / names.length} style="stop-color: var(--color-{name})" />
+							<stop offset={(i + 1) / names.length} style="stop-color: var(--color-{name})" />
+						{/each}
+					</linearGradient>
+				{/each}
+			</defs>
+			<!-- the regions: each bead's whole place, under its tile -->
+			{#each doc.beads.filter((b) => byBead.has(b.id)) as b (b.id)}
+				<polygon points={place(b)} style="fill: {paint(b.id)}" class="pointer-events-none [fill-opacity:0.6]" />
 			{/each}
 			{#each offered as p (placeKey(p))}
 				<polygon
@@ -384,6 +407,9 @@
 					onkeydown={(e) => keyed(e, () => (beading.beadRequest = { id: b.id }))}
 					class="cursor-pointer outline-none [stroke-linejoin:round] [stroke-width:4px] hover:stroke-[var(--color-accent)] focus-visible:stroke-accent focus-visible:[stroke-width:6px] {ghost(b) ? 'fill-taupe1 stroke-taupe3 [stroke-dasharray:6_9]' : 'fill-taupe2 stroke-taupe4'} {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}"
 				/>
+			{/each}
+			{#each doc.beads.filter((b) => byBead.has(b.id)) as b (b.id)}
+				<polygon points={points(b)} style="fill: {paint(b.id)}" class="pointer-events-none [fill-opacity:0.16] {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}" />
 			{/each}
 			{#if over && press?.bead}
 				<polygon points={points(over)} class="pointer-events-none fill-transparent [stroke-width:6px] {byPlace.has(placeKey(over)) && byPlace.get(placeKey(over))?.id !== press.bead ? 'stroke-red' : 'stroke-accent'}" />

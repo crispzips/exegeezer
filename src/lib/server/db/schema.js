@@ -446,6 +446,8 @@ export const bead = pgTable(
     paragraphId: uuid("paragraph_id").references(() => paragraph.id, { onDelete: "cascade" }),
     // a text bubble: the text it stands for, which can't be deleted while a bead stands for it
     bubbledTextId: uuid("bubbled_text_id").references(() => text_.id, { onDelete: "no action" }),
+    // 'open', or locked and 'visible' or 'hidden' to a reader who hasn't unlocked it (see locks.js)
+    lock: text("lock").notNull().default("open"),
   },
   (table) => [
     uniqueIndex("bead_place_idx").on(table.textId, table.q, table.r),
@@ -454,7 +456,41 @@ export const bead = pgTable(
     index("bead_bubbledTextId_idx").on(table.bubbledTextId),
     check("bead_kind_check", sql`(${table.paragraphId} is null) <> (${table.bubbledTextId} is null)`),
     check("bead_not_self_check", sql`${table.bubbledTextId} is distinct from ${table.textId}`),
+    check("bead_lock_check", sql`${table.lock} in ('open', 'visible', 'hidden')`),
   ],
+);
+
+// The beads a locked bead needs its reader to have visited before it unlocks, all of its own beadwork (locks.js)
+export const beadPrerequisite = pgTable(
+  "bead_prerequisite",
+  {
+    beadId: uuid("bead_id")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+    requiresBeadId: uuid("requires_bead_id")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.beadId, table.requiresBeadId] }),
+    index("bead_prerequisite_requires_idx").on(table.requiresBeadId),
+    check("bead_prerequisite_self_check", sql`${table.beadId} <> ${table.requiresBeadId}`),
+  ],
+);
+
+// The beads a user has visited (read), which is what unlocks the beads that need them
+export const beadVisit = pgTable(
+  "bead_visit",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    beadId: uuid("bead_id")
+      .notNull()
+      .references(() => bead.id, { onDelete: "cascade" }),
+    visitedAt: timestamp("visited_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.beadId] }), index("bead_visit_beadId_idx").on(table.beadId)],
 );
 
 // at most one for a pair of beads: `beadA` is the one whose id sorts first, and `direction` is told from it

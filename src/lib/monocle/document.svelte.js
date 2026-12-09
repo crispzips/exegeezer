@@ -54,14 +54,48 @@ export class TextDocument {
     /** how the loaded text is tessellated, if it is a beadwork (a non-linear text); null for a linear one
      * @type {import('#lib/tiling.js').Tessellation | null} */
     tessellation = $state(null);
-    /** a beadwork's beads and the linkages between them (a beadwork has no `items`)
+    /** whether the beadwork is being read rather than written, set by the monocle (editors then see it as a naive reader would) */
+    reading = () => false;
+    /** every bead, linkage and region as the server sent them: for authors and editors, with each bead's lock
      * @type {import('#lib/server/beadwork.js').Bead[]} */
-    beads = $state.raw([]);
+    wholeBeads = $state.raw([]);
     /** @type {import('#lib/server/beadwork.js').Linkage[]} */
-    linkages = $state.raw([]);
+    wholeLinkages = $state.raw([]);
+    /** @type {import('#lib/server/beadwork.js').Region[]} */
+    wholeRegions = $state.raw([]);
+    /** the ids of the beads a naive reader can't see at all (hidden), and of those they see only as locked, when the beadwork
+     * is being read by someone who sees its locks (an author or editor); nothing is withheld in writing mode or from other readers */
+    #unseen = $derived.by(() => {
+        const hidden = new Set(), shut = new Set();
+        if (this.reading()) for (const b of this.wholeBeads) if (b.lock && b.lock !== 'open') (b.lock === 'hidden' ? hidden : shut).add(b.id);
+        return { hidden, shut };
+    });
+    /** a beadwork's beads and the linkages between them (a beadwork has no `items`); in reading mode a locked bead is only
+     * a place, and a hidden one is not there
+     * @type {import('#lib/server/beadwork.js').Bead[]} */
+    get beads() {
+        const { hidden, shut } = this.#unseen;
+        if (!hidden.size && !shut.size) return this.wholeBeads;
+        return this.wholeBeads.filter((b) => !hidden.has(b.id)).map((b) => (shut.has(b.id) ? { id: b.id, q: b.q, r: b.r, kind: 'locked' } : b));
+    }
+    set beads(v) { this.wholeBeads = v; }
+    /** @type {import('#lib/server/beadwork.js').Linkage[]} */
+    get linkages() {
+        const { hidden, shut } = this.#unseen;
+        if (!hidden.size && !shut.size) return this.wholeLinkages;
+        return this.wholeLinkages
+            .filter((l) => !hidden.has(l.a) && !hidden.has(l.b))
+            .map((l) => (shut.has(l.a) || shut.has(l.b) ? { ...l, title: '', description: '', direction: 'none', tags: [] } : l));
+    }
+    set linkages(v) { this.wholeLinkages = v; }
     /** the beadwork's regions: named, coloured groups of its beads
      * @type {import('#lib/server/beadwork.js').Region[]} */
-    regions = $state.raw([]);
+    get regions() {
+        const { hidden, shut } = this.#unseen;
+        if (!hidden.size && !shut.size) return this.wholeRegions;
+        return this.wholeRegions.map((g) => ({ ...g, beads: g.beads.filter((id) => !hidden.has(id) && !shut.has(id)) }));
+    }
+    set regions(v) { this.wholeRegions = v; }
     /** the loaded text's default rally type (null: it has none yet, so the rally's setup is offered) */
     rallyStyle = $state(/** @type {string | null} */ (null));
     /** whether the main text is Markdown, so the linear view renders it */

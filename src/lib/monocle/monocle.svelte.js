@@ -36,6 +36,7 @@ export class Monocle {
         this.commenting = new Commenting(this);
         /** the view, the mode and what is remembered about them */
         this.settings = new Settings(this);
+        this.doc.reading = () => !(this.settings.editing && !this.doc.publicized);
         /** text appearance */
         this.appearance = new Appearance(this);
         /** the rally view */

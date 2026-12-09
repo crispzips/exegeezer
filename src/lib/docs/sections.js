@@ -1,0 +1,386 @@
+/**
+ * The app's documentation (a first draft), as sections. Each section has an `id` (what links point at), a `title`, the
+ * `terms` that link to it (the labels of properties and the keywords in tooltips: see `termSegments`), and a Markdown `body`.
+ * Sections nest: `parent` is the id of the section one is inside (null at the top), and a section's children follow it in this
+ * order in the Help tab's contents.
+ *
+ * @typedef {{ id: string, parent: string | null, title: string, terms: string[], body: string }} DocSection
+ */
+
+/** @type {DocSection[]} */
+export const SECTIONS = [
+	{
+		id: 'interfaces',
+		parent: null,
+		title: 'Interfaces',
+		terms: ['interfaces'],
+		body: `Exegeezer has four interfaces, each a page of its own. The buttons at the bottom of the menu column, on the right of every page, go between them: [Superscript](#help-superscript) (where texts are read and written), [Profile](#help-profile) (your own things), [Community](#help-community) (other people) and [Search](#help-search) (looking through what is public).
+
+Several of them show a list of things as either a list or icons: see [List and icon views](#help-list-icon).`
+	},
+	{
+		id: 'superscript',
+		parent: 'interfaces',
+		title: 'Superscript',
+		terms: ['superscript'],
+		body: `The interface where texts are read, written and commented on, at the page called Texts in the menu. Each open text has a [tab](#help-tabs). A text is shown in a [view](#help-views) and worked on in a [mode](#help-modes), and the settings of the whole text are in its [Text settings](#help-text-settings) window. This Help is a tab of Superscript too.
+
+Signed out, Superscript shows an example text that can be read but not changed.`
+	},
+	{
+		id: 'profile',
+		parent: 'interfaces',
+		title: 'Profile',
+		terms: ['profile'],
+		body: `Your own page, in tabs:
+
+- **Profile**: who you are, your name, and counts of what you have.
+- **Texts** and **Commentaries**: everything you have written. Each can be opened in Superscript, or have its settings changed here.
+- **Personae**: the names you write under. Your default persona's name can't be changed; you can make others.
+- **Tags**: the tags you have used.
+- **Requests**: what is waiting for your agreement, such as being added as an author or editor, and your renunciations. The tab shows how many are waiting.
+- **Circulation**: texts circulated to you, and your groups, which only you and administrators can see the members of. To circulate a text to a group, use its [Circulate to](#help-circulate-to) setting.
+- **Settings**: how the app looks and behaves, and your password.`
+	},
+	{
+		id: 'community',
+		parent: 'interfaces',
+		title: 'Community',
+		terms: ['community'],
+		body: `Other users and personae. A search box at the top finds users and personae, and below it rows of them can be browsed, each scrolling sideways. A user's page, or a persona's, opens from any of them. Results can be shown as a [list or as icons](#help-list-icon).
+
+There is no chat: people communicate only through texts and commentaries.`
+	},
+	{
+		id: 'search',
+		parent: 'interfaces',
+		title: 'Search',
+		terms: ['search'],
+		body: `Looks through everything that is public, in tabs: Users, Texts, Commentaries, Personae, Tags and Requests. It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.`
+	},
+	{
+		id: 'list-icon',
+		parent: 'interfaces',
+		title: 'List and icon views',
+		terms: ['list view', 'icon view'],
+		body: 'Where a page lists things (your texts, the people found by a search), two buttons choose between a **list**, with a row each and their details in columns, and **icons**, a card each.'
+	},
+	{
+		id: 'tabs',
+		parent: 'superscript',
+		title: 'Tabs',
+		terms: ['tab', 'tabs'],
+		body: `Up to ten texts are open at once, each in its own tab. Only the three most recently used keep their words in memory; the others (shown in italics) are saved and load again when you open them.
+
+The **+** opens an empty tab, which offers to start a new text or load one. Closing a tab never loses anything: the text stays saved.
+
+This Help is a tab too. It opens when you follow a link to it, and closing it leaves your texts as they were.`
+	},
+	{
+		id: 'views',
+		parent: 'superscript',
+		title: 'Views',
+		terms: [],
+		body: `A view is a way of showing a text, and which views there are depends on the interface the text belongs to: [stringing](#help-stringing) (linear texts) has four, and [beading](#help-beading-interface) (non-linear texts) has three. The view button in the menu moves through a text's views one at a time, and each tab remembers its own. A view only changes how a text is shown, never the text.`
+	},
+	{
+		id: 'stringing',
+		parent: 'views',
+		title: 'Stringing',
+		terms: ['stringing'],
+		body: `The interface for linear texts: texts with a beginning and an end. Its views are [linear](#help-view-linear), [hierarchical](#help-view-hierarchical), [cascading](#help-view-cascading) and [tree](#help-view-tree). The button at the top of the menu switches to [beading](#help-beading-interface). A text's kind can't change, so switching leaves an open text where it is and opens another of the other kind, or an empty tab.`
+	},
+	{
+		id: 'beading-interface',
+		parent: 'views',
+		title: 'Beading',
+		terms: ['beading'],
+		body: `The interface for non-linear texts: a board of tiles with a [bead](#help-beads) on each. A beadwork is begun by choosing the shape of its tiles, which it keeps for good: [hexadic](#help-view-hexadic), [triadic](#help-view-triadic) or [tetradic](#help-view-tetradic). See also [Beads and linkages](#help-beads) and [fog](#help-fog).`
+	},
+	{
+		id: 'view-linear',
+		parent: 'stringing',
+		title: 'Linear view',
+		terms: ['linear view'],
+		body: `The text from beginning to end, as one column of paragraphs, with comments beside them (they can be flipped to the other side). A Zoom slider in the menu makes the text smaller or larger.`
+	},
+	{
+		id: 'view-hierarchical',
+		parent: 'stringing',
+		title: 'Hierarchical view',
+		terms: ['hierarchical view'],
+		body: `The text as its outline: sections that open and close to show what is inside them, with buttons to expand or collapse them all and a minimap to jump to a place.`
+	},
+	{
+		id: 'view-cascading',
+		parent: 'stringing',
+		title: 'Cascading view',
+		terms: ['cascading view', 'explode', 'unexplode', 'exploded'],
+		body: `Every section and paragraph is a bubble of the same size, in one grid. The top level is a row; opening a section lays its contents out at right angles to it, so a section in a row opens a column beneath it, and a section in a column opens a row beside it.
+
+**Explode** opens every section at once, zoomed all the way out and showing colours only, so the shape of the whole text can be seen. **Unexplode** goes back.`
+	},
+	{
+		id: 'view-tree',
+		parent: 'stringing',
+		title: 'Tree view',
+		terms: ['tree view'],
+		body: `The text's hierarchy drawn as a tree. The Layout button in the menu chooses how it is drawn. Click a paragraph to select it; hold Cmd or Ctrl to select several. Sections can be folded and unfolded.`
+	},
+	{
+		id: 'view-hexadic',
+		parent: 'beading-interface',
+		title: 'Hexadic view',
+		terms: ['hexadic', 'hexadic view'],
+		body: `A beadwork of flat-topped hexagons. Each tile has six neighbours, the tiles that share a side with it; tiles that meet only at a corner are not neighbours.`
+	},
+	{
+		id: 'view-triadic',
+		parent: 'beading-interface',
+		title: 'Triadic view',
+		terms: ['triadic', 'triadic view'],
+		body: `A beadwork of equilateral triangles, in rows, pointing up and down alternately. Each tile has three neighbours.`
+	},
+	{
+		id: 'view-tetradic',
+		parent: 'beading-interface',
+		title: 'Tetradic view',
+		terms: ['tetradic', 'tetradic view'],
+		body: `A beadwork of squares. Each tile has four neighbours.`
+	},
+	{
+		id: 'modes',
+		parent: 'superscript',
+		title: 'Modes',
+		terms: ['mode', 'modes'],
+		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing) and [commenting](#help-mode-commenting). Signed out, only reading is open. Writing is not offered for a published text, and commenting is not offered in beading.`
+	},
+	{
+		id: 'mode-reading',
+		parent: 'modes',
+		title: 'Reading mode',
+		terms: ['reading mode'],
+		body: 'The default. The text can be read but not changed (double-click a paragraph to start writing in it). The menu offers *Revert reading progress*, which clears what you have read of a text.'
+	},
+	{
+		id: 'mode-writing',
+		parent: 'modes',
+		title: 'Writing mode',
+		terms: ['writing mode'],
+		body: 'Paragraphs and sections can be added, edited, moved and deleted, and the menu gains Undo and Redo. It needs a text to be open, and a published text can\'t be written in: it can only be repressed.'
+	},
+	{
+		id: 'mode-commenting',
+		parent: 'modes',
+		title: 'Commenting mode',
+		terms: ['commenting mode'],
+		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting.'
+	},
+	{
+		id: 'text-settings',
+		parent: 'superscript',
+		title: 'Text settings',
+		terms: ['text settings'],
+		body: `The Text settings window holds the properties of a whole text, as opposed to those of one paragraph. Authors can change anything that is open to change; editors can only propose the status, the visibility and who it is circulated to, and the authors decide.
+
+A change that other people have a say in waits for them, and the window says so. Once a text is published, nearly all of its properties are fixed: only who may comment, and its tags, can still change.`
+	},
+	{
+		id: 'title',
+		parent: 'text-settings',
+		title: 'Title',
+		terms: ['title'],
+		body: 'The name of the text, up to 200 characters. It can\'t be empty. It is fixed once the text is published or sealed.'
+	},
+	{
+		id: 'description',
+		parent: 'text-settings',
+		title: 'Description',
+		terms: ['description'],
+		body: 'A few words about what the text is, up to 5,000 characters, shown with it where texts are listed. It is fixed once the text is published or sealed.'
+	},
+	{
+		id: 'authors',
+		parent: 'text-settings',
+		title: 'Authors',
+		terms: ['author', 'authors'],
+		body: 'The personae a text is by. A text needs at least one. Authors decide everything about a text that is open to change, and agree to being added as one. They are fixed once the text is published.'
+	},
+	{
+		id: 'editors',
+		parent: 'text-settings',
+		title: 'Editors',
+		terms: ['editor', 'editors'],
+		body: 'Personae who work on the text with its authors without being its authors. Editors can edit the words and *propose* a status, a visibility and a circulation; the authors decide. Someone must agree to be added as an editor.'
+	},
+	{
+		id: 'production-status',
+		parent: 'text-settings',
+		title: 'Production status',
+		terms: ['production status', 'status', 'draft', 'scribble', 'under review'],
+		body: `How far along a text is. New texts are **drafts**. A draft that is circulated becomes a **manuscript**. Other statuses an author can choose are **scribble**, **under review**, [sealed](#help-sealed) and [published](#help-published).
+
+A private text can't be published. Two more statuses, **recanted** and **burned**, are never chosen from a list: they come from [repressing](#help-repressing) a publication.`
+	},
+	{
+		id: 'manuscript',
+		parent: 'text-settings',
+		title: 'Manuscript',
+		terms: ['manuscript'],
+		body: 'A draft that has been circulated: shared with chosen users and groups. Circulating is something done to a private text; see [Circulate to](#help-circulate-to).'
+	},
+	{
+		id: 'sealed',
+		parent: 'text-settings',
+		title: 'Sealed',
+		terms: ['sealed', 'seal'],
+		body: `Sealing sets a time at which a text is published all by itself. It can't be undone: nobody can edit a sealed text, unseal it, or change its time, and its distillates are sealed with it. Until that time it can still be deleted. At its time it is made public and published, and can then never be deleted, only repressed.`
+	},
+	{
+		id: 'publication-time',
+		parent: 'text-settings',
+		title: 'Publication time',
+		terms: ['publication time'],
+		body: 'Asked for when a text is sealed: the time, still to come, at which it is published. Once the text is sealed this time can\'t be changed.'
+	},
+	{
+		id: 'published',
+		parent: 'text-settings',
+		title: 'Published',
+		terms: ['published', 'publish', 'publication'],
+		body: `A published, public text is a *publication*. It can't be altered; it is never deleted, and can only be [repressed](#help-repressing). Only a public text can be published, but making a text public doesn't publish it.
+
+Publishing asks what becomes of the text's distillates.`
+	},
+	{
+		id: 'repressing',
+		parent: 'text-settings',
+		title: 'Repressing: recant and burn',
+		terms: ['recant', 'recanted', 'burn', 'burned', 'repress'],
+		body: `A publication can be repressed, in two ways: **recanted** or **burned**. Burning destroys the content of the single text it is done to, and no other. A text held as a bead in anybody's beadwork can't be deleted; it can be recanted or burned instead.`
+	},
+	{
+		id: 'visibility',
+		parent: 'text-settings',
+		title: 'Visibility',
+		terms: ['visibility', 'private', 'public'],
+		body: `Who can see a text. **Private** texts are seen only by their authors, editors, and those the text is circulated to. **Public** texts are seen by anyone.
+
+Making a text private takes a published text back to draft (or manuscript, if it was ever circulated), unless it is sealed.`
+	},
+	{
+		id: 'circulate-to',
+		parent: 'text-settings',
+		title: 'Circulate to',
+		terms: ['circulate', 'circulate to', 'circulation', 'circulated'],
+		body: `For a private text: the users and groups it is shared with. Each one gets a privilege, either **read** or **comment**. Neither lets them edit the text. Groups are made on your profile, under Circulation.`
+	},
+	{
+		id: 'commenting',
+		parent: 'text-settings',
+		title: 'Commenting',
+		terms: ['commenting', 'comment policy'],
+		body: `Who may comment on a text, from most to least restrictive. Each level includes the ones before it:
+
+- **Authors only**
+- **Authors and by invitation**
+- **Authors, by invitation, and by request**: anyone who asks and is approved
+- **Anyone**
+
+Users a text was circulated to with the comment privilege count as invited. Editors count with the authors. This is one of the few settings that can still be changed after publication.`
+	},
+	{
+		id: 'commentary',
+		parent: 'text-settings',
+		title: 'Commentary',
+		terms: ['commentary', 'commentaries'],
+		body: 'A text made of comments on another text. It follows the text it is on. In its settings you can mark every comment public or private: public ones are published when the text they are on is. A public comment on a published text enters public memory and can then never be changed, hidden or deleted.'
+	},
+	{
+		id: 'distillate',
+		parent: 'text-settings',
+		title: 'Distillates',
+		terms: ['distillate', 'distillates'],
+		body: 'Short versions of a paragraph or section, kept with it. When a text is published, you are asked whether its distillates are published too. A sealed text\'s distillates are sealed with it and are all published with it.'
+	},
+	{
+		id: 'fog',
+		parent: 'beads',
+		title: 'Fog',
+		terms: ['fog', 'heavy fog', 'foggy'],
+		body: `Foggy visibility is a setting an author may apply to any beadwork. Beads in the fog are shrouded: seen as nothing at all, along with any linkage to them, and they can't be visited.
+
+- **None**: no fog.
+- **Fog**: only the beads marked as [initial tiles](#help-initial-tiles) are seen at first. Once a reader has read a bead, the beads next to it (sharing a side) are unshrouded.
+- **Heavy fog**: like fog, but a read bead unshrouds only the neighbours it has a linkage with.
+
+Which beads a reader sees is worked out from the beads they have read, and it isn't stored. A beadwork's authors and editors see every bead. A reader can start again with *Revert reading progress* in the menu.`
+	},
+	{
+		id: 'initial-tiles',
+		parent: 'beads',
+		title: 'Initial tiles',
+		terms: ['initial tiles', 'initial beads'],
+		body: 'The beads seen through the [fog](#help-fog) before anything has been read. Choosing fog asks for them, and a beadwork in the fog needs at least one.'
+	},
+	{
+		id: 'beads',
+		parent: 'superscript',
+		title: 'Beads and linkages',
+		terms: ['bead', 'beads', 'linkage', 'linkages', 'beadwork'],
+		body: 'A beadwork is a board of tiles, each holding a bead: a text or a paragraph. Linkages join beads that belong together. A reader\'s visits to beads are what *reading progress* counts.'
+	}
+];
+
+/**
+ * The sections in the order of the contents (each followed by its children), each with how deep it is and the titles of the
+ * sections it is inside.
+ * @type {(DocSection & { depth: number, path: string[] })[]}
+ */
+export const TREE = [];
+{
+	/** @param {string | null} parent @param {number} depth @param {string[]} path */
+	const walk = (parent, depth, path) => {
+		for (const sec of SECTIONS.filter((x) => x.parent === parent)) {
+			TREE.push({ ...sec, depth, path });
+			walk(sec.id, depth + 1, [...path, sec.title]);
+		}
+	};
+	walk(null, 0, []);
+}
+
+/** the sections by id */
+export const SECTION_BY_ID = new Map(SECTIONS.map((s) => [s.id, s]));
+
+/** every term, lower case, with the section it opens */
+const TERM_TO_SECTION = new Map(SECTIONS.flatMap((s) => s.terms.map((t) => /** @type {[string, string]} */ ([t.toLowerCase(), s.id]))));
+
+/** every term in a text, the longest first so "heavy fog" wins over "fog" */
+const TERM_PATTERN = new RegExp(
+	`(?<![\\p{L}\\p{N}])(${[...TERM_TO_SECTION.keys()].sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`,
+	'giu'
+);
+
+/**
+ * Cut a sentence (a tooltip) into plain pieces and the keywords in it that the documentation explains. A keyword is linked
+ * only its first time in the sentence.
+ *
+ * @param {string} text
+ * @returns {{ text: string, section?: string }[]}
+ */
+export function termSegments(text) {
+	/** @type {{ text: string, section?: string }[]} */
+	const out = [];
+	const seen = new Set();
+	let from = 0;
+	for (const m of text.matchAll(TERM_PATTERN)) {
+		const section = TERM_TO_SECTION.get(m[1].toLowerCase());
+		if (!section || seen.has(section)) continue;
+		seen.add(section);
+		if (m.index > from) out.push({ text: text.slice(from, m.index) });
+		out.push({ text: m[1], section });
+		from = m.index + m[1].length;
+	}
+	if (from < text.length) out.push({ text: text.slice(from) });
+	return out;
+}

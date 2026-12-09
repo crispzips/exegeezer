@@ -62,7 +62,7 @@ export class Settings {
     editing = $derived(this.mode === 'writing');
     commenting = $derived(this.mode === 'commenting');
     /** the mode button is locked when there is no text (editing only) or nobody is signed in (reading only) */
-    modeLocked = $derived(this.monocle.doc.noText || !this.monocle.authed);
+    modeLocked = $derived(this.monocle.doc.noText || !this.monocle.authed || this.monocle.doc.help);
 
     /** whether the reader has any reading progress in the open text to revert (a stringed text keeps none yet) */
     hasProgress = $derived(this.beading && this.monocle.doc.beads.some((b) => b.visited));
@@ -76,7 +76,7 @@ export class Settings {
             if (this.monocle.doc.noText) this.mode = 'writing';
             else if (!this.monocle.authed || (this.monocle.doc.publicized && this.mode === 'writing')) this.mode = 'reading';
             // commenting on beadwork isn't built yet
-            else if (this.beading && this.mode === 'commenting') this.mode = 'reading';
+            else if ((this.beading || this.monocle.doc.help) && this.mode === 'commenting') this.mode = 'reading';
         });
 
         onMount(this.restore);

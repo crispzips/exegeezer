@@ -21,3 +21,5 @@
 - [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
 - [ ] tweak/vertical-menu-reorganization
 - [ ] feature/reading-progress-meters
+- [ ] feature/floating table of contents
+- [ ] feature/delete texts within superscript

@@ -3,7 +3,7 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
@@ -176,11 +176,18 @@
         {/key}
     </button>
 
+    {#if mode === 'reading' && authed && doc.id}
+        <!-- Reading settings (every view): start the text again, its reading progress back to nothing -->
+        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+            <button onclick={settings.revertProgress} disabled={!settings.hasProgress} aria-label="Revert reading progress" use:tip={settings.hasProgress ? 'Revert reading progress' : 'Revert reading progress (no progress to revert)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><ArrowSLeft /></button>
+        </div>
+    {/if}
+
     {#if editing && craft === 'stringing'}
         <!-- Writing helpers: shown under the mode button, only in writing mode -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={'Undo'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
-            <button onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={'Redo'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
+            <button onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={doc.history.canUndo ? 'Undo' : 'Undo (nothing to undo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
+            <button onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={doc.history.canRedo ? 'Redo' : 'Redo (nothing to redo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
         </div>
     {/if}
     {#if craft === 'stringing' && view !== 'rally'}

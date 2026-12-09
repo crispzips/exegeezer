@@ -470,6 +470,20 @@ export async function visitBead(textId, locals, beadId) {
 	return { ok: /** @type {const} */ (true), ...(await beadworkOf(textId, uid, true)) };
 }
 
+/**
+ * Take a reader's reading progress in a text back to nothing: their bead visits go, so the beads that were unlocked by them
+ * lock again and the fog closes in again. Only the reader's own progress is touched, never the beadwork. A text with no
+ * beads (a stringed one) keeps no progress yet, so there is nothing to do. Answers with the beadwork as they now see it.
+ * @param {string} textId @param {App.Locals} locals
+ */
+export async function revertProgress(textId, locals) {
+	const uid = locals.user?.id;
+	const s = await standing(uid, textId);
+	if (!uid || !s || !s.read) return refuse(404, 'No such text');
+	if (s.row.tessellation) await db.delete(beadVisit).where(and(eq(beadVisit.userId, uid), inArray(beadVisit.beadId, db.select({ id: bead.id }).from(bead).where(eq(bead.textId, textId)))));
+	return { ok: /** @type {const} */ (true), ...(await beadworkOf(textId, uid, s.content)) };
+}
+
 /** Remove a bead, with its linkages; a paragraph bead's words go too, unless another text uses them.
  * @param {string} textId @param {App.Locals} locals @param {string} beadId */
 export function removeBead(textId, locals, beadId) {

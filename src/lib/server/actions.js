@@ -1,7 +1,8 @@
 import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
-import { paragraph, persona, proposal, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
+import { bead, paragraph, persona, proposal, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
 import { setAuthors } from '#lib/server/texts.js';
 import { selfPersonaId } from '#lib/server/personae.js';
+import { isFog } from '#lib/fog.js';
 import { lockedParagraphs, syncCommentaries, syncCommentary } from '#lib/server/commentaries.js';
 import { authorsShown, burnText, destroyText, dropUnused } from '#lib/server/repression.js';
 import { raiseVersion } from '#lib/server/versions.js';
@@ -87,6 +88,13 @@ const properties = {
 		const next = p.payload ?? {};
 		if (isPermanent(row) && Object.keys(next).some((k) => k !== 'commentPolicy')) return LOCKED_MESSAGE;
 		if (next.commentPolicy !== undefined && !COMMENT_POLICIES.includes(next.commentPolicy)) return 'Choose who may comment.';
+		if (next.fog !== undefined && (!isFog(next.fog) || !row.tessellation)) return 'Only a beadwork can have fog, and none, fog or heavy fog.';
+		if (next.initialBeads !== undefined) {
+			const wanted = Array.isArray(next.initialBeads) ? next.initialBeads : null;
+			if (!wanted || !row.tessellation) return 'Choose the initial tiles from the beadwork.';
+			const found = wanted.length ? await conn.select({ id: bead.id }).from(bead).where(and(eq(bead.textId, row.id), inArray(bead.id, wanted))) : [];
+			if (found.length !== wanted.length) return 'Choose the initial tiles from the beadwork.';
+		}
 		if (next.title !== undefined && !next.title) return 'Enter a title.';
 		// a sealed text's title and description stay as its words do
 		if (isSealed(row) && (next.title !== undefined || next.description !== undefined)) return SEALED_MESSAGE;
@@ -114,7 +122,7 @@ const properties = {
 	},
 	async run(tx, p) {
 		const row = /** @type {typeof text_.$inferSelect} */ (await textRow(tx, p.textId));
-		const { title, description, commentPolicy, personaIds, editorIds, shares, distillates } = p.payload ?? {};
+		const { title, description, commentPolicy, fog, initialBeads, personaIds, editorIds, shares, distillates } = p.payload ?? {};
 		const commentary = row.type === 'commentary';
 		const planned = commentary ? null : /** @type {Exclude<ReturnType<typeof planStatus>, { error: string }>} */ (planStatus(row, p.payload ?? {}));
 		// (a commentary is private until something in it is public, and its status then follows from having been circulated)
@@ -127,11 +135,16 @@ const properties = {
 				...(title !== undefined ? { title } : {}),
 				...(description !== undefined ? { description: description || null } : {}),
 				...(commentPolicy !== undefined ? { commentPolicy } : {}),
+				...(fog !== undefined ? { fog } : {}),
 				...(planned ? { productionStatus: planned.productionStatus, visibility: planned.visibility, publishAt: planned.publishAt } : {}),
 				...(publishing ? { publishedAt: new Date() } : {}),
 				...(circulating && !row.circulatedAt ? { circulatedAt: new Date() } : {})
 			})
 			.where(eq(text_.id, row.id));
+		if (initialBeads) {
+			await tx.update(bead).set({ initial: false }).where(eq(bead.textId, row.id));
+			if (initialBeads.length) await tx.update(bead).set({ initial: true }).where(and(eq(bead.textId, row.id), inArray(bead.id, initialBeads)));
+		}
 		if (publishing && distillates === 'all') await publishDistillatesOf(tx, row.id);
 		if (personaIds) await setAuthors(tx, row.id, personaIds);
 		if (editorIds) {

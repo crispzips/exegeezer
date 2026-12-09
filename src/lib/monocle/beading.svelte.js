@@ -119,6 +119,17 @@ export class Beading {
     /** @param {string} id @param {{ text?: string, title?: string, description?: string }} words */
     editBead = (id, words) => this.send(`/beads/${id}`, 'PATCH', words);
 
+    /**
+     * Read a bead: closing its window in reading mode is a visit, which unlocks and unshrouds the beads that depend on it (see locks.js
+     * and fog.js). Writing is not reading, so makes none.
+     * @param {string} id
+     */
+    visit = (id) => {
+        const b = this.bead(id);
+        if (this.writing || !b || b.visited || b.kind === 'locked' || b.kind === 'shrouded' || b.kind === 'withheld') return;
+        return this.send(`/beads/${id}/visit`, 'POST');
+    };
+
     /** the linkages a bead is one end of @param {string} id */
     linkagesOf = (id) => this.monocle.doc.linkages.filter((l) => l.a === id || l.b === id);
 

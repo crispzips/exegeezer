@@ -7,10 +7,11 @@ import { planStatus } from '#lib/server/actions.js';
 import { authorChoices, loadTextProperties } from '#lib/server/texts.js';
 import { PRIVILEGES } from '#lib/textStatus.js';
 import { DISTILLATE_CHOICES } from '#lib/distillate.js';
+import { isFog } from '#lib/fog.js';
 
 /**
  * The settings a request changes, checked, as a proposal's payload holds them: only what differs.
- * @typedef {{ title?: string, description?: string, commentPolicy?: string, productionStatus?: string, visibility?: string,
+ * @typedef {{ title?: string, description?: string, commentPolicy?: string, fog?: string, initialBeads?: string[], productionStatus?: string, visibility?: string,
  *   publishAt?: string, personaIds?: string[], editorIds?: string[], shares?: { userId: string | null, groupId: string | null, privilege: string }[],
  *   distillates?: string }} Change
  *   `distillates`: only with a change that publishes the text: which of its distillates are published with it
@@ -50,6 +51,19 @@ export async function changeProperties(id, locals, next) {
 		if (description !== had.description) change.description = description;
 	}
 	if (typeof next.commentPolicy === 'string' && next.commentPolicy !== had.commentPolicy) change.commentPolicy = next.commentPolicy;
+	if (next.fog !== undefined) {
+		if (!isFog(next.fog)) return bad('Choose no fog, fog or heavy fog.');
+		if (!had.tessellated) return bad('Only a beadwork can have fog.');
+		if (next.fog !== had.fog) change.fog = next.fog;
+	}
+	if (next.initialBeads !== undefined) {
+		const list = ids(next.initialBeads);
+		if (!list) return bad('Choose the initial tiles from the beadwork.');
+		if (!had.tessellated) return bad('Only a beadwork has initial tiles.');
+		if (!list.every((b) => had.beads.some((h) => h.id === b))) return bad('Choose the initial tiles from the beadwork.');
+		if (sorted(list) !== sorted(had.beads.filter((b) => b.initial).map((b) => b.id))) change.initialBeads = list;
+	}
+	if ((change.fog ?? had.fog) !== 'none' && !(change.initialBeads ?? had.beads.filter((b) => b.initial).map((b) => b.id)).length) return bad('Choose the tiles that are clear at the start, for the fog to close round.');
 
 	// a commentary's status and visibility are not its own to set
 	if (had.type !== 'commentary') {

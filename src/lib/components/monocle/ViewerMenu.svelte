@@ -3,7 +3,7 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
@@ -123,6 +123,8 @@
                     <input type="range" min="0" max={ZOOMS.length - 1} step="1" bind:value={settings.zoomStep} aria-label="Zoom" use:tip={'Zoom'} class="rally-speed" style="height: 5.5rem; --p: {settings.zoomStep / (ZOOMS.length - 1)}{editing ? `; --mode: var(--color-${WRITING_COLOUR})` : ''}" />
                 </div>
             {/if}
+            <!-- the table of contents, to the left of the text -->
+            <button onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
         </div>
     {/if}
 

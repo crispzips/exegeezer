@@ -64,6 +64,9 @@ export class Settings {
     /** the mode button is locked when there is no text (editing only) or nobody is signed in (reading only) */
     modeLocked = $derived(this.monocle.doc.noText || !this.monocle.authed);
 
+    /** whether the reader has any reading progress in the open text to revert (a stringed text keeps none yet) */
+    hasProgress = $derived(this.beading && this.monocle.doc.beads.some((b) => b.visited));
+
     /** @param {import('./monocle.svelte.js').Monocle} monocle */
     constructor(monocle) {
         this.monocle = monocle;
@@ -126,6 +129,36 @@ export class Settings {
         const order = MODES.filter((m) => !(m === 'writing' && this.monocle.doc.publicized) && !(m === 'commenting' && this.beading));
         this.mode = order[(order.indexOf(this.mode) + 1) % order.length];
         this.chosenMode = this.mode;
+    };
+
+    /**
+     * Reading mode, every view: take the reader's reading progress in the open text back to nothing, once confirmed. A beadwork
+     * locks, hides and fogs its beads again; a stringed text keeps no progress yet (meters are to come), so nothing shows.
+     */
+    revertProgress = () => {
+        const { doc, beading, tabs } = this.monocle;
+        const id = doc.id;
+        if (!id || !this.monocle.authed || !this.hasProgress) return;
+        doc.deleteRequest = {
+            title: 'Revert your reading progress?',
+            message: this.beading
+                ? 'This text will forget how far you have read: its beads will hide, lock and fog over again, as they were before you began.'
+                : 'This text will forget how far you have read, and you will begin again from the start.',
+            confirm: 'Revert progress',
+            run: async () => {
+                if (this.beading) {
+                    await beading.send('/progress', 'DELETE');
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/texts/${id}/progress`, { method: 'DELETE' });
+                    if (!res.ok) throw new Error(`${res.status}`);
+                } catch (err) {
+                    console.warn('Could not revert the reading progress', err);
+                    tabs.notify('Not reverted.');
+                }
+            }
+        };
     };
 
     /** each click moves to the next view */

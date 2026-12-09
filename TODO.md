@@ -20,3 +20,4 @@
 - [x] bug/matter-selection-map-resizing
 - [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
 - [ ] tweak/vertical-menu-reorganization
+- [ ] feature/reading-progress-meters

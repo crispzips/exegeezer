@@ -38,6 +38,8 @@ export class Settings {
     treeLayoutsOpen = $state(false);
     /** linear view only: whether the comments are to the left of the text */
     commentsLeft = $state(false);
+    /** linear view only: whether the table of contents (the text's headers) shows to the left of the text */
+    tocOpen = $state(true);
     /** linear view only: the text's zoom (a step of ZOOMS) and whether its slider is showing */
     zoomStep = $state(2);
     zoomOpen = $state(false);
@@ -82,7 +84,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, commentsLeft: this.commentsLeft, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -104,6 +106,7 @@ export class Settings {
             if (typeof saved.exploded === 'boolean') this.exploded = saved.exploded;
             if (TREE_LAYOUTS.some(([l]) => l === saved.treeLayout)) this.treeLayout = saved.treeLayout;
             if (typeof saved.commentsLeft === 'boolean') this.commentsLeft = saved.commentsLeft;
+            if (typeof saved.toc === 'boolean') this.tocOpen = saved.toc;
             const z = ZOOMS.indexOf(saved.zoom);
             this.monocle.appearance.restore(saved.appearance ?? {});
             if (z >= 0) this.zoomStep = z;

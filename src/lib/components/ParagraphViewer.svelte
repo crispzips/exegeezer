@@ -39,6 +39,7 @@
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
 	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
 	 *   zoom?: number,
+	 *   toc?: boolean,
 	 *   jumpToId?: string | null,
 	 *   emphasizeFirst?: boolean,
 	 *   comments?: import('#lib/utilities/comments.js').AnchoredComment[],
@@ -51,6 +52,8 @@
 	 * With `comments` (commenting mode), they flow down a column beside the text, each level with what it is about;
 	 * the column is to the right of the text, or to its left with `commentsLeft`, and a button at the foot, between
 	 * the two, flips them. A click on a paragraph or header (or Enter on it) goes to `oncomment`.
+	 *
+	 * With `synopsis` and `toc`, a table of contents to the left of the page lists the text's headers (indented by level; the one in view is marked), each a link to its place.
 	 *
 	 * With `synopsis`, a far-right column also shows the whole text at once, with
 	 * no scrolling, as gray blips whose heights follow each paragraph's real height,
@@ -80,7 +83,7 @@
 	 * them there, or onto the first or second half of a row of the same kind to prepend or
 	 * append (merge) it. A header row drags its whole section.
 	 */
-	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined } = $props();
+	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined } = $props();
 
 	/** the comment being pointed at: the rows it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -503,6 +506,49 @@
 		const list = [...seen.values()].sort((a, b) => a.top - b.top);
 		return list.map((r, i) => ({ ...r, h: (list[i + 1]?.top ?? 100) - r.top }));
 	});
+	/** the header level where the colour coding starts: the top level, or the one below it when the text has just the one chapter (its colour would tell nothing) */
+	const tintLevel = $derived.by(() => {
+		const tops = paragraphs.map((p) => p.level ?? 0).filter((lv) => lv > 0);
+		const present = [...new Set(tops)].sort((x, y) => x - y);
+		return present.length > 1 && tops.filter((lv) => lv === present[0]).length === 1 ? present[1] : (present[0] ?? 0);
+	});
+	/** a header level's shade depth, counted from where the colour coding starts (negative above it)
+	 * @param {number} lv @param {number[]} present */
+	const shadeOf = (lv, present) => present.indexOf(lv) - present.indexOf(tintLevel);
+	/** the header the reader is under (table of contents) */
+	/** @type {string | null} */
+	let tocHere = $state(null);
+	/** the headers, for the table of contents */
+	let headers = $derived.by(() => {
+		if (!toc) return [];
+		// the dot's colour is the minimap's: the top-level section's hue, darker for each level down
+		const heads = paragraphs.filter((p) => (p.level ?? 0) > 0);
+		const present = [...new Set(heads.map((p) => p.level ?? 1))].sort((x, y) => x - y);
+		let chapter = -1;
+		return heads.map((p) => {
+			const level = p.level ?? 1;
+			if (level === tintLevel) chapter++;
+			return { id: p.id, level, color: level < tintLevel ? 'var(--color-taupe4)' : sectionColor(Math.max(chapter, 0), shadeOf(level, present)), title: p.text.replace(/^#{1,6}\s+/, '').replace(/[*_`]/g, '') };
+		});
+	});
+	const tocBase = $derived(Math.min(6, ...headers.map((h) => h.level)));
+	/** Scroll to a header, opening any fold that hides it. @param {string} id */
+	async function goToHeader(id) {
+		const at = paragraphs.findIndex((p) => p.id === id);
+		if (at < 0) return;
+		let lv = paragraphs[at].level ?? 0;
+		for (let i = at - 1; i >= 0 && lv > 1; i--) {
+			const l = paragraphs[i].level ?? 0;
+			if (l > 0 && l < lv) { folded.delete(paragraphs[i].id); lv = l; }
+		}
+		if (!(await whenDrawn(id)) || !mainEl || !mainContent) return;
+		const el = mainContent.querySelector(`[data-para="${CSS.escape(id)}"]`);
+		if (!(el instanceof HTMLElement)) return;
+		const pad = parseFloat(getComputedStyle(mainContent).paddingTop) || 0;
+		mainEl.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - mainEl.getBoundingClientRect().top + mainEl.scrollTop - pad) });
+		cursor = { type: 'section', id };
+		el.focus({ preventScroll: true });
+	}
 	/** the section area currently hovered (null when none) */
 	let hover = $state(null);
 	/** the blip currently under the pointer (null when none) */
@@ -522,9 +568,8 @@
 		const rows = /** @type {HTMLElement[]} */ (rowsOf(mainContent));
 		if (rows.length === 0 || rows.length !== paragraphs.length) return null;
 
-		let topLevel = Infinity;
-		for (const p of paragraphs) if ((p.level ?? 0) > 0 && (p.level ?? 0) < topLevel) topLevel = p.level ?? 0;
-		if (topLevel === Infinity) return null;
+		const topLevel = tintLevel;
+		if (!topLevel) return null;
 
 		// last paragraph starting at or above y
 		let at = 0;
@@ -583,6 +628,13 @@
 		const mBottom = mapPos(top + ch, mainB, miniB);
 		m = { top, sh, ch, mmH, mTop, mH: mBottom - mTop, w, k };
 		markerColor = sectionColorAt(top + ch / 2 - lead);
+		// the header the reader is under: the last one that starts within the top quarter of the view
+		if (toc) {
+			const rows = /** @type {HTMLElement[]} */ (rowsOf(mainContent));
+			let found = null;
+			if (rows.length === paragraphs.length) for (let i = 0; i < rows.length; i++) if ((paragraphs[i].level ?? 0) > 0 && !rows[i].classList.contains('h-0') && rows[i].offsetTop + lead <= top + ch / 4) found = paragraphs[i].id;
+			tocHere = found;
+		}
 
 		// Synoptic blips: one per paragraph row, sized by its real rendered height
 		if (synopsis) {
@@ -609,6 +661,7 @@
 				// A section runs from its header to the next header of the same or higher level
 				const topLevel = present[0];
 				let topIndex = -1; // which top-level section we are inside
+				let tintIndex = -1; // which section at the colour coding's level we are inside
 				/** @type {{ title: string, top: number, h: number, y: number } | null} */
 				let currentTop = null; // that top-level section's title and extent (%)
 				/** @type {{ level: number, title: string }[]} the section and its ancestors, outermost first */
@@ -616,6 +669,7 @@
 				levels.forEach((lv, i) => {
 					if (lv === 0) return;
 					if (lv === topLevel) topIndex++;
+					if (lv === tintLevel) tintIndex++;
 					while (trail.length && trail[trail.length - 1].level >= lv) trail.pop();
 					trail.push({ level: lv, title: paragraphs[i].text.replace(/^#{1,6}\s+/, '') });
 					let end = i + 1;
@@ -633,7 +687,7 @@
 						h: hPct,
 						lane: laneOf.get(lv) ?? 0,
 						minor: false,
-						color: sectionColor(Math.max(topIndex, 0), laneOf.get(lv) ?? 0),
+						color: lv < tintLevel ? null : sectionColor(Math.max(tintIndex, 0), shadeOf(lv, present)),
 						title: band.title,
 						bandTop: band.top,
 						bandH: band.h,
@@ -816,6 +870,18 @@
 <div class="relative flex h-full min-h-0" style="--z: {zoom}">
 	{#if !settled}
 		<p role="status" class="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-taupe3 bg-taupe1 px-3 py-1 text-xs text-taupe4 shadow-md">Drawing the text… {shown.toLocaleString()} of {paragraphs.length.toLocaleString()} paragraphs</p>
+	{/if}
+	{#if synopsis && toc && headers.length > 0}
+		<!-- Table of contents: the headers, to the left of the page, mirroring the minimaps on its right -->
+		<nav aria-label="Table of contents" class="w-56 shrink-0 overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5">
+			<ul>
+				{#each headers as h (h.id)}
+					<li>
+						<button type="button" onclick={() => goToHeader(h.id)} aria-current={tocHere === h.id ? 'location' : undefined} class="block w-full cursor-pointer py-0.5 pr-3 text-left hover:bg-taupe2 {tocHere === h.id ? 'bg-taupe2 font-semibold text-dark' : ''}" style="padding-left: {0.75 + (h.level - tocBase) * 0.75}rem"><span aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full align-baseline" style="background-color: {h.color}"></span>{h.title || 'Untitled'}</button>
+					</li>
+				{/each}
+			</ul>
+		</nav>
 	{/if}
 	<!-- Main paragraph area (scrolls independently) -->
 	<!-- The text frame: a buffer of space above and below the scrolling text (cqw = the frame's width) -->

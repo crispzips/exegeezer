@@ -23,3 +23,6 @@
 - [ ] feature/reading-progress-meters
 - [ ] feature/floating table of contents
 - [ ] feature/delete texts within superscript
+- [ ] feature/raw view for stringwork
+- [ ] feature/highlight interface components when help text tab is open
+- [ ] bug/linear view facelift and alignment corrections

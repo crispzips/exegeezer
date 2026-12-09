@@ -7,6 +7,7 @@
 	import { FOGS, FOG_LABELS } from '#lib/fog.js';
 	import FogPicker from '#lib/components/FogPicker.svelte';
 	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
+	import HelpTerm from '#lib/components/HelpTerm.svelte';
 	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
@@ -213,19 +214,19 @@
 			{#if editorOnly && !info.publicized}<p class="text-xs text-grey3">You edit this text. You can propose its status, visibility and circulation; its authors decide.</p>{/if}
 			{#if info}
 				<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-					<span class="text-grey3">Title</span>
+					<span class="text-grey3"><HelpTerm section="title">Title</HelpTerm></span>
 					<input bind:value={draft.title} maxlength="200" disabled={fixed || sealed} class="rounded-md px-2 py-1" />
 				</label>
 				<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
-					<span class="pt-1 text-grey3">Description</span>
+					<span class="pt-1 text-grey3"><HelpTerm section="description">Description</HelpTerm></span>
 					<textarea bind:value={draft.description} rows="3" maxlength="5000" disabled={fixed || sealed} class="rounded-md px-2 py-1"></textarea>
 				</label>
 				<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-					<span class="text-grey3">Authors</span>
+					<span class="text-grey3"><HelpTerm section="authors">Authors</HelpTerm></span>
 					<MultiSelect label="Authors" placeholder="Choose authors" options={info.authorChoices.map((/** @type {{ id: string, name: string }} */ c) => ({ value: c.id, label: c.name }))} bind:value={draft.personaIds} disabled={fixed} />
 				</div>
 				<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
-					<span class="pt-1 text-grey3">Editors</span>
+					<span class="pt-1 text-grey3"><HelpTerm section="editors">Editors</HelpTerm></span>
 					<div class="flex flex-col gap-1">
 						{#each draft.editors as e (e.id)}
 							<span class="flex items-center justify-between gap-2 rounded-md border border-taupe3 px-2 py-0.5">
@@ -242,7 +243,7 @@
 				</div>
 				{#if commentary}
 					<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
-						<span class="pt-1 text-grey3">Status</span>
+						<span class="pt-1 text-grey3"><HelpTerm section="commentary">Status</HelpTerm></span>
 						<div>
 							<p class="py-1">{info.productionStatus} · {info.visibility}</p>
 							<p class="text-xs text-grey3">A commentary follows the text it is on. Mark comments public or private: public ones are published when that text is.</p>
@@ -256,7 +257,7 @@
 					</div>
 				{:else}
 					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-						<span class="text-grey3">Production status</span>
+						<span class="text-grey3"><HelpTerm section="production-status">Production status</HelpTerm></span>
 						{#if info.publicized || sealed}
 							<span class="py-1">{info.productionStatus}</span>
 						{:else}
@@ -267,7 +268,7 @@
 					</label>
 					{#if !info.publicized && draft.productionStatus === 'sealed'}
 						<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-							<span class="text-grey3">Publication time</span>
+							<span class="text-grey3"><HelpTerm section="publication-time">Publication time</HelpTerm></span>
 							{#if sealed}
 								<span class="py-1" use:tip={SEALED_TIME_MESSAGE}>{fmt(info.publishAt)}</span>
 							{:else}
@@ -276,7 +277,7 @@
 						</label>
 					{/if}
 					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-						<span class="text-grey3">Visibility</span>
+						<span class="text-grey3"><HelpTerm section="visibility">Visibility</HelpTerm></span>
 						<select bind:value={draft.visibility} onchange={onVisibility} disabled={info.publicized} class="rounded-md px-2 py-1">
 							{#each VISIBILITIES as v (v)}<option value={v}>{v}</option>{/each}
 						</select>
@@ -284,7 +285,7 @@
 				{/if}
 				{#if !commentary && !info.publicized && draft.visibility === 'private' && draft.productionStatus !== 'published'}
 					<div class="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
-						<span class="pt-1 text-grey3">Circulate to</span>
+						<span class="pt-1 text-grey3"><HelpTerm section="circulate-to">Circulate to</HelpTerm></span>
 						<div class="flex flex-col gap-1">
 							{#each draft.shares as s, i (s.userId ?? s.groupId)}
 								<span class="flex items-center gap-2 rounded-md border border-taupe3 px-2 py-0.5">
@@ -308,14 +309,14 @@
 					</div>
 				{/if}
 				<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-					<span class="text-grey3">Commenting</span>
+					<span class="text-grey3"><HelpTerm section="commenting">Commenting</HelpTerm></span>
 					<select bind:value={draft.commentPolicy} disabled={editorOnly} class="rounded-md px-2 py-1">
 						{#each COMMENT_POLICIES as v (v)}<option value={v}>{COMMENT_POLICY_LABELS[v]}</option>{/each}
 					</select>
 				</label>
 				{#if info.tessellated}
 					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
-						<span class="text-grey3">Fog</span>
+						<span class="text-grey3"><HelpTerm section="fog">Fog</HelpTerm></span>
 						<span class="flex items-center gap-2">
 							<select bind:value={draft.fog} onchange={onFog} disabled={fixed} class="rounded-md px-2 py-1">
 								{#each FOGS as v (v)}<option value={v}>{FOG_LABELS[v]}</option>{/each}

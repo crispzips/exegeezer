@@ -16,6 +16,20 @@ class MenuTip {
 	place = $state('left');
 	/** @type {HTMLElement | null} */
 	owner = null;
+	/** the pointer is over the bubble itself (it holds links to the documentation, so it stays open to be clicked) */
+	overBubble = false;
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	timer;
+
+	/** Close the bubble, after a moment if the pointer may be on its way into it. @param {HTMLElement} [from] only if it is this button's */
+	close = (from) => {
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => {
+			if (this.overBubble || (from && this.owner !== from)) return;
+			this.owner = null;
+			this.text = '';
+		}, 200);
+	};
 }
 
 export const menuTip = new MenuTip();
@@ -76,6 +90,7 @@ export function tip(node, text) {
 	function show(e) {
 		// a button whose pop-out is open has its tooltip closed, so it does not cover the pop-out; a labelled menu item needs none
 		if (node.getAttribute('aria-expanded') === 'true' || (label && labelShowing(node))) return hide();
+		clearTimeout(menuTip.timer);
 		menuTip.owner = node;
 		menuTip.text = text;
 		menuTip.x = node.getBoundingClientRect().left;
@@ -86,14 +101,18 @@ export function tip(node, text) {
 		menuTip.place = node.dataset.tipPlace === 'below' ? 'below' : 'left';
 	}
 	function hide() {
-		if (menuTip.owner === node) {
-			menuTip.owner = null;
-			menuTip.text = '';
-		}
+		if (menuTip.owner !== node) return;
+		menuTip.owner = null;
+		menuTip.text = '';
+		menuTip.overBubble = false;
+	}
+	/** leaving the button: the bubble waits a moment, in case the pointer is going to a keyword in it */
+	function leave() {
+		if (menuTip.owner === node) menuTip.close(node);
 	}
 	node.addEventListener('pointerenter', show);
 	node.addEventListener('pointermove', show);
-	node.addEventListener('pointerleave', hide);
+	node.addEventListener('pointerleave', leave);
 	if (node.hasAttribute('aria-haspopup')) node.addEventListener('click', hide); // opening a pop-out closes the tooltip at once
 	return {
 		/** @param {string} next */
@@ -109,7 +128,7 @@ export function tip(node, text) {
 			delete node.dataset.labelled;
 			node.removeEventListener('pointerenter', show);
 			node.removeEventListener('pointermove', show);
-			node.removeEventListener('pointerleave', hide);
+			node.removeEventListener('pointerleave', leave);
 			node.removeEventListener('click', hide);
 		}
 	};

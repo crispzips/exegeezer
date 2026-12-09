@@ -52,6 +52,8 @@ export class TextDocument {
     /** the loaded text's words can't be changed by this user (it is locked, or isn't theirs), so there is no writing mode */
     publicized = $state(false);
     standing = $state.raw(newStanding());
+    /** the open text is the documentation (the Help tab): read-only, and always read in the linear view when it is opened */
+    help = $state(false);
     /** how the loaded text is tessellated, if it is a beadwork (a non-linear text); null for a linear one
      * @type {import('#lib/tiling.js').Tessellation | null} */
     tessellation = $state(null);

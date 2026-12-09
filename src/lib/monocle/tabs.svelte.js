@@ -9,6 +9,8 @@ import { fetchSaved, newStanding, rememberedText } from './document.svelte.js';
 import { VIEWS } from './settings.svelte.js';
 import { toItems, withFrontmatter } from './items.js';
 import { Saved } from './saved.svelte.js';
+import { help } from './help.svelte.js';
+import { HELP_TITLE, headerPath, helpItems } from '#lib/docs/helpText.js';
 
 // ---- Tabs: up to MAX_TABS texts open at once; only the MAX_LOADED most recently active keep their content in memory ----
 // The active tab's text lives in the Monocle's document (items, history, id ...). Leaving a tab files them away in its record;
@@ -28,7 +30,7 @@ const dissertationFiles = import.meta.glob('/src/lib/assets/Dissertation.md', { 
  *   key: string, textId: string | null, title: string, view: import('./settings.svelte.js').View, focusId: string | null,
  *   items: any[] | null, history: History<any> | null, saved: Saved, authors: string[], publicized: boolean,
  *   rallyStyle: string | null, markdown: boolean, pendingDetails: Record<string, string>[], lastActive: number,
- *   standing: import('./document.svelte.js').Standing, tessellation: string | null
+ *   standing: import('./document.svelte.js').Standing, tessellation: string | null, help: boolean
  * }} Tab
  * (`items` is null while the tab is deloaded)
  */
@@ -37,12 +39,16 @@ const dissertationFiles = import.meta.glob('/src/lib/assets/Dissertation.md', { 
 export const tabLabel = (t) => (t.textId ? t.title || 'Untitled text' : t.title && t.title !== 'Untitled' ? t.title : 'New tab');
 
 /** Whether a loaded tab (not the active one) has changes the database does not have. @param {Tab} t */
-const isDirty = (t) => t.items !== null && t.saved.lacks(toItems(t.items));
+const isDirty = (t) => !t.help && t.items !== null && t.saved.lacks(toItems(t.items));
 
 export class Tabs {
     /** @type {Tab[]} */
     list = $state.raw([]);
     activeKey = $state(/** @type {string | null} */ (null));
+    /** the ten-tab limit is reached (the Help tab is not counted: a link to it always opens) */
+    get full() {
+        return this.list.filter((t) => !t.help).length >= MAX_TABS;
+    }
     /** a tab is being opened: clicks on tabs wait */
     switching = $state(false);
     /** a message under the tab strip (the tab limit) */
@@ -64,8 +70,17 @@ export class Tabs {
                 doc.items = EXAMPLE_ITEMS.map((p) => ({ ...p }));
                 return;
             }
+            // a link from another page to a section of the Help (read before restoring rewrites the address)
+            const section = new URLSearchParams(location.search).get('help');
             await this.restore();
             doc.ready = true;
+            if (section !== null) this.openHelp(section);
+        });
+
+        // links to the documentation (a label, a keyword in a tooltip) open the Help tab
+        $effect(() => {
+            help.opener = this.openHelp;
+            return () => (help.opener = null);
         });
 
         // the active tab's record follows the text open in it (its id and title change as it is saved, renamed or replaced)
@@ -108,7 +123,7 @@ export class Tabs {
 
     /** @param {Partial<Tab>} [from] @returns {Tab} */
     create = (from = {}) => {
-        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, saved: new Saved(), authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), tessellation: null, ...from };
+        return { key: crypto.randomUUID(), textId: null, title: 'Untitled', view: this.monocle.settings.view, focusId: null, items: null, history: null, saved: new Saved(), authors: [], publicized: false, rallyStyle: null, markdown: false, pendingDetails: [], lastActive: 0, standing: newStanding(), tessellation: null, help: false, ...from };
     };
 
     /** an empty tab: its content is the empty-state tree @returns {Tab} */
@@ -166,7 +181,13 @@ export class Tabs {
         seeding.step = 'idle';
         doc.visibility = '';
         settings.useChosenMode();
-        replaceState(t.textId ? `/exejeeze?text=${t.textId}` : '/exejeeze?new', {});
+        // the documentation is always opened in the linear view, and only read
+        if (t.help) {
+            settings.view = 'linear';
+            settings.mode = 'reading';
+        }
+        doc.help = t.help;
+        replaceState(t.help ? '/exejeeze?help' : t.textId ? `/exejeeze?text=${t.textId}` : '/exejeeze?new', {});
     };
 
     /**
@@ -231,7 +252,7 @@ export class Tabs {
     add = async () => {
         const blank = this.list.find((t) => !t.textId && t.items?.length === 0);
         if (blank) return void (await this.activate(blank.key));
-        if (this.list.length >= MAX_TABS) return this.notify(`Ten tabs are open, the most there can be. Close one to open another.`);
+        if (this.full) return this.notify(`Ten tabs are open, the most there can be. Close one to open another.`);
         const t = this.blank();
         this.list = [...this.list, t];
         if (!(await this.activate(t.key))) this.list = this.list.filter((x) => x.key !== t.key);
@@ -348,13 +369,38 @@ export class Tabs {
         }
     };
 
+    /**
+     * Open the documentation, a text like any other, in its tab (made if it is not open), and go to a section of it. The linear view
+     * is chosen when the tab is opened or switched to; a link followed while it is showing goes to the section in the view it is in.
+     * @param {string} [section] a section's id
+     */
+    openHelp = async (section = '') => {
+        let t = this.list.find((x) => x.help);
+        const made = !t;
+        if (!t) {
+            t = this.create({
+                key: 'help', help: true, title: HELP_TITLE, items: helpItems(), history: new History(), markdown: true, publicized: true,
+                standing: { access: 'reader', type: 'original', productionStatus: 'published', visibility: 'public', canComment: false, repressible: false, held: false, lockedIds: [] }
+            });
+            this.list = [...this.list, t];
+        }
+        const path = headerPath(section);
+        if (t.key === this.activeKey) {
+            if (path.length) await this.monocle.edits.goToSection(path);
+            return;
+        }
+        // (the view opens centred on the focused section, so the tab is opened with the section focused)
+        if (path.length) this.patch(t.key, { focusId: path[path.length - 1] });
+        if (!(await this.activate(t.key)) && made) this.list = this.list.filter((x) => x.key !== 'help');
+    };
+
     /** Open a saved text in a tab: its own tab if it is open already, else a new one (an empty tab that is showing is used up). @param {string} id */
     openText = async (id) => {
         const { doc } = this.monocle;
         const open = this.list.find((t) => t.textId === id);
         if (open) return void (await this.activate(open.key));
         const blank = this.list.find((t) => t.key === this.activeKey && !t.textId && !doc.items.length);
-        if (this.list.length >= MAX_TABS && !blank) {
+        if (this.full && !blank) {
             replaceState(doc.id ? `/exejeeze?text=${doc.id}` : '/exejeeze?new', {}); // the link was not followed
             return this.notify('Ten tabs are open, the most there can be. Close one to open another text.');
         }

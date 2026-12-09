@@ -7,6 +7,7 @@
     import TabStrip from '#lib/components/monocle/TabStrip.svelte';
     import TitleBar from '#lib/components/monocle/TitleBar.svelte';
     import BeginTree from '#lib/components/monocle/BeginTree.svelte';
+    import { help } from '#lib/monocle/help.svelte.js';
     import MainViewer from '#lib/components/monocle/MainViewer.svelte';
     import ViewerMenu from '#lib/components/monocle/ViewerMenu.svelte';
     import LoadTextModal from '#lib/components/monocle/LoadTextModal.svelte';
@@ -131,7 +132,16 @@
 
 <svelte:window
     onpointerdowncapture={(e) => commenting.pointerDown(e.target)}
-    onclickcapture={commenting.clickAway}
+    onclickcapture={(e) => {
+        // a link in the documentation to another section of it
+        const a = e.target instanceof Element ? e.target.closest('a[href^="#help-"]') : null;
+        if (a && doc.help) {
+            e.preventDefault();
+            e.stopPropagation();
+            return void help.goToSection(/** @type {string} */ (a.getAttribute('href')).slice('#help-'.length));
+        }
+        commenting.clickAway(e);
+    }}
     onclick={load.onWindowClick}
     onkeydown={(e) => {
         edits.onKeydown(e);

@@ -2,7 +2,7 @@
 <script>
     import { tip } from '#lib/utilities/menuTip.svelte.js';
     import { X, Plus } from '@boxicons/svelte';
-    import { MAX_TABS, tabLabel } from '#lib/monocle/tabs.svelte.js';
+    import { tabLabel } from '#lib/monocle/tabs.svelte.js';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
@@ -18,7 +18,7 @@
                 <button onclick={() => tabs.close(t.key)} data-symbolism-keep aria-label="Close tab" use:tip={'Close tab'} data-tip-place="below" class="mr-1 inline-flex shrink-0 items-center justify-center rounded-md p-0.5 hover:bg-taupe2"><X width={16} height={16} /></button>
             </div>
         {/each}
-        <button onclick={tabs.add} aria-label="New tab" aria-disabled={tabs.list.length >= MAX_TABS && !tabs.list.some((t) => !t.textId && t.items?.length === 0)} use:tip={tabs.list.length >= MAX_TABS ? 'Ten tabs are open: close one first' : 'New tab'} data-tip-place="below" class="mb-0.5 inline-flex shrink-0 items-center justify-center rounded-md p-1 text-dark hover:bg-taupe3 {tabs.list.length >= MAX_TABS ? 'opacity-50' : ''}"><Plus width={18} height={18} /></button>
+        <button onclick={tabs.add} aria-label="New tab" aria-disabled={tabs.full && !tabs.list.some((t) => !t.textId && t.items?.length === 0)} use:tip={tabs.full ? 'Ten tabs are open: close one first' : 'New tab'} data-tip-place="below" class="mb-0.5 inline-flex shrink-0 items-center justify-center rounded-md p-1 text-dark hover:bg-taupe3 {tabs.full ? 'opacity-50' : ''}"><Plus width={18} height={18} /></button>
     </div>
     <!-- the violet line under the strip, with a fainter shadow than the active tab's; the active tab (z-10) covers it, so the line goes up around that tab -->
     <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent shadow-[0_1px_8px_1px_color-mix(in_srgb,var(--color-accent)_45%,transparent)]"></div>

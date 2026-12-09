@@ -143,7 +143,9 @@
 			? `Paragraph: ${b.title || b.text.slice(0, 80) || 'empty'}`
 			: b.kind === 'withheld'
 				? `Bead: ${doc.standing.productionStatus}`
-				: b.state === 'confidential'
+				: b.kind === 'locked'
+					? 'Locked bead'
+					: b.state === 'confidential'
 					? 'Confidential text'
 					: b.state === 'open'
 						? `Text: ${b.title}`
@@ -155,6 +157,7 @@
 	/** a bead, named in few words @param {import('#lib/server/beadwork.js').Bead} b */
 	function named(b) {
 		if (b.kind === 'withheld') return `[${doc.standing.productionStatus}]`;
+		if (b.kind === 'locked') return 'Locked';
 		if (b.kind === 'text') return b.state === 'confidential' ? 'Confidential' : b.title;
 		return b.title || b.text || 'Empty paragraph';
 	}
@@ -428,6 +431,8 @@
 						</div>
 					{:else if b.kind === 'withheld'}
 						<p class="text-grey3">[{doc.standing.productionStatus}]</p>
+					{:else if b.kind === 'locked'}
+						<span class="flex items-center gap-1 text-grey3"><Lock width={14} height={14} />Locked</span>
 					{:else if b.state !== 'confidential'}
 						<div class="flex w-full flex-col items-center {ghost(b) ? 'text-grey3' : ''}">
 							<p class="line-clamp-4 w-full font-semibold break-words">{b.title}</p>

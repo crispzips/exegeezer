@@ -99,6 +99,10 @@
 				{/if}
 			{:else if bead.kind === 'withheld'}
 				<p class="text-grey3">[{doc.standing.productionStatus}]</p>
+			{:else if bead.kind === 'locked'}
+				<p class="flex items-center gap-1 text-base font-semibold"><Lock width={16} height={16} />Locked</p>
+				<p>This tile is locked. It opens once you have read the tiles it depends on, and until then nothing of what it holds is shown.</p>
+				<p class="text-grey3">The beadwork's authors and editors see every tile while writing.</p>
 			{:else if bead.state !== 'confidential'}
 				{#if bead.state !== 'open'}
 					<p class="flex items-center gap-1 text-grey3"><StatusIcon status={bead.state} />{bead.state === 'burned' ? 'Burned' : 'Recanted'}</p>

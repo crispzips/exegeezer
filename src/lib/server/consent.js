@@ -182,7 +182,7 @@ function describe(p, invited = 'a persona') {
 	if (p.action !== 'properties') return words[p.action] ?? p.action;
 	const { productionStatus, visibility, ...rest } = p.payload ?? {};
 	/** @type {Record<string, string>} */
-	const names = { title: 'title', description: 'description', commentPolicy: 'who may comment', publishAt: 'when it is to be published', personaIds: 'authors', editorIds: 'editors', shares: 'who it is circulated to', distillates: 'which distillates are published with it' };
+	const names = { title: 'title', description: 'description', commentPolicy: 'who may comment', fog: 'the fog', initialBeads: 'the initial tiles', publishAt: 'when it is to be published', personaIds: 'authors', editorIds: 'editors', shares: 'who it is circulated to', distillates: 'which distillates are published with it' };
 	const parts = [
 		...(productionStatus ? [`status to “${productionStatus}”`] : []),
 		...(visibility ? [`visibility to ${visibility}`] : []),

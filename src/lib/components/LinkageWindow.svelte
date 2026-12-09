@@ -43,7 +43,7 @@
 	function named(id) {
 		const b = doc.beads.find((x) => x.id === id);
 		if (!b) return 'A bead';
-		const words = b.kind === 'paragraph' ? b.title || b.text || 'Empty paragraph' : b.kind === 'withheld' ? `[${doc.standing.productionStatus}]` : b.state === 'confidential' ? 'Confidential' : b.title;
+		const words = b.kind === 'paragraph' ? b.title || b.text || 'Empty paragraph' : b.kind === 'withheld' ? `[${doc.standing.productionStatus}]` : b.kind === 'locked' ? 'Locked' : b.kind === 'shrouded' ? 'In the fog' : b.state === 'confidential' ? 'Confidential' : b.title;
 		return words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words;
 	}
 	const one = $derived(named(linkage?.a));

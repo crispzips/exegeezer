@@ -51,7 +51,7 @@
 
 	/** a bead, named in few words @param {import('#lib/server/beadwork.js').Bead} b */
 	function named(b) {
-		const words = b.kind === 'paragraph' ? b.title || b.text || 'Empty paragraph' : b.kind === 'withheld' ? `[${doc.standing.productionStatus}]` : b.kind === 'locked' ? 'Locked' : b.state === 'confidential' ? 'Confidential' : b.title;
+		const words = b.kind === 'paragraph' ? b.title || b.text || 'Empty paragraph' : b.kind === 'withheld' ? `[${doc.standing.productionStatus}]` : b.kind === 'locked' ? 'Locked' : b.kind === 'shrouded' ? 'In the fog' : b.state === 'confidential' ? 'Confidential' : b.title;
 		return words.length > 60 ? `${words.slice(0, 60).trimEnd()}…` : words;
 	}
 	const count = (/** @type {number} */ n) => `${n} ${n === 1 ? 'bead' : 'beads'}`;

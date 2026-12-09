@@ -163,6 +163,8 @@ export const text_ = pgTable(
     // how a non-linear text (beadwork) is tessellated: 'triadic' | 'tetradic' | 'hexadic' (see tiling.js).
     // null = a linear text. Chosen when the text is made and never changed (a database trigger sees to it).
     tessellation: text("tessellation"),
+    // foggy visibility of a beadwork: 'none' | 'fog' | 'heavy' (see fog.js)
+    fog: text("fog").notNull().default("none"),
     // when the text was published (null = never, or published before this was recorded)
     publishedAt: timestamp("published_at"),
     // recanted and burned texts only: the status it had before. null = it was published (only a text held as a bead
@@ -194,6 +196,7 @@ export const text_ = pgTable(
     check("text_tessellation_check", sql`${table.tessellation} is null or (${table.tessellation} in ('triadic', 'tetradic', 'hexadic') and ${table.type} <> 'commentary')`),
     check("text_commentary_on_check", sql`(${table.type} = 'commentary') = (${table.commentaryOn} is not null)`),
     index("text_commentaryOn_idx").on(table.commentaryOn),
+    check("text_fog_check", sql`${table.fog} in ('none', 'fog', 'heavy')`),
     check("text_comment_policy_check", sql`${table.commentPolicy} in ('authors', 'invitation', 'request', 'anyone')`),
     check("text_rally_style_check", sql`${table.rallyStyle} is null or ${table.rallyStyle} in ('compose', 'copy', 'recall', 'dictate')`),
   ],
@@ -448,6 +451,8 @@ export const bead = pgTable(
     bubbledTextId: uuid("bubbled_text_id").references(() => text_.id, { onDelete: "no action" }),
     // 'open', or locked and 'visible' or 'hidden' to a reader who hasn't unlocked it (see locks.js)
     lock: text("lock").notNull().default("open"),
+    // a bead a reader sees at first, when the beadwork is foggy (see fog.js)
+    initial: boolean("initial").notNull().default(false),
   },
   (table) => [
     uniqueIndex("bead_place_idx").on(table.textId, table.q, table.r),

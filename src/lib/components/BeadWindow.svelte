@@ -5,7 +5,7 @@
 -->
 <script>
 	import { untrack } from 'svelte';
-	import { ArrowOutUpRightSquare, Lock, Trash } from '@boxicons/svelte';
+	import { ArrowOutUpRightSquare, Cloud, Lock, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { LIMITS } from '#lib/limits.js';
 	import { joinNames } from '#lib/textStatus.js';
@@ -66,6 +66,8 @@
 
 	function closed() {
 		const was = beading.beadRequest;
+		// (a bead is read once its window is closed, which is what clears the fog and unlocks what depends on it)
+		if (was) beading.visit(was.id);
 		if (was && writing && held.id === was.id) {
 			for (const field of /** @type {const} */ (['title', 'text', 'description'])) save(field);
 			if (was.fresh && !draft.title.trim() && !draft.text.trim() && !draft.description.trim()) beading.send(`/beads/${was.id}`, 'DELETE');
@@ -99,6 +101,10 @@
 				{/if}
 			{:else if bead.kind === 'withheld'}
 				<p class="text-grey3">[{doc.standing.productionStatus}]</p>
+			{:else if bead.kind === 'shrouded'}
+				<p class="flex items-center gap-1 text-base font-semibold"><Cloud width={16} height={16} />In the fog</p>
+				<p>This tile is shrouded in fog. It clears once you have read a tile beside it, and until then nothing of what it holds is shown.</p>
+				<p class="text-grey3">The beadwork's authors and editors see every tile while writing.</p>
 			{:else if bead.kind === 'locked'}
 				<p class="flex items-center gap-1 text-base font-semibold"><Lock width={16} height={16} />Locked</p>
 				<p>This tile is locked. It opens once you have read the tiles it depends on, and until then nothing of what it holds is shown.</p>

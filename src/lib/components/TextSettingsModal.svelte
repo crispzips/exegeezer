@@ -4,6 +4,8 @@
 	import TagField from '#lib/components/TagField.svelte';
 	import { X } from '@boxicons/svelte';
 	import { choosableStatuses, COMMENT_POLICIES, COMMENT_POLICY_LABELS, PRIVILEGES, VISIBILITIES, LOCKED_MESSAGE, SEALED_MESSAGE, SEALED_TIME_MESSAGE, sealWarning } from '#lib/textStatus.js';
+	import { FOGS, FOG_LABELS } from '#lib/fog.js';
+	import FogPicker from '#lib/components/FogPicker.svelte';
 	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
 	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -31,8 +33,12 @@
 		productionStatus: '',
 		visibility: '',
 		publishAt: '',
-		commentPolicy: ''
+		commentPolicy: '',
+		fog: 'none',
+		initialBeads: /** @type {string[]} */ ([])
 	});
+	/** the initial tiles are being chosen */
+	let picking = $state(false);
 	let message = $state('');
 	let notice = $state('');
 	let busy = $state(false);
@@ -86,10 +92,19 @@
 				productionStatus: info.productionStatus,
 				visibility: info.visibility,
 				publishAt: toLocalInput(info.publishAt),
-				commentPolicy: info.commentPolicy
+				commentPolicy: info.commentPolicy,
+				fog: info.fog,
+				initialBeads: info.beads.filter((/** @type {{ initial: boolean }} */ b) => b.initial).map((/** @type {{ id: string }} */ b) => b.id)
 			};
 		} catch {
 			message = 'Could not load the text’s settings.';
+		}
+	}
+
+	/** Choosing fog asks for the initial tiles, unless some are chosen already. */
+	function onFog() {
+		if (draft.fog !== 'none' && !draft.initialBeads.length) {
+			picking = true;
 		}
 	}
 
@@ -108,6 +123,7 @@
 		if (!info || busy) return;
 		if (!draft.title.trim()) return void (message = 'Enter a title.');
 		if (!draft.personaIds.length && !editorOnly) return void (message = 'Choose at least one author.');
+		if (info.tessellated && draft.fog !== 'none' && !draft.initialBeads.length) return void (message = 'Choose the initial tiles for the fog.');
 		const publishing = !commentary && !info.publicized && draft.productionStatus === 'published' && draft.visibility === 'public';
 		// sealing the text (with all its distillates, published at its time)
 		const sealing = !commentary && !info.publicized && !sealed && draft.productionStatus === 'sealed';
@@ -135,6 +151,7 @@
 						personaIds: draft.personaIds,
 						editorIds: draft.editors.map((e) => e.id),
 						commentPolicy: draft.commentPolicy,
+						...(info.tessellated ? { fog: draft.fog, initialBeads: draft.initialBeads } : {}),
 						...(commentary ? { shares: circulation.shares } : circulation)
 					};
 		busy = true;
@@ -296,6 +313,19 @@
 						{#each COMMENT_POLICIES as v (v)}<option value={v}>{COMMENT_POLICY_LABELS[v]}</option>{/each}
 					</select>
 				</label>
+				{#if info.tessellated}
+					<label class="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
+						<span class="text-grey3">Fog</span>
+						<span class="flex items-center gap-2">
+							<select bind:value={draft.fog} onchange={onFog} disabled={fixed} class="rounded-md px-2 py-1">
+								{#each FOGS as v (v)}<option value={v}>{FOG_LABELS[v]}</option>{/each}
+							</select>
+							{#if draft.fog !== 'none'}
+								<button type="button" disabled={fixed} onclick={() => (picking = true)} class="rounded-md px-2 py-1 hover:bg-taupe2">Initial tiles ({draft.initialBeads.length})…</button>
+							{/if}
+						</span>
+					</label>
+				{/if}
 				{#if !editorOnly}<TagField kind="text" id={info.id} />{/if}
 				<dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-2 gap-y-1">
 					<dt class="text-grey3">Type</dt><dd>{typeLabel[info.type] ?? info.type}</dd>
@@ -307,6 +337,23 @@
 			{/if}
 			{#if message}<p role="alert" class="text-red">{message}</p>{/if}
 			{#if notice}<p role="status">{notice}</p>{/if}
+			{#if info?.tessellated}
+				<FogPicker
+					open={picking}
+					tessellation={info.tessellation}
+					beads={info.beads}
+					chosen={draft.initialBeads}
+					ondone={(ids) => {
+						draft.initialBeads = ids;
+						picking = false;
+					}}
+					oncancel={() => {
+						picking = false;
+						// (fog with no tiles chosen is not allowed: the choice is put back)
+						if (!draft.initialBeads.length) draft.fog = 'none';
+					}}
+				/>
+			{/if}
 			{#if asking}<DistillateChoice {busy} onchoose={(c) => { choice = c; save(); }} oncancel={() => (asking = false)} />{/if}
 			<div class="mt-2 flex justify-end gap-2" class:hidden={asking}>
 				<button type="button" onclick={() => dialogEl?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">{notice ? 'Close' : 'Cancel'}</button>

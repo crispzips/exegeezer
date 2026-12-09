@@ -5,6 +5,7 @@ import { toItems } from './items.js';
 import { Saved } from './saved.svelte.js';
 import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
 import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
+import { unshrouded } from '#lib/fog.js';
 
 /**
  * What the user is to the open text and where it stands. A new text is its writer's private draft.
@@ -54,6 +55,8 @@ export class TextDocument {
     /** how the loaded text is tessellated, if it is a beadwork (a non-linear text); null for a linear one
      * @type {import('#lib/tiling.js').Tessellation | null} */
     tessellation = $state(null);
+    /** the beadwork's fog: 'none', 'fog' or 'heavy' (see fog.js) */
+    fog = $state('none');
     /** whether the beadwork is being read rather than written, set by the monocle (editors then see it as a naive reader would) */
     reading = () => false;
     /** every bead, linkage and region as the server sent them: for authors and editors, with each bead's lock
@@ -66,17 +69,25 @@ export class TextDocument {
     /** the ids of the beads a naive reader can't see at all (hidden), and of those they see only as locked, when the beadwork
      * is being read by someone who sees its locks (an author or editor); nothing is withheld in writing mode or from other readers */
     #unseen = $derived.by(() => {
-        const hidden = new Set(), shut = new Set();
-        if (this.reading()) for (const b of this.wholeBeads) if (b.lock && b.lock !== 'open') (b.lock === 'hidden' ? hidden : shut).add(b.id);
-        return { hidden, shut };
+        const hidden = new Set(), shut = new Set(), fogged = new Set();
+        if (this.reading()) {
+            for (const b of this.wholeBeads) if (b.lock && b.lock !== 'open') (b.lock === 'hidden' ? hidden : shut).add(b.id);
+            // (the fog clears as it does for a reader: from the initial beads, and what has been read, which is shown as `visited`)
+            if (this.tessellation && this.fog !== 'none') {
+                const clear = unshrouded(this.tessellation, /** @type {import('#lib/fog.js').Fog} */ (this.fog), this.wholeBeads.map((b) => ({ id: b.id, q: b.q, r: b.r, initial: !!b.initial })), this.wholeLinkages, this.wholeBeads.filter((b) => b.visited).map((b) => b.id));
+                for (const b of this.wholeBeads) if (!clear.has(b.id) && !hidden.has(b.id)) fogged.add(b.id);
+            }
+        }
+        for (const id of fogged) shut.add(id);
+        return { hidden, shut, fogged };
     });
     /** a beadwork's beads and the linkages between them (a beadwork has no `items`); in reading mode a locked bead is only
      * a place, and a hidden one is not there
      * @type {import('#lib/server/beadwork.js').Bead[]} */
     get beads() {
-        const { hidden, shut } = this.#unseen;
+        const { hidden, shut, fogged } = this.#unseen;
         if (!hidden.size && !shut.size) return this.wholeBeads;
-        return this.wholeBeads.filter((b) => !hidden.has(b.id)).map((b) => (shut.has(b.id) ? { id: b.id, q: b.q, r: b.r, kind: 'locked' } : b));
+        return this.wholeBeads.filter((b) => !hidden.has(b.id)).map((b) => (shut.has(b.id) ? { id: b.id, q: b.q, r: b.r, kind: fogged.has(b.id) ? 'shrouded' : 'locked' } : b));
     }
     set beads(v) { this.wholeBeads = v; }
     /** @type {import('#lib/server/beadwork.js').Linkage[]} */
@@ -162,6 +173,7 @@ export class TextDocument {
         this.pendingDetails = []; // those belonged to the text that was showing
         this.id = text.id;
         this.tessellation = text.tessellation ?? null;
+        this.fog = text.fog ?? 'none';
         this.beads = text.beads ?? [];
         this.linkages = text.linkages ?? [];
         this.regions = text.regions ?? [];

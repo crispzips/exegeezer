@@ -10,8 +10,9 @@
 	import { ArrowOutUpRightSquare, Lock, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
-	import { axisLabel, bounds, center, corners, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
+	import { SIDE, axisLabel, bounds, center, corners, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
 	import { joinNames } from '#lib/textStatus.js';
+	import { FOG_BASE, FOG_LAYERS, fogTile } from '#lib/fogTexture.js';
 	import { regionColors, regionsByBead } from '#lib/regions.js';
 
 	/** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
@@ -83,7 +84,7 @@
 		for (const a of doc.beads) {
 			for (const n of neighbors(t, a)) {
 				const b = byPlace.get(placeKey(n));
-				if (!b || !(a.id < b.id)) continue;
+				if (!b || !(a.id < b.id) || a.kind === 'shrouded' || b.kind === 'shrouded') continue;
 				const side = sharedSide(t, a, b);
 				if (!side) continue;
 				const from = center(t, a);
@@ -137,13 +138,30 @@
 		};
 	}
 
+	/** the beads are in fog, and the whole board is covered by it (except the tiles that are clear) */
+	const fogged = $derived(doc.beads.some((b) => b.kind === 'shrouded'));
+	/** the beads drawn: those in the fog are not (the fog is drawn over the whole pane, and a tile under it would show at the edge of the clear ones) */
+	const shown = $derived(doc.beads.filter((b) => b.kind !== 'shrouded'));
+
+	/** the fog's tiles, baked once, when there is fog to draw @type {string[]} */
+	let fogTiles = $state.raw([]);
+	/** how many times longer than its layer's nominal drift the fog takes to move (raise it to slow the fog) */
+	const FOG_SLOWNESS = 3.64;
+	/** whether the fog drifts: not for those who ask for less motion */
+	const drifting = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+	$effect(() => {
+		if (fogged && !fogTiles.length) untrack(() => (fogTiles = FOG_LAYERS.map((l) => fogTile(l.tile))));
+	});
+
 	/** what a bead is, said in few words @param {import('#lib/server/beadwork.js').Bead} b */
 	const label = (b) =>
 		b.kind === 'paragraph'
 			? `Paragraph: ${b.title || b.text.slice(0, 80) || 'empty'}`
 			: b.kind === 'withheld'
 				? `Bead: ${doc.standing.productionStatus}`
-				: b.kind === 'locked'
+				: b.kind === 'shrouded'
+					? 'Bead in the fog'
+					: b.kind === 'locked'
 					? 'Locked bead'
 					: b.state === 'confidential'
 					? 'Confidential text'
@@ -158,6 +176,7 @@
 	function named(b) {
 		if (b.kind === 'withheld') return `[${doc.standing.productionStatus}]`;
 		if (b.kind === 'locked') return 'Locked';
+		if (b.kind === 'shrouded') return 'In the fog';
 		if (b.kind === 'text') return b.state === 'confidential' ? 'Confidential' : b.title;
 		return b.title || b.text || 'Empty paragraph';
 	}
@@ -187,6 +206,117 @@
 		return s.linkage.title || 'Linkage';
 	}
 
+	// ---- the board's edge ----
+
+	/**
+	 * The board reaches no further than it needs to: the box round all the beads (or the middle place, with none), with room
+	 * for the places beside them. It grows as beads are added, which is how the board is made larger.
+	 */
+	const edge = $derived.by(() => {
+		const boxes = (doc.beads.length ? doc.beads : [{ q: 0, r: 0 }]).map((p) => bounds(t, p));
+		const room = SIDE[t] * 2;
+		return {
+			left: Math.min(...boxes.map((b) => b.x)) - room,
+			top: Math.min(...boxes.map((b) => b.y)) - room,
+			right: Math.max(...boxes.map((b) => b.x + b.width)) + room,
+			bottom: Math.max(...boxes.map((b) => b.y + b.height)) + room
+		};
+	});
+
+	/**
+	 * Where the board may sit on the page: on each axis the range of `x` (or `y`) that keeps the board over the whole area
+	 * (or, if the board is the smaller, keeps it in the middle, where it stays).
+	 * @returns {{ x: [number, number], y: [number, number] }}
+	 */
+	function limits() {
+		/** @param {number} lo @param {number} hi @param {number} size @returns {[number, number]} */
+		const axis = (lo, hi, size) => {
+			if ((hi - lo) * zoom <= size) {
+				const middle = (size - (lo + hi) * zoom) / 2;
+				return [middle, middle];
+			}
+			return [size - hi * zoom, -lo * zoom];
+		};
+		return { x: axis(edge.left, edge.right, width), y: axis(edge.top, edge.bottom, height) };
+	}
+
+	/** @param {number} v @param {[number, number]} range */
+	const within = (v, [low, high]) => Math.min(high, Math.max(low, v));
+
+	/** put the board back on the page at once */
+	function settleNow() {
+		stopMoving();
+		const l = limits();
+		x = within(x, l.x);
+		y = within(y, l.y);
+	}
+
+	/**
+	 * Move the board by (dx, dy), as far as the pointer or wheel asks while it is on the page, and with more and more
+	 * resistance the further past its edge it is pulled, like a stretched band.
+	 * @param {number} dx @param {number} dy
+	 */
+	function pan(dx, dy) {
+		const l = limits();
+		/** @param {number} v @param {number} d @param {[number, number]} range @param {number} size */
+		const pulled = (v, d, [low, high], size) => {
+			const over = Math.max(low - v, v - high, 0);
+			const outward = (v <= low && d < 0) || (v >= high && d > 0);
+			return v + (outward ? d / (1 + over / (size * 0.12)) ** 2 : d);
+		};
+		x = pulled(x, dx, l.x, width);
+		y = pulled(y, dy, l.y, height);
+	}
+
+	/** the board's own motion after it is let go @type {{ raf: number, vx: number, vy: number }} */
+	const motion = { raf: 0, vx: 0, vy: 0 };
+	function stopMoving() {
+		cancelAnimationFrame(motion.raf);
+		motion.raf = 0;
+	}
+
+	/**
+	 * Let the board go with a velocity (px/s): it coasts, slowing, and when it is past its edge a spring draws it back, just
+	 * short of overshooting.
+	 * @param {number} vx @param {number} vy
+	 */
+	function glide(vx, vy) {
+		stopMoving();
+		if (!width || !height) return;
+		motion.vx = vx;
+		motion.vy = vy;
+		let last = performance.now();
+		const STIFFNESS = 170;
+		const DAMPING = 23;
+		const FRICTION = 3.5;
+		/** @param {number} v @param {number} speed @param {[number, number]} range @param {number} dt @returns {[number, number]} */
+		const advance = (v, speed, [low, high], dt) => {
+			const target = v < low ? low : v > high ? high : null;
+			if (target === null) speed *= Math.exp(-FRICTION * dt);
+			else speed += (STIFFNESS * (target - v) - DAMPING * speed) * dt;
+			v += speed * dt;
+			// (at rest: inside, or all but on the edge)
+			if (Math.abs(speed) < 6 && (target === null || Math.abs(target - v) < 0.4)) return [target ?? v, 0];
+			return [v, speed];
+		};
+		/** @param {number} now */
+		const step = (now) => {
+			const dt = Math.min(0.032, (now - last) / 1000);
+			last = now;
+			const l = limits();
+			[x, motion.vx] = advance(x, motion.vx, l.x, dt);
+			[y, motion.vy] = advance(y, motion.vy, l.y, dt);
+			motion.raf = motion.vx || motion.vy ? requestAnimationFrame(step) : 0;
+		};
+		motion.raf = requestAnimationFrame(step);
+	}
+
+	// the board's edge moves as beads are added or taken away: the view is drawn back if it is past it
+	$effect(() => {
+		edge;
+		if (width && height) untrack(() => glide(0, 0));
+	});
+
 	// ---- the camera ----
 
 	/** show every bead (or the middle of an empty board), no larger than life */
@@ -202,14 +332,17 @@
 		zoom = Math.max(MIN, Math.min(1, (width - 80) / (right - left), (height - 80) / (bottom - top)));
 		x = width / 2 - ((left + right) / 2) * zoom;
 		y = height / 2 - ((top + bottom) / 2) * zoom;
+		settleNow();
 	}
 
 	/** @param {number} factor @param {number} [atX] @param {number} [atY] the point of the board area that stays put */
 	function zoomBy(factor, atX = width / 2, atY = height / 2) {
 		const next = Math.max(MIN, Math.min(MAX, zoom * factor));
+		stopMoving();
 		x = atX - ((atX - x) / zoom) * next;
 		y = atY - ((atY - y) / zoom) * next;
 		zoom = next;
+		settleNow();
 	}
 	export const zoomIn = () => zoomBy(1.25);
 	export const zoomOut = () => zoomBy(0.8);
@@ -222,6 +355,7 @@
 		zoom = Math.max(0.8, Math.min(1.2, zoom));
 		x = width / 2 - cx * zoom;
 		y = height / 2 - cy * zoom;
+		settleNow();
 		// (after the window it was asked from has gone, which hands the keyboard back)
 		setTimeout(() => /** @type {SVGElement | null | undefined} */ (board?.querySelector(`[data-bead="${id}"]`))?.focus({ preventScroll: true }));
 	}
@@ -251,6 +385,9 @@
 
 	// ---- pointer ----
 
+	/** the last pointer position of a drag of the board, and how fast it was going (px/s) */
+	let flick = { x: 0, y: 0, at: 0, vx: 0, vy: 0 };
+
 	/** @param {PointerEvent} e */
 	function down(e) {
 		if (e.button !== 0 || press) return;
@@ -259,6 +396,8 @@
 		const id = /** @type {HTMLElement | null} */ (target.closest('[data-bead]'))?.dataset.bead ?? null;
 		// (a press that closes a choice, of bead or of direction, does nothing else)
 		const choosing = !!beading.chooser || !!beading.linking;
+		stopMoving();
+		flick = { x: e.clientX, y: e.clientY, at: performance.now(), vx: 0, vy: 0 };
 		beading.chooser = beading.linking = null;
 		press = { pointer: e.pointerId, x: e.clientX, y: e.clientY, fromX: x, fromY: y, bead: id, moved: false, choosing };
 	}
@@ -283,8 +422,13 @@
 		}
 		if (press.bead && writing) over = placeUnder(e.clientX, e.clientY);
 		else {
-			x = press.fromX + dx;
-			y = press.fromY + dy;
+			const now = performance.now();
+			const dt = Math.max(1, now - flick.at) / 1000;
+			const sx = e.clientX - flick.x;
+			const sy = e.clientY - flick.y;
+			pan(sx, sy);
+			// (smoothed, so a flick is read over the last few moves)
+			flick = { x: e.clientX, y: e.clientY, at: now, vx: 0.6 * (sx / dt) + 0.4 * flick.vx, vy: 0.6 * (sy / dt) + 0.4 * flick.vy };
 		}
 	}
 
@@ -296,7 +440,13 @@
 		press = null;
 		over = null;
 		if (done.moved) {
-			if (done.bead && writing && target) beading.move(done.bead, target);
+			if (done.bead && writing) {
+				if (target) beading.move(done.bead, target);
+			} else {
+				// (let go while still: it stays put; let go moving: it coasts)
+				const still = performance.now() - flick.at > 90;
+				glide(still ? 0 : flick.vx, still ? 0 : flick.vy);
+			}
 			return;
 		}
 		if (done.bead) beading.beadRequest = { id: done.bead };
@@ -309,7 +459,11 @@
 	function cancel() {
 		press = null;
 		over = null;
+		glide(0, 0);
 	}
+
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let settling;
 
 	/** (a wheel listener has to be able to stop the page scrolling) @param {HTMLElement} node */
 	function wheel(node) {
@@ -320,8 +474,11 @@
 			const box = node.getBoundingClientRect();
 			if (e.ctrlKey || e.metaKey) zoomBy(Math.exp(-e.deltaY * 0.005), e.clientX - box.left, e.clientY - box.top);
 			else {
-				x -= e.deltaX;
-				y -= e.deltaY;
+				stopMoving();
+				pan(-e.deltaX, -e.deltaY);
+				// (once the wheel or trackpad has stopped, the board is drawn back if it is past its edge)
+				clearTimeout(settling);
+				settling = setTimeout(() => glide(0, 0), 80);
 			}
 		};
 		node.addEventListener('wheel', onwheel, { passive: false });
@@ -383,8 +540,10 @@
 					</linearGradient>
 				{/each}
 			</defs>
+			<!-- the board itself, which ends here -->
+			<rect x={edge.left} y={edge.top} width={edge.right - edge.left} height={edge.bottom - edge.top} rx="40" class="pointer-events-none fill-taupe2/40 stroke-taupe3 [stroke-width:3px]" />
 			<!-- the regions: each bead's whole place, under its tile -->
-			{#each doc.beads.filter((b) => byBead.has(b.id)) as b (b.id)}
+			{#each shown.filter((b) => byBead.has(b.id)) as b (b.id)}
 				<polygon points={place(b)} style="fill: {paint(b.id)}" class="pointer-events-none [fill-opacity:0.6]" />
 			{/each}
 			{#each offered as p (placeKey(p))}
@@ -400,7 +559,7 @@
 			{#if hovered && !beading.chooser}
 				<polygon points={points(hovered)} class="fill-taupe2 opacity-70" />
 			{/if}
-			{#each doc.beads as b (b.id)}
+			{#each shown as b (b.id)}
 				<polygon
 					points={points(b)}
 					data-bead={b.id}
@@ -411,7 +570,7 @@
 					class="cursor-pointer outline-none [stroke-linejoin:round] [stroke-width:4px] hover:stroke-[var(--color-accent)] focus-visible:stroke-accent focus-visible:[stroke-width:6px] {ghost(b) ? 'fill-taupe1 stroke-taupe3 [stroke-dasharray:6_9]' : 'fill-taupe2 stroke-taupe4'} {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}"
 				/>
 			{/each}
-			{#each doc.beads.filter((b) => byBead.has(b.id)) as b (b.id)}
+			{#each shown.filter((b) => byBead.has(b.id)) as b (b.id)}
 				<polygon points={points(b)} style="fill: {paint(b.id)}" class="pointer-events-none [fill-opacity:0.16] {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}" />
 			{/each}
 			{#if over && press?.bead}
@@ -420,7 +579,7 @@
 		</svg>
 
 		<!-- what the beads say -->
-		{#each doc.beads as b (b.id)}
+		{#each shown as b (b.id)}
 			{@const box = textBox(t, b)}
 			<div class="pointer-events-none absolute flex flex-col items-center justify-center overflow-hidden text-center text-sm leading-snug text-dark {press?.moved && press.bead === b.id && writing ? 'opacity-40' : ''}" style="left: {box.x}px; top: {box.y}px; width: {box.width}px; height: {box.height}px">
 				<div class="flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden">
@@ -431,6 +590,8 @@
 						</div>
 					{:else if b.kind === 'withheld'}
 						<p class="text-grey3">[{doc.standing.productionStatus}]</p>
+					{:else if b.kind === 'shrouded'}
+						<!-- (under the fog: nothing to show) -->
 					{:else if b.kind === 'locked'}
 						<span class="flex items-center gap-1 text-grey3"><Lock width={14} height={14} />Locked</span>
 					{:else if b.state !== 'confidential'}
@@ -546,6 +707,39 @@
 			{/if}
 		{/if}
 	</div>
+
+	<!-- the fog: layers of drifting grey over the whole pane, with the clear tiles cut out of them (the cut-outs run together where
+	clear tiles touch, and their edges are soft). It hides what is under it entirely -->
+	{#if fogged && fogTiles.length}
+		<svg class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+			<defs>
+				<filter id="fog-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14" /></filter>
+				<mask id="fog-mask" maskUnits="userSpaceOnUse" x="0" y="0" {width} {height}>
+					<rect width={width} height={height} fill="white" />
+					<g transform="translate({x} {y}) scale({zoom})" filter="url(#fog-soft)">
+						{#each shown as b (b.id)}
+							<polygon points={place(b)} fill="black" stroke="black" stroke-width="30" stroke-linejoin="round" />
+						{/each}
+					</g>
+				</mask>
+				{#each FOG_LAYERS as l, i (i)}
+					<pattern id="fog-layer-{i}" patternUnits="userSpaceOnUse" width={l.size} height={l.size} x={x * l.follow} y={y * l.follow}>
+						<image href={fogTiles[i]} width={l.size} height={l.size} />
+						{#if drifting}
+							<!-- (a tile's own width in a direction brings it back to where it began: the drift has no seam) -->
+							<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="{l.drift[0] > 0 ? l.size : -l.size} {l.drift[1] > 0 ? l.size : -l.size}" dur="{(l.size / Math.hypot(...l.drift)) * FOG_SLOWNESS}s" repeatCount="indefinite" />
+						{/if}
+					</pattern>
+				{/each}
+			</defs>
+			<g mask="url(#fog-mask)">
+				<rect {width} {height} fill={FOG_BASE} />
+				{#each fogTiles as tile, i (i)}
+					<rect {width} {height} fill="url(#fog-layer-{i})" data-tile={tile.length} />
+				{/each}
+			</g>
+		</svg>
+	{/if}
 
 	{#if !doc.beads.length && !writing}
 		<p class="pointer-events-none absolute inset-0 flex items-center justify-center text-grey3" role="status">There are no beads here yet.</p>

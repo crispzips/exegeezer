@@ -8,6 +8,7 @@ import { LIMITS } from '#lib/limits.js';
 import { adjacent, isPlace, takesNewBead } from '#lib/tiling.js';
 import { isRegionColor } from '#lib/regions.js';
 import { isLock, unlockedFor, wouldLoop } from '#lib/locks.js';
+import { unshrouded } from '#lib/fog.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 
@@ -28,6 +29,9 @@ import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
  *   a private comment
  * - a bead may be locked (locks.js): a reader who hasn't visited all of its prerequisite beads sees it as `locked` (its place
  *   and nothing else) or, if it is hidden, not at all, nor any linkage to it; its authors and editors see every bead
+ * - a beadwork may be foggy (fog.js): a reader sees only its initial beads, and those next to a bead they have read (with
+ *   heavy fog, those linked to one); the rest are shrouded in fog (`shrouded`: their place and nothing else, as a locked
+ *   bead is), and can't be read
  * - a region is a group of the beadwork's beads, with a title and a description, both optional, and a colour: one of the
  *   theme's accents, chosen or picked for it (regions.js). Regions don't nest, and needn't be contiguous. A bead may be
  *   in several, or none; it stays in them when moved, and leaves them when removed. A region may be empty
@@ -41,7 +45,8 @@ import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
  *   | { kind: 'text', state: 'confidential' }
  *   | { kind: 'withheld' }
  *   | { kind: 'locked' }
- * ) & { visited?: boolean, lock?: import('#lib/locks.js').Lock, requires?: string[] }} Bead
+ *   | { kind: 'shrouded' }
+ * ) & { visited?: boolean, lock?: import('#lib/locks.js').Lock, requires?: string[], initial?: boolean }} Bead
  * @typedef {{ id: string, a: string, b: string, title: string, description: string, direction: string, tags: string[] }} Linkage
  * @typedef {{ id: string, title: string, description: string, color: string | null, beads: string[] }} Region
  */
@@ -74,7 +79,7 @@ export async function beadworkOf(textId, uid, content) {
 async function gated(textId, uid, whole) {
 	const s = await standing(uid, textId);
 	const inside = !!s && (s.author || s.editor);
-	const marks = await db.select({ id: bead.id, lock: bead.lock }).from(bead).where(eq(bead.textId, textId));
+	const marks = await db.select({ id: bead.id, lock: bead.lock, initial: bead.initial }).from(bead).where(eq(bead.textId, textId));
 	const needs = await db
 		.select({ id: beadPrerequisite.beadId, requires: beadPrerequisite.requiresBeadId })
 		.from(beadPrerequisite)
@@ -86,16 +91,32 @@ async function gated(textId, uid, whole) {
 		: [];
 	const visited = new Set(visits);
 	const by = new Map(lockables.map((l) => [l.id, l]));
-	if (inside) return { ...whole, beads: whole.beads.map((b) => ({ ...b, lock: by.get(b.id)?.lock ?? 'open', requires: by.get(b.id)?.requires ?? [], visited: visited.has(b.id) })) };
-	if (!lockables.some((l) => l.lock !== 'open')) return { ...whole, beads: whole.beads.map((b) => ({ ...b, visited: visited.has(b.id) })) };
+	const initials = new Set(marks.filter((m) => m.initial).map((m) => m.id));
+	if (inside) return { ...whole, beads: whole.beads.map((b) => ({ ...b, lock: by.get(b.id)?.lock ?? 'open', requires: by.get(b.id)?.requires ?? [], initial: initials.has(b.id), visited: visited.has(b.id) })) };
+	const foggy = !!s && s.row.tessellation && s.row.fog !== 'none';
+	if (!foggy && !lockables.some((l) => l.lock !== 'open')) return { ...whole, beads: whole.beads.map((b) => ({ ...b, visited: visited.has(b.id) })) };
 
 	const open = unlockedFor(lockables, visits);
 	const hidden = new Set(lockables.filter((l) => l.lock === 'hidden' && !open.has(l.id)).map((l) => l.id));
+	/** the beads in the fog */
+	const shrouded = new Set();
+	if (foggy) {
+		const clear = unshrouded(
+			/** @type {import('#lib/tiling.js').Tessellation} */ (s.row.tessellation),
+			/** @type {import('#lib/fog.js').Fog} */ (s.row.fog),
+			whole.beads.map((b) => ({ id: b.id, q: b.q, r: b.r, initial: initials.has(b.id) })),
+			whole.linkages,
+			// (a visit counts only for a bead that was clear to them when they made it, which visitBead sees to)
+			visits
+		);
+		for (const b of whole.beads) if (!clear.has(b.id) && !hidden.has(b.id)) shrouded.add(b.id);
+		for (const id of shrouded) open.delete(id);
+	}
 	/** @type {Bead[]} */
 	const beads = [];
 	for (const b of whole.beads) {
 		if (hidden.has(b.id)) continue;
-		beads.push(open.has(b.id) ? { ...b, visited: visited.has(b.id) } : { id: b.id, q: b.q, r: b.r, kind: 'locked' });
+		beads.push(open.has(b.id) ? { ...b, visited: visited.has(b.id) } : { id: b.id, q: b.q, r: b.r, kind: shrouded.has(b.id) ? 'shrouded' : 'locked' });
 	}
 	return {
 		beads,
@@ -444,6 +465,7 @@ export async function visitBead(textId, locals, beadId) {
 	const mine = seen.beads.find((b) => b.id === beadId);
 	if (!mine) return refuse(404, NO_BEAD);
 	if (mine.kind === 'locked') return refuse(403, 'That bead is still locked.');
+	if (mine.kind === 'shrouded') return refuse(403, 'That bead is still in the fog.');
 	await db.insert(beadVisit).values({ userId: uid, beadId }).onConflictDoNothing();
 	return { ok: /** @type {const} */ (true), ...(await beadworkOf(textId, uid, true)) };
 }
@@ -624,7 +646,7 @@ export async function copyBeadwork(tx, from, to, paragraphs) {
 		if ((b.paragraphId && !paragraphId) || b.bubbledTextId === to) continue;
 		const id = crypto.randomUUID();
 		ids.set(b.id, id);
-		await tx.insert(bead).values({ id, textId: to, q: b.q, r: b.r, paragraphId, bubbledTextId: b.bubbledTextId, lock: b.lock });
+		await tx.insert(bead).values({ id, textId: to, q: b.q, r: b.r, paragraphId, bubbledTextId: b.bubbledTextId, lock: b.lock, initial: b.initial });
 	}
 	for (const n of await tx.select({ id: beadPrerequisite.beadId, requires: beadPrerequisite.requiresBeadId }).from(beadPrerequisite).innerJoin(bead, eq(bead.id, beadPrerequisite.beadId)).where(eq(bead.textId, from))) {
 		const one = ids.get(n.id);

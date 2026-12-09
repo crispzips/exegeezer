@@ -163,7 +163,7 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, fog: string, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
  * (a beadwork has beads, linkages and regions, and no items)
  */
 export async function loadText(id, locals) {
@@ -208,6 +208,7 @@ export async function loadText(id, locals) {
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
 		items,
 		tessellation: row.tessellation,
+		fog: row.fog,
 		...beadwork
 	};
 }
@@ -557,6 +558,16 @@ export async function loadTextProperties(id, locals) {
 		publishAt: row.publishAt?.toISOString() ?? null,
 		circulatedAt: row.circulatedAt?.toISOString() ?? null,
 		commentPolicy: row.commentPolicy,
+		fog: row.fog,
+		tessellated: !!row.tessellation,
+		tessellation: row.tessellation,
+		// (each bead named in few words, for the initial tiles' map)
+		beads: row.tessellation
+			? (await beadworkOf(id, /** @type {string} */ (owner(locals)), s.content)).beads.map((b) => {
+					const words = b.kind === 'paragraph' ? b.title || b.text || 'Empty paragraph' : b.kind === 'text' ? (b.state === 'confidential' ? 'Confidential' : b.title) : 'Bead';
+					return { id: b.id, q: b.q, r: b.r, initial: !!b.initial, name: words.length > 60 ? `${words.slice(0, 60).trimEnd()}…` : words };
+				})
+			: [],
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
 		publicized: isPermanent(row),
 		createdAt: row.createdAt.toISOString(),
@@ -669,6 +680,7 @@ async function copyText({ uid, row, items, authors, commentPolicy }) {
 				commentaryOn: row.commentaryOn,
 				commentPolicy,
 				tessellation: row.tessellation,
+				fog: row.fog,
 				description: row.description,
 				importedDetails: row.importedDetails,
 				title: `COPYOF--${row.title}`.slice(0, 200)

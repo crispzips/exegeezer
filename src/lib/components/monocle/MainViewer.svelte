@@ -6,6 +6,7 @@
     import CascadingViewer from '#lib/components/CascadingViewer.svelte';
     import HierarchyViewer from '#lib/components/HierarchyViewer.svelte';
     import TreeViewer from '#lib/components/TreeViewer.svelte';
+    import RawViewer from '#lib/components/RawViewer.svelte';
     import RallyViewer from '#lib/components/RallyViewer.svelte';
     import RallyWriter from '#lib/components/RallyWriter.svelte';
     import BeadBoard from '#lib/components/BeadBoard.svelte';
@@ -58,6 +59,9 @@
 {:else if settings.view === 'tree'}
     <!-- a picture of the text's structure: nothing in it is written or commented on; paragraphs clicked in it are read beside it -->
     <TreeViewer paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" {editing} list={doc.items} onedit={editing ? edits.editParagraph : undefined} onrename={editing ? edits.renameSectionTitle : undefined} onmove={editing ? edits.moveTo : undefined} />
+{:else if settings.view === 'raw'}
+    <!-- the text's source, as Markdown or as JSON: to read and copy, or in writing mode to type into -->
+    <RawViewer items={doc.items} format={settings.rawFormat} {editing} toc={settings.tocOpen} oncommit={editing ? doc.commit : undefined} />
 {:else if settings.view === 'cascading'}
     <CascadingViewer ondelete={editing ? edits.requestDelete : undefined} onleave={edits.leftBubble} {onwrite} comments={commenting.anchored} {oncomment} picked={commenting.shownMarks} bind:this={edits.hierarchy} onrename={editing ? edits.renameSectionTitle : undefined} focusId={doc.focusId} {onfocusitem} exploded={settings.exploded} paragraphs={doc.shown} empty="" onmove={editing ? edits.moveByDrag : undefined} onadd={editing ? edits.addAtGap : undefined} onnewitem={editing ? edits.askNew : undefined} onedit={editing ? edits.editParagraph : undefined} />
 {:else}

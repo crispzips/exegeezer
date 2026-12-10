@@ -23,12 +23,12 @@
 - [ ] feature/reading-progress-meters
 - [x] feature/floating table of contents
 - [ ] feature/delete texts within superscript
-- [ ] feature/raw view for stringwork
+- [x] feature/raw view for stringwork
 - [x] feature/highlight interface components when help text tab is open
 - [x] bug/linear view facelift and alignment corrections
 - [x] tweak/section-depths-get-too-dark
-- [ ] tweak/collapsible-linear-view-table-of-contents
 - [ ] feature/zanier-tesselations
 - [x] tweak/mardown bullets not new paragraph
 - [ ] feature/outside resources search page organization
 - [x] feature/sortable profile tables
+- [ ] feature/matter-manager

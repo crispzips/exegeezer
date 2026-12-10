@@ -3,11 +3,11 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
-    import { ZOOMS } from '#lib/monocle/settings.svelte.js';
+    import { ZOOMS, RAW_FORMATS, VIEWS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
     import AppearanceMenu from './AppearanceMenu.svelte';
@@ -24,6 +24,9 @@
     /** tree view's layout, by name */
     const treeName = $derived(TREE_LAYOUTS.find(([l]) => l === settings.treeLayout)?.[1] ?? '');
 
+    /** a view's name @param {string} v */
+    const viewName = (v) => v[0].toUpperCase() + v.slice(1);
+
     // The mode and view icons change with a horizontal wipe: the new icon is revealed left to right
     // while the old one is wiped away in the same direction.
     /** @param {Element} _node */
@@ -33,6 +36,11 @@
     // eslint-disable-next-line no-unused-vars
     const wipeOut = (_node) => ({ duration: 280, easing: cubicOut, css: (/** @type {number} */ t) => `clip-path: inset(0 0 0 ${(1 - t) * 100}%)` });
 </script>
+
+<!-- each view's icon -->
+{#snippet viewIcon(/** @type {import('#lib/monocle/settings.svelte.js').View} */ v)}
+    {#if v === 'hierarchical'}<Sitemap />{:else if v === 'cascading'}<StepsDown />{:else if v === 'tree'}<TreeAlt />{:else if v === 'raw'}<Code />{:else if v === 'rally'}<FlagChequered />{:else}<Queue />{/if}
+{/snippet}
 
 <!-- each tree layout's icon -->
 {#snippet layoutIcon(/** @type {import('#lib/utilities/treeLayouts.js').TreeLayout} */ layout)}
@@ -102,21 +110,27 @@
         {#if editing}<CompassTool />{:else}<MapIcon />{/if}
     </button>
 
-    <!-- View toggle: each click moves to the next view, the icon wiping across like the mode button's -->
+    <!-- View: a dropdown. The button shows the view's icon (wiping across when it changes); a click lists every view to choose from, and choosing one closes the list -->
     <button
-        onclick={settings.cycleView}
-        data-help-for="views stringing beading-interface view-linear view-hierarchical view-cascading view-tree view-hexadic view-triadic view-tetradic"
-        data-toggle
-        aria-label="Change view"
-        use:tip={`${view[0].toUpperCase() + view.slice(1)} view`}
-        class="inline-grid items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"
+        onclick={() => (settings.viewsOpen = !settings.viewsOpen)}
+        data-help-for="views stringing beading-interface view-linear view-hierarchical view-cascading view-tree view-raw view-hexadic view-triadic view-tetradic"
+        aria-label="View: {viewName(view)}"
+        aria-haspopup="listbox"
+        aria-expanded={settings.viewsOpen}
+        use:tip={`${viewName(view)} view`}
+        class="inline-grid items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.viewsOpen ? 'bg-taupe3' : ''}"
     >
         {#key view}
-            <span in:wipeIn out:wipeOut class="inline-flex [grid-area:1/1]">
-                {#if view === 'hierarchical'}<Sitemap />{:else if view === 'cascading'}<StepsDown />{:else if view === 'tree'}<TreeAlt />{:else if view === 'rally'}<FlagChequered />{:else}<Queue />{/if}
-            </span>
+            <span in:wipeIn out:wipeOut class="inline-flex [grid-area:1/1]">{@render viewIcon(view)}</span>
         {/key}
     </button>
+    {#if settings.viewsOpen}
+        <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="listbox" aria-label="Views">
+            {#each VIEWS as v (v)}
+                <button data-help-for="views view-{v}" onclick={() => settings.chooseView(v)} role="option" aria-selected={view === v} aria-label={viewName(v)} use:tip={`${viewName(v)} view`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {view === v ? 'bg-taupe3' : ''}">{@render viewIcon(v)}</button>
+            {/each}
+        </div>
+    {/if}
 
     {#if view === 'linear'}
         <!-- Linear settings: the zoom, a vertical slider (smallest at the bottom, a tick for every step) revealed by its icon -->
@@ -144,6 +158,21 @@
                     {/each}
                 </div>
             {/if}
+        </div>
+    {/if}
+
+    {#if view === 'raw'}
+        <!-- Raw settings: the subview, md or json -->
+        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+            <div class="flex flex-col items-center gap-1" role="radiogroup" aria-label="Raw format">
+                {#each RAW_FORMATS as f (f)}
+                    <button data-help-for="view-raw raw-format" onclick={() => (settings.rawFormat = f)} role="radio" aria-checked={settings.rawFormat === f} aria-label={f === 'md' ? 'Markdown' : 'JSON'} use:tip={f === 'md' ? 'Markdown' : 'JSON'} class="inline-flex size-6 items-center justify-center rounded-md text-dark hover:bg-taupe2 {settings.rawFormat === f ? 'bg-taupe3' : ''}">
+                        {#if f === 'md'}<span aria-hidden="true" class="text-sm leading-none font-bold">md</span>{:else}<BracketCurly />{/if}
+                    </button>
+                {/each}
+            </div>
+            <!-- the table of contents, to the left of the text (the same setting as the linear view's) -->
+            <button data-help-for="view-raw table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
         </div>
     {/if}
 

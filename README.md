@@ -498,8 +498,8 @@ In stringing, from the top:
 | Stringing | Switches to [beading](#beading) |
 | Load text | Brings another text into this one. See [Importing](#importing) |
 | Map | Opens the [Map](#the-map) |
-| View | Each press moves to the next view |
-| View tools | Linear: **Zoom**. Cascading: **Explode**. Tree: **Layout** |
+| View | Opens a list of the views to choose from |
+| View tools | Linear: **Zoom** and **Table of contents**. Cascading: **Explode**. Tree: **Layout**. Raw: **md**, **json** and **Table of contents** |
 | Mode | Each press moves through reading, writing and commenting |
 | Undo, Redo | In writing mode |
 | Text appearance | In every view |

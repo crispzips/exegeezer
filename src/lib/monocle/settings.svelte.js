@@ -3,14 +3,19 @@ import { emphasis } from '#lib/emphasis.svelte.js';
 import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
-/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'rally'} View */
+/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'raw' | 'rally'} View */
+/** raw view's subviews: the text as Markdown, or as JSON
+ * @typedef {'md' | 'json'} RawFormat */
 /** @typedef {'reading' | 'writing' | 'commenting'} Mode */
 /** the interface for a kind of text: stringing for linear texts, beading for non-linear ones
  * @typedef {'stringing' | 'beading'} Craft */
 
 /** stringing's views. Rally is left out for now (its parts remain, to come back as a game of its own).
  * @type {View[]} */
-export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree'];
+export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree', 'raw'];
+/** raw view's subviews, in the order the menu lists them
+ * @type {RawFormat[]} */
+export const RAW_FORMATS = ['md', 'json'];
 /** reading (default), editing, or commenting (the toggle's order)
  * @type {Mode[]} */
 const MODES = ['reading', 'writing', 'commenting'];
@@ -32,10 +37,15 @@ export class Settings {
     restored = $state(false);
     /** cascading view only: every section open at once, zoomed all the way out, colours only */
     exploded = $state(false);
+    /** whether the menu's list of views is showing */
+    viewsOpen = $state(false);
     /** tree view only: which d3 layout draws the text's hierarchy, and whether the menu's list of layouts is showing
      * @type {import('#lib/utilities/treeLayouts.js').TreeLayout} */
     treeLayout = $state('cluster');
     treeLayoutsOpen = $state(false);
+    /** raw view only: which subview shows
+     * @type {RawFormat} */
+    rawFormat = $state('md');
     /** linear view only: whether the comments are to the left of the text */
     commentsLeft = $state(false);
     /** linear view only: whether the table of contents (the text's headers) shows to the left of the text */
@@ -84,7 +94,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -105,6 +115,7 @@ export class Settings {
             }
             if (typeof saved.exploded === 'boolean') this.exploded = saved.exploded;
             if (TREE_LAYOUTS.some(([l]) => l === saved.treeLayout)) this.treeLayout = saved.treeLayout;
+            if (RAW_FORMATS.includes(saved.rawFormat)) this.rawFormat = saved.rawFormat;
             if (typeof saved.commentsLeft === 'boolean') this.commentsLeft = saved.commentsLeft;
             if (typeof saved.toc === 'boolean') this.tocOpen = saved.toc;
             const z = ZOOMS.indexOf(saved.zoom);
@@ -164,8 +175,9 @@ export class Settings {
         };
     };
 
-    /** each click moves to the next view */
-    cycleView = () => {
-        this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length];
+    /** the view chosen from the menu's list (choosing one closes the list) @param {View} view */
+    chooseView = (view) => {
+        this.view = view;
+        this.viewsOpen = false;
     };
 }

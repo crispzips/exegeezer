@@ -5,7 +5,7 @@
 
 /**
  * An item as `toItems` makes it.
- * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string }} Item
+ * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[] }} Item
  */
 
 /**
@@ -26,7 +26,7 @@
 const FIELDS = /** @type {const} */ (['id', 'text', 'level', 'frontmatter', 'backmatter', 'sectionType', 'title', 'description']);
 
 /** @param {Item} a @param {Item} b */
-const sameItem = (a, b) => FIELDS.every((field) => a[field] === b[field]);
+const sameItem = (a, b) => FIELDS.every((field) => a[field] === b[field]) && (a.tags ?? []).join('\n') === (b.tags ?? []).join('\n');
 
 /** Whether two lists hold the same items in the same order. @param {Item[]} a @param {Item[]} b */
 export const sameItems = (a, b) => a.length === b.length && a.every((item, i) => sameItem(item, b[i]));

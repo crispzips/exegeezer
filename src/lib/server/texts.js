@@ -15,14 +15,16 @@ import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
+import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 import { comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
  * paragraph; a level of 1-6 is a section header (`text` is "## Title").
- * Paragraphs may also carry an optional `title` and `description`.
- * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string }} Item
+ * Paragraphs may also carry an optional `title` and `description`; a section's `description` is its essence, and its `tags` are the
+ * names of its tags.
+ * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[] }} Item
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,11 +45,12 @@ export function parseItems(raw) {
 	const items = [];
 	for (const it of raw) {
 		if (!it || typeof it !== 'object') return null;
-		const { id, text, level, frontmatter, backmatter, sectionType, title, description } = /** @type {Record<string, unknown>} */ (it);
+		const { id, text, level, frontmatter, backmatter, sectionType, title, description, tags } = /** @type {Record<string, unknown>} */ (it);
 		if (typeof id !== 'string' || !UUID.test(id) || seen.has(id)) return null;
 		if (typeof text !== 'string' || !Number.isInteger(level) || /** @type {number} */ (level) < 0 || /** @type {number} */ (level) > 6) return null;
 		seen.add(id);
 		if ((title !== undefined && typeof title !== 'string') || (description !== undefined && typeof description !== 'string')) return null;
+		if (tags !== undefined && (!Array.isArray(tags) || tags.length > 50 || tags.some((t) => typeof t !== 'string'))) return null;
 		items.push({
 			id,
 			text,
@@ -58,7 +61,10 @@ export function parseItems(raw) {
 			...(/** @type {number} */ (level) > 0 && isSectionType(sectionType) ? { sectionType } : {}),
 			// only paragraphs have them; empty means none
 			...(level === 0 && title ? { title: /** @type {string} */ (title) } : {}),
-			...(level === 0 && description ? { description: /** @type {string} */ (description) } : {})
+			// (a section's description is its essence)
+			...(description ? { description: /** @type {string} */ (description) } : {}),
+			// only sections have tags: the names of them
+			...(/** @type {number} */ (level) > 0 && Array.isArray(tags) && tags.length ? { tags: [.../** @type {string[]} */ (tags)].map((t) => t.slice(0, 200)) } : {})
 		});
 	}
 	return items;
@@ -75,7 +81,7 @@ export function tooLong(items) {
 		const over = /** @type {const} */ ([
 			[it.level > 0 ? 'section heading' : 'paragraph', it.text, it.level > 0 ? LIMITS.section : LIMITS.paragraph],
 			['paragraph title', it.title, LIMITS.paragraphTitle],
-			['paragraph description', it.description, LIMITS.paragraphDescription]
+			[it.level > 0 ? 'section essence' : 'paragraph description', it.description, LIMITS.paragraphDescription]
 		]).find(([, value, max]) => (value?.length ?? 0) > max);
 		if (over) return `The ${over[0]} at place ${i + 1} is too long: it can be at most ${over[2].toLocaleString('en-US')} characters.`;
 	}
@@ -247,6 +253,7 @@ async function itemsOf(id, conn = db) {
 			paragraphTitle: paragraph.title,
 			description: paragraph.description,
 			title: section.title,
+			essence: section.essence,
 			level: textItem.level,
 			frontmatter: textItem.frontmatter,
 			backmatter: textItem.backmatter,
@@ -257,9 +264,10 @@ async function itemsOf(id, conn = db) {
 		.leftJoin(section, eq(section.id, textItem.sectionId))
 		.where(eq(textItem.textId, id))
 		.orderBy(asc(textItem.position));
+	const tagged = await sectionTagNames(conn, /** @type {string[]} */ (rows.map((r) => r.sectionId).filter((x) => x !== null)));
 	return rows.map((r) =>
 		r.sectionId
-			? { id: r.sectionId, text: `${'#'.repeat(r.level ?? 1)} ${r.title}`, level: r.level ?? 1, frontmatter: r.frontmatter ?? false, backmatter: r.backmatter ?? false, ...(r.sectionType ? { sectionType: r.sectionType } : {}) }
+			? { id: r.sectionId, text: `${'#'.repeat(r.level ?? 1)} ${r.title}`, level: r.level ?? 1, frontmatter: r.frontmatter ?? false, backmatter: r.backmatter ?? false, ...(r.sectionType ? { sectionType: r.sectionType } : {}), ...(r.essence ? { description: r.essence } : {}), ...(tagged.get(r.sectionId) ? { tags: tagged.get(r.sectionId) } : {}) }
 			: {
 					id: /** @type {string} */ (r.paragraphId),
 					text: r.body ?? '',
@@ -334,7 +342,7 @@ async function writeItems(tx, id, items, uid) {
 	await tx.delete(textItem).where(eq(textItem.textId, id));
 
 	const paragraphs = items.filter((i) => i.level === 0).map((i) => ({ id: i.id, body: i.text, title: i.title ?? null, description: i.description ?? null }));
-	const sections = items.filter((i) => i.level > 0).map((i) => ({ id: i.id, title: i.text.replace(/^#{1,6}\s*/, '') }));
+	const sections = items.filter((i) => i.level > 0).map((i) => ({ id: i.id, title: i.text.replace(/^#{1,6}\s*/, ''), essence: i.description ?? null }));
 	const arranged = items.map((i, position) => ({
 		textId: id,
 		position,
@@ -370,12 +378,28 @@ async function writeItems(tx, id, items, uid) {
 		if (own.length) {
 			const changed = await tx.insert(section).values(own).onConflictDoUpdate({
 				target: section.id,
-				set: { title: sql`excluded.title` },
-				setWhere: sql`${section.title} is distinct from excluded.title`
+				set: { title: sql`excluded.title`, essence: sql`excluded.essence` },
+				setWhere: sql`(${section.title}, ${section.essence}) is distinct from (excluded.title, excluded.essence)`
 			}).returning({ id: section.id });
 			for (const r of changed) edited.sections.push(r.id);
 		}
 		if (rest.length) await tx.insert(section).values(rest).onConflictDoNothing();
+	}
+	// sections' tags are written with them (only where they differ from what is there; held content stays as it is)
+	const wantTags = new Map(items.filter((i) => i.level > 0 && !kept.has(i.id)).map((i) => [i.id, i.tags ?? []]));
+	const haveTags = new Map();
+	for (let k = 0; k < sections.length; k += CHUNK) for (const [sid, names] of await sectionTagNames(tx, sections.slice(k, k + CHUNK).map((s) => s.id))) haveTags.set(sid, names);
+	/** @type {Map<string, string[]>} */
+	const retag = new Map();
+	for (const [sid, names] of wantTags) {
+		const had = haveTags.get(sid) ?? [];
+		const a = names.map((n) => n.toLowerCase()).sort().join('\n');
+		const b = had.map((n) => n.toLowerCase()).sort().join('\n');
+		if (a !== b) retag.set(sid, names);
+	}
+	if (retag.size) {
+		await setSectionTags(tx, uid, retag);
+		for (const sid of retag.keys()) if (!edited.sections.includes(sid)) edited.sections.push(sid);
 	}
 	for (let k = 0; k < arranged.length; k += CHUNK) await tx.insert(textItem).values(arranged.slice(k, k + CHUNK));
 	await raiseVersionsUsing(tx, textItem.paragraphId, edited.paragraphs, id);

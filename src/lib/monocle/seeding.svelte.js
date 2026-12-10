@@ -1,3 +1,4 @@
+import { bundleDangling } from '#lib/utilities/typedSections.js';
 import { toItems, withFrontmatter } from './items.js';
 import { breathe } from './loadText.svelte.js';
 import { shareAlike } from '#lib/shareAlike.svelte.js';
@@ -111,6 +112,7 @@ export class Seeding {
             await breathe();
             // text above the first header goes into a Frontmatter section; a text with no headers at all stays as it is
             if (list[0] && (list[0].level ?? 0) === 0 && list.some((p) => (p.level ?? 0) > 0)) list = withFrontmatter(list);
+            list = bundleDangling(list); // (no paragraph is left dangling)
             const body = JSON.stringify({ title, visibility, items: toItems(list), importedDetails: $state.snapshot(load.details) });
             await breathe();
             const res = await fetch('/api/texts', { method: 'POST', headers: { 'content-type': 'application/json' }, body });

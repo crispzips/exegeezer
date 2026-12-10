@@ -1,6 +1,7 @@
 import { replaceState } from '$app/navigation';
 import { History } from '#lib/utilities/history.svelte.js';
 import { withoutMatter, matterSections } from '#lib/utilities/matter.js';
+import { bundleDangling } from '#lib/utilities/typedSections.js';
 import { toItems } from './items.js';
 import { Saved } from './saved.svelte.js';
 import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
@@ -185,7 +186,7 @@ export class TextDocument {
         this.publicized = !!text.publicized;
         this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, held: !!text.held, lockedIds: text.lockedIds };
         this.authors = text.authors ?? [];
-        this.items = text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }));
+        this.items = bundleDangling(text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }))); // (dangling paragraphs go into a paragraph bundle; that is saved with the next change)
         this.saved = new Saved(text.id, text.version, toItems(text.items));
         this.history = new History();
         this.focusId = null;

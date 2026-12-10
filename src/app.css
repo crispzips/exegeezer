@@ -322,7 +322,7 @@ body {
   --color-accent: #26ff00;
   --color-on-accent: #05070b;
   --color-on-hue: #05070b; /* text on a section colour: dark, since neon is bright */
-  --hue-step: 6%; /* nested sections darken only slightly, so they stay neon under dark text */
+  --hue-floor: 80%; /* the deepest sections darken only slightly, so they stay neon under dark text */
 }
 /* an open section bubble is a neon fill: its small labels and caret take the dark text colour too */
 :root[data-theme="cyber"] .bg-\(--c\) :is(.text-taupe4, svg[fill="currentColor"]) { color: var(--color-on-hue); }

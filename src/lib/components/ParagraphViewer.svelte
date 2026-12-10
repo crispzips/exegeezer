@@ -531,7 +531,25 @@
 			return { id: p.id, level, color: level < tintLevel ? 'var(--color-taupe4)' : sectionColor(Math.max(chapter, 0), shadeOf(level, present)), title: p.text.replace(/^#{1,6}\s+/, '').replace(/[*_`]/g, '') };
 		});
 	});
-	const tocBase = $derived(Math.min(6, ...headers.map((h) => h.level)));
+	/** the table of contents drawn as the tree view's indented tree: one row a header, each hung from the nearest header above it
+	 * of a higher level by an elbow, a dot (the minimap's colour) at the end of each. A row is `TOC_ROW` px high; the tree starts `TOC_PAD` px in. */
+	const TOC_ROW = 22;
+	const TOC_PAD = 14;
+	const tocRows = $derived.by(() => {
+		/** @type {number[]} the rows still open above: the row index of each ancestor */
+		const stack = [];
+		return headers.map((h, i) => {
+			while (stack.length && headers[stack[stack.length - 1]].level >= h.level) stack.pop();
+			const parent = stack.length ? stack[stack.length - 1] : -1;
+			const depth = stack.length;
+			stack.push(i);
+			return { ...h, parent, depth };
+		});
+	});
+	const tocX = (/** @type {number} */ depth) => TOC_PAD + depth * TOC_ROW;
+	const tocY = (/** @type {number} */ row) => row * TOC_ROW + TOC_ROW / 2;
+	/** the elbows, one path a header with a parent: down from the parent's dot, then across to its own */
+	const tocLinks = $derived(tocRows.flatMap((r, i) => (r.parent < 0 ? [] : [`M${tocX(tocRows[r.parent].depth)},${tocY(r.parent)}V${tocY(i)}h${TOC_ROW}`])));
 	/** Scroll to a header, opening any fold that hides it. @param {string} id */
 	async function goToHeader(id) {
 		const at = paragraphs.findIndex((p) => p.id === id);
@@ -879,13 +897,18 @@
 	{/if}
 	{#if synopsis && toc && headers.length > 0}
 		<!-- Table of contents: the headers, to the left of the page, mirroring the minimaps on its right -->
-		<nav aria-label="Table of contents" class="w-56 shrink-0 overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5">
-			<ul>
-				{#each headers as h (h.id)}
-					<li>
-						<button type="button" onclick={() => goToHeader(h.id)} aria-current={tocHere === h.id ? 'location' : undefined} class="block w-full cursor-pointer py-0.5 pr-3 text-left hover:bg-taupe2 {tocHere === h.id ? 'bg-taupe2 font-semibold text-dark' : ''}" style="padding-left: {0.75 + (h.level - tocBase) * 0.75}rem"><span aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full align-baseline" style="background-color: {h.color}"></span>{h.title || 'Untitled'}</button>
+		<nav aria-label="Table of contents" class="w-72 shrink-0 overflow-x-hidden overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5">
+			<ul class="relative" style="height: {tocRows.length * TOC_ROW}px">
+				{#each tocRows as h, i (h.id)}
+					<li class="absolute inset-x-0" style="top: {i * TOC_ROW}px; height: {TOC_ROW}px">
+						<button type="button" onclick={() => goToHeader(h.id)} use:tip={h.title} data-tip-place="below" aria-current={tocHere === h.id ? 'location' : undefined} class="block h-full w-full cursor-pointer truncate pr-3 text-left hover:bg-taupe2 {tocHere === h.id ? 'bg-taupe2 font-semibold text-dark' : ''}" style="padding-left: {tocX(h.depth) + 10}px">{h.title || 'Untitled'}</button>
 					</li>
 				{/each}
+				<!-- the indented tree's elbows and dots (the same drawing as the tree view's), over the rows so a hovered row doesn't cover them -->
+				<svg aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full overflow-visible" fill="none" stroke="var(--color-taupe4)">
+					{#each tocLinks as d (d)}<path {d} />{/each}
+					{#each tocRows as h, i (h.id)}<circle cx={tocX(h.depth)} cy={tocY(i)} r="4" fill={h.color} stroke="none" />{/each}
+				</svg>
 			</ul>
 		</nav>
 	{/if}

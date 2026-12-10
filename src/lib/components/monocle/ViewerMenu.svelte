@@ -46,6 +46,7 @@
     <!-- stringing or beading: the interface for linear texts, or for non-linear ones. A text keeps its kind, so this goes to a tab of the other kind -->
     <button
         onclick={tabs.switchCraft}
+        data-help-for="stringing beading-interface"
         data-toggle
         disabled={!authed || tabs.switching}
         aria-label="{craft === 'beading' ? 'Beading' : 'Stringing'}: switch to {craft === 'beading' ? 'stringing' : 'beading'}"
@@ -62,6 +63,7 @@
         {#if doc.tessellation}
             <button
                 onclick={() => (beading.mapOpen = true)}
+                data-help-for="map beading-menu"
                 aria-label="Map"
                 use:tip={'Map'}
                 class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"
@@ -69,9 +71,9 @@
                 {#if editing}<CompassTool />{:else}<MapIcon />{/if}
             </button>
             <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-                <button onclick={() => beading.board?.zoomIn()} aria-label="Zoom in" use:tip={'Zoom in'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchPlus /></button>
-                <button onclick={() => beading.board?.zoomOut()} aria-label="Zoom out" use:tip={'Zoom out'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchMinus /></button>
-                <button onclick={() => beading.board?.fit()} aria-label="Show every bead" use:tip={'Show every bead'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><Fullscreen /></button>
+                <button data-help-for="beading-menu" onclick={() => beading.board?.zoomIn()} aria-label="Zoom in" use:tip={'Zoom in'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchPlus /></button>
+                <button data-help-for="beading-menu" onclick={() => beading.board?.zoomOut()} aria-label="Zoom out" use:tip={'Zoom out'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><SearchMinus /></button>
+                <button data-help-for="beading-menu" onclick={() => beading.board?.fit()} aria-label="Show every bead" use:tip={'Show every bead'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"><Fullscreen /></button>
             </div>
         {/if}
     {:else}
@@ -80,6 +82,7 @@
     {#if !doc.noText || doc.blank}
     <button
         onclick={load.open}
+        data-help-for="load-text"
         aria-label="Load text"
         aria-disabled={!authed || commenting || doc.publicized}
         use:tip={!authed ? 'Load text (sign in first)' : doc.publicized ? "Load text (this text can't be changed)" : commenting ? "Load text (the text can't be changed while commenting)" : 'Load text'}
@@ -91,6 +94,7 @@
 
     <button
         onclick={() => (edits.mapOpen = true)}
+        data-help-for="map"
         aria-label="Map"
         use:tip={'Map'}
         class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2"
@@ -101,6 +105,7 @@
     <!-- View toggle: each click moves to the next view, the icon wiping across like the mode button's -->
     <button
         onclick={settings.cycleView}
+        data-help-for="views stringing beading-interface view-linear view-hierarchical view-cascading view-tree view-hexadic view-triadic view-tetradic"
         data-toggle
         aria-label="Change view"
         use:tip={`${view[0].toUpperCase() + view.slice(1)} view`}
@@ -116,26 +121,26 @@
     {#if view === 'linear'}
         <!-- Linear settings: the zoom, a vertical slider (smallest at the bottom, a tick for every step) revealed by its icon -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={() => (settings.zoomOpen = !settings.zoomOpen)} aria-label="Zoom" aria-expanded={settings.zoomOpen} use:tip={'Zoom'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.zoomOpen ? 'bg-taupe3' : ''}"><Search /></button>
+            <button data-help-for="view-linear zoom" onclick={() => (settings.zoomOpen = !settings.zoomOpen)} aria-label="Zoom" aria-expanded={settings.zoomOpen} use:tip={'Zoom'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.zoomOpen ? 'bg-taupe3' : ''}"><Search /></button>
             {#if settings.zoomOpen}
                 <div transition:slide={{ duration: 200 }} class="flex items-stretch gap-0.5 py-1">
                     <div aria-hidden="true" class="flex flex-col justify-between py-[7px]">{#each ZOOMS as z (z)}<span class="h-px w-1.5 bg-taupe4"></span>{/each}</div>
-                    <input type="range" min="0" max={ZOOMS.length - 1} step="1" bind:value={settings.zoomStep} aria-label="Zoom" use:tip={'Zoom'} class="rally-speed" style="height: 5.5rem; --p: {settings.zoomStep / (ZOOMS.length - 1)}{editing ? `; --mode: var(--color-${WRITING_COLOUR})` : ''}" />
+                    <input data-help-for="view-linear zoom" type="range" min="0" max={ZOOMS.length - 1} step="1" bind:value={settings.zoomStep} aria-label="Zoom" use:tip={'Zoom'} class="rally-speed" style="height: 5.5rem; --p: {settings.zoomStep / (ZOOMS.length - 1)}{editing ? `; --mode: var(--color-${WRITING_COLOUR})` : ''}" />
                 </div>
             {/if}
             <!-- the table of contents, to the left of the text -->
-            <button onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
+            <button data-help-for="view-linear table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
         </div>
     {/if}
 
     {#if view === 'tree'}
         <!-- Tree settings: the layout, its icon showing; a click lists them all to choose from (choosing one closes the list) -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={() => (settings.treeLayoutsOpen = !settings.treeLayoutsOpen)} aria-label="Layout: {treeName}" aria-expanded={settings.treeLayoutsOpen} use:tip={`Layout: ${treeName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayoutsOpen ? 'bg-taupe3' : ''}">{@render layoutIcon(settings.treeLayout)}</button>
+            <button data-help-for="view-tree tree-layout" onclick={() => (settings.treeLayoutsOpen = !settings.treeLayoutsOpen)} aria-label="Layout: {treeName}" aria-expanded={settings.treeLayoutsOpen} use:tip={`Layout: ${treeName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayoutsOpen ? 'bg-taupe3' : ''}">{@render layoutIcon(settings.treeLayout)}</button>
             {#if settings.treeLayoutsOpen}
                 <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="radiogroup" aria-label="Tree layout">
                     {#each TREE_LAYOUTS as [layout, name] (layout)}
-                        <button onclick={() => ((settings.treeLayout = layout), (settings.treeLayoutsOpen = false))} role="radio" aria-checked={settings.treeLayout === layout} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayout === layout ? 'bg-taupe3' : ''}">{@render layoutIcon(layout)}</button>
+                        <button data-help-for="view-tree tree-layout" onclick={() => ((settings.treeLayout = layout), (settings.treeLayoutsOpen = false))} role="radio" aria-checked={settings.treeLayout === layout} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.treeLayout === layout ? 'bg-taupe3' : ''}">{@render layoutIcon(layout)}</button>
                     {/each}
                 </div>
             {/if}
@@ -147,6 +152,7 @@
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
             <button
                 onclick={() => (settings.exploded = !settings.exploded)}
+        data-help-for="view-cascading"
                 data-toggle
                 aria-label={settings.exploded ? 'Unexplode' : 'Explode'}
                 aria-pressed={settings.exploded}
@@ -165,6 +171,7 @@
 
     <button
         onclick={settings.cycleMode}
+        data-help-for="modes mode-reading mode-writing mode-commenting"
         data-toggle
         aria-label="Mode"
         use:tip={!authed ? 'Reading mode (sign in to edit)' : doc.noText ? 'Writing mode (no text is loaded)' : `${mode[0].toUpperCase() + mode.slice(1)} mode`}
@@ -181,15 +188,15 @@
     {#if mode === 'reading' && authed && doc.id}
         <!-- Reading settings (every view): start the text again, its reading progress back to nothing -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={settings.revertProgress} disabled={!settings.hasProgress} aria-label="Revert reading progress" use:tip={settings.hasProgress ? 'Revert reading progress' : 'Revert reading progress (no progress to revert)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><ArrowSLeft /></button>
+            <button data-help-for="mode-reading revert-progress fog" onclick={settings.revertProgress} disabled={!settings.hasProgress} aria-label="Revert reading progress" use:tip={settings.hasProgress ? 'Revert reading progress' : 'Revert reading progress (no progress to revert)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><ArrowSLeft /></button>
         </div>
     {/if}
 
     {#if editing && craft === 'stringing'}
         <!-- Writing helpers: shown under the mode button, only in writing mode -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={doc.history.canUndo ? 'Undo' : 'Undo (nothing to undo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
-            <button onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={doc.history.canRedo ? 'Redo' : 'Redo (nothing to redo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
+            <button data-help-for="mode-writing undo-redo" onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={doc.history.canUndo ? 'Undo' : 'Undo (nothing to undo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
+            <button data-help-for="mode-writing undo-redo" onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={doc.history.canRedo ? 'Redo' : 'Redo (nothing to redo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
         </div>
     {/if}
     {#if craft === 'stringing' && view !== 'rally'}

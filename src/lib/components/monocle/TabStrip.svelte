@@ -10,7 +10,7 @@
 </script>
 
 <div class="relative shrink-0">
-    <div role="tablist" aria-label="Open texts" class="flex items-end gap-0.5 overflow-x-auto bg-taupe2 px-3 pt-3">
+    <div role="tablist" aria-label="Open texts" data-help-for="tabs" class="flex items-end gap-0.5 overflow-x-auto bg-taupe2 px-3 pt-3">
         {#each tabs.list as t (t.key)}
             {@const on = t.key === tabs.activeKey}
             <div data-tab={t.key} data-loaded={t.items !== null || on} class="flex max-w-56 min-w-0 shrink-0 items-center rounded-t-md border border-b-2 {on ? 'relative z-10 border-2 border-accent border-b-transparent bg-taupe1 text-dark shadow-[0_0_10px_1px_color-mix(in_srgb,var(--color-accent)_60%,transparent)]' : 'border-taupe3 border-b-accent bg-taupe2 text-grey3 hover:bg-taupe1'}">

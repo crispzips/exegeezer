@@ -27,6 +27,7 @@
 				<a
 					{href}
 					aria-label={label}
+					data-help-for="interfaces {label === 'Texts' ? 'superscript' : label.toLowerCase()}"
 					aria-current={current === href ? 'page' : undefined}
 					use:tip={label}
 					class="inline-flex items-center justify-center rounded-md p-1 text-dark {current === href ? 'bg-taupe3' : ''}"

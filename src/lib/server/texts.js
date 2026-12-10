@@ -5,6 +5,7 @@ import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalim
 import { selfPersonaId } from '#lib/server/personae.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
+import { isSectionType } from '#lib/utilities/sectionTypes.js';
 import { distillateProblem } from '#lib/distillate.js';
 import { authorPersonaOn, distillatesOf } from '#lib/server/distillates.js';
 import { CREDITED, ownedBy } from '#lib/server/ownership.js';
@@ -21,7 +22,7 @@ import { comment, commentParagraph, distillate as distillateTable, paragraph, pe
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
  * paragraph; a level of 1-6 is a section header (`text` is "## Title").
  * Paragraphs may also carry an optional `title` and `description`.
- * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, title?: string, description?: string }} Item
+ * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string }} Item
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,7 +43,7 @@ export function parseItems(raw) {
 	const items = [];
 	for (const it of raw) {
 		if (!it || typeof it !== 'object') return null;
-		const { id, text, level, frontmatter, backmatter, title, description } = /** @type {Record<string, unknown>} */ (it);
+		const { id, text, level, frontmatter, backmatter, sectionType, title, description } = /** @type {Record<string, unknown>} */ (it);
 		if (typeof id !== 'string' || !UUID.test(id) || seen.has(id)) return null;
 		if (typeof text !== 'string' || !Number.isInteger(level) || /** @type {number} */ (level) < 0 || /** @type {number} */ (level) > 6) return null;
 		seen.add(id);
@@ -53,6 +54,8 @@ export function parseItems(raw) {
 			level: /** @type {number} */ (level),
 			frontmatter: frontmatter === true,
 			backmatter: backmatter === true,
+			// only sections have a type (a known one)
+			...(/** @type {number} */ (level) > 0 && isSectionType(sectionType) ? { sectionType } : {}),
 			// only paragraphs have them; empty means none
 			...(level === 0 && title ? { title: /** @type {string} */ (title) } : {}),
 			...(level === 0 && description ? { description: /** @type {string} */ (description) } : {})
@@ -177,7 +180,7 @@ export async function loadText(id, locals) {
 	}
 	if (!s.content || row.productionStatus === 'burned') {
 		const mark = `[${row.productionStatus}]`;
-		items = items.map((i) => ({ id: i.id, level: i.level, frontmatter: i.frontmatter, backmatter: i.backmatter, text: i.level > 0 ? `${'#'.repeat(i.level)} ${mark}` : mark }));
+		items = items.map((i) => ({ id: i.id, level: i.level, frontmatter: i.frontmatter, backmatter: i.backmatter, sectionType: i.sectionType, text: i.level > 0 ? `${'#'.repeat(i.level)} ${mark}` : mark }));
 	}
 	const canEdit = (author || editor) && !isLocked(row);
 	const held = (author || editor) && (await isHeld(id));
@@ -246,7 +249,8 @@ async function itemsOf(id, conn = db) {
 			title: section.title,
 			level: textItem.level,
 			frontmatter: textItem.frontmatter,
-			backmatter: textItem.backmatter
+			backmatter: textItem.backmatter,
+			sectionType: textItem.sectionType
 		})
 		.from(textItem)
 		.leftJoin(paragraph, eq(paragraph.id, textItem.paragraphId))
@@ -255,7 +259,7 @@ async function itemsOf(id, conn = db) {
 		.orderBy(asc(textItem.position));
 	return rows.map((r) =>
 		r.sectionId
-			? { id: r.sectionId, text: `${'#'.repeat(r.level ?? 1)} ${r.title}`, level: r.level ?? 1, frontmatter: r.frontmatter ?? false, backmatter: r.backmatter ?? false }
+			? { id: r.sectionId, text: `${'#'.repeat(r.level ?? 1)} ${r.title}`, level: r.level ?? 1, frontmatter: r.frontmatter ?? false, backmatter: r.backmatter ?? false, ...(r.sectionType ? { sectionType: r.sectionType } : {}) }
 			: {
 					id: /** @type {string} */ (r.paragraphId),
 					text: r.body ?? '',
@@ -338,7 +342,8 @@ async function writeItems(tx, id, items, uid) {
 		sectionId: i.level > 0 ? i.id : null,
 		level: i.level > 0 ? i.level : null,
 		frontmatter: i.level > 0 && i.frontmatter === true,
-		backmatter: i.level > 0 && i.backmatter === true
+		backmatter: i.level > 0 && i.backmatter === true,
+		sectionType: i.level > 0 ? (i.sectionType ?? null) : null
 	}));
 
 	// rows this text already had are rewritten where their words differ (edits); new ids are

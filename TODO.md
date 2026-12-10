@@ -31,4 +31,7 @@
 - [x] tweak/mardown bullets not new paragraph
 - [ ] feature/outside resources search page organization
 - [x] feature/sortable profile tables
-- [ ] feature/matter-manager
+- [x] feature/matter-manager
+- [ ] bug/text-menu-jamming
+- [ ] feature/input-coercion-for-raw-mode
+- [ ] feature/paragraph splitting

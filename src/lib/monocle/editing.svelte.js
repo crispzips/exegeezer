@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import { appendToSection, moveToGap, sectionBlocks, applyDrop, describeSection, gapIndex, insertAt, moveItem, removeParagraph, removeSection, renameSection } from '#lib/utilities/editText.js';
 import { excerptOf } from './items.js';
+import { addSection, clearMatterTypes, setSectionType } from '#lib/utilities/typedSections.js';
 
 /** @param {number} n @param {string} word */
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -120,6 +121,26 @@ export class Editing {
     };
 
     /**
+     * Paragraphs dragged in the map's preview: moved to a gap, or prepended or appended (merged) to another. Several
+     * keep the order they have in the text; merged, their words are joined with the target's.
+     * @param {{ id: string, targetId: string, place: import('#lib/utilities/editText.js').DropPlace }} drop
+     * @param {string[]} [ids] the paragraphs dragged (the one in `drop` alone, when not given)
+     */
+    moveFromPreview = (drop, ids = [drop.id]) => {
+        const { doc } = this.monocle;
+        const moving = doc.items.filter((p) => ids.includes(p.id) && (p.level ?? 0) === 0 && p.id !== drop.targetId);
+        let next = doc.items;
+        if (moving.length <= 1) next = applyDrop(doc.items, { ...drop, id: moving[0]?.id ?? drop.id }, true);
+        else if (drop.place === 'before' || drop.place === 'after') next = moveToGap(doc.items, moving.map((p) => p.id), drop.place === 'before' ? { before: drop.targetId } : { after: drop.targetId }, 0);
+        else {
+            const gone = new Set(moving.map((p) => p.id));
+            const words = moving.map((p) => p.text);
+            next = doc.items.filter((p) => !gone.has(p.id)).map((p) => (p.id === drop.targetId ? { ...p, text: (drop.place === 'merge-before' ? [...words, p.text] : [p.text, ...words]).join(' ') } : p)).map((p, i) => ({ ...p, originalIndex: i }));
+        }
+        if (next !== doc.items && doc.commit(next)) this.mapChanged = true;
+    };
+
+    /**
      * Something dragged on the map. Paragraphs dropped on a section go at its end; a section dropped on a section is joined
      * to the end of it (see applyDrop); either dropped in a gap lands there.
      * @param {{ kind: 'paragraphs' | 'section', ids: string[], into?: string, before?: string, after?: string, parentId?: string | null }} move
@@ -139,7 +160,30 @@ export class Editing {
     /** @param {{ id: string, kind: 'front' | 'back' | null }} change a top-level section made front matter, back matter, or neither, on the map */
     setMatter = ({ id, kind }) => {
         const { doc } = this.monocle;
-        if (doc.commit(doc.items.map((p) => (p.id === id ? { ...p, frontmatter: kind === 'front', backmatter: kind === 'back' } : p)))) this.mapChanged = true;
+        const marked = doc.items.map((p) => (p.id === id ? { ...p, frontmatter: kind === 'front', backmatter: kind === 'back' } : p));
+        // a section that leaves front and back matter leaves their types behind
+        if (doc.commit(kind === null ? clearMatterTypes(marked, id) : marked)) this.mapChanged = true;
+    };
+
+    /** @param {{ id: string, type: string | null }} change a section given a type (or none) on the map; paratext types only go to top-level sections */
+    setType = ({ id, type }) => {
+        const { doc } = this.monocle;
+        const next = setSectionType(doc.items, id, type);
+        if (next !== doc.items && doc.commit(next)) this.mapChanged = true;
+    };
+
+    /**
+     * A new, empty section made on the map: front matter first, back matter last, a section inside the one given (or at
+     * the top level, after the text).
+     * @param {{ where: 'front' | 'back' | 'text', parentId?: string | null }} make
+     * @returns {string | null} the new section's id
+     */
+    addSectionFromMap = ({ where, parentId = null }) => {
+        const { doc } = this.monocle;
+        const made = addSection(doc.items, where, parentId);
+        if (!doc.commit(made.list)) return null;
+        this.mapChanged = true;
+        return made.id;
     };
 
     /** @param {{ id: string, text: string, title?: string, description?: string }} edit only the fields given change */

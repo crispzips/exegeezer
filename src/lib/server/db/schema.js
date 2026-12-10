@@ -415,6 +415,9 @@ export const textItem = pgTable(
     frontmatter: boolean("frontmatter").default(false).notNull(),
     // top-level sections only: whether the section is back matter (bibliography, appendices...)
     backmatter: boolean("backmatter").default(false).notNull(),
+    // sections only: the section's type (a slug of utilities/sectionTypes.js: abstract, bibliography, argumentative...);
+    // null = untyped. The front and back matter flags above follow it.
+    sectionType: text("section_type"),
   },
   (table) => [
     primaryKey({ columns: [table.textId, table.position] }),

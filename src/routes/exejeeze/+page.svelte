@@ -101,7 +101,7 @@
 <NewTextDialog bind:request={doc.newTextRequest} />
 <TextSettingsModal bind:request={whole.settingsRequest} onsaved={whole.refresh} />
 <TextHeadModal bind:request={whole.headRequest} />
-<MapModal bind:open={edits.mapOpen} writing={editing} onmove={editing ? edits.moveFromMap : undefined} onmatter={editing ? edits.setMatter : undefined} onundo={editing ? doc.undo : undefined} onredo={editing ? doc.redo : undefined} canundo={doc.history.canUndo} canredo={doc.history.canRedo} title={doc.title} paragraphs={editing ? doc.items : doc.shown} onnavigate={edits.goToSection} />
+<MapModal bind:open={edits.mapOpen} markdown={doc.markdown} onrearrange={editing ? edits.moveFromPreview : undefined} writing={editing} onmove={editing ? edits.moveFromMap : undefined} onmatter={editing ? edits.setMatter : undefined} ontype={editing ? edits.setType : undefined} onadd={editing ? edits.addSectionFromMap : undefined} onundo={editing ? doc.undo : undefined} onredo={editing ? doc.redo : undefined} canundo={doc.history.canUndo} canredo={doc.history.canRedo} title={doc.title} paragraphs={editing ? doc.items : doc.shown} onnavigate={edits.goToSection} />
 <OwnTextsDialog bind:open={load.ownTextsOpen} beading={settings.beading} copying={load.copying} onchoose={load.onOwnTextChosen} />
 <OpenSourcesDialog bind:open={load.openSourcesOpen} onchoose={load.onWebTextChosen} />
 <EditModal bind:request={edits.editRequest} list={doc.items} textId={doc.id} commentary={doc.standing.type === 'commentary'} canDistill={doc.standing.access === 'author'} ready={() => doc.queue} onsave={edits.saveEdit} />

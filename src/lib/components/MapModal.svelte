@@ -4,7 +4,9 @@
 	import { ancestorsOf, buildSections } from '#lib/utilities/buildSections.js';
 	import { colorSections, MATTER_COLOR } from '#lib/utilities/sectionColor.js';
 	import MinimapTooltip from '#lib/components/MinimapTooltip.svelte';
+	import ParagraphViewer from '#lib/components/ParagraphViewer.svelte';
 	import { tip as hint } from '#lib/utilities/menuTip.svelte.js';
+	import { TYPE_KINDS, typesOf } from '#lib/utilities/sectionTypes.js';
 
 	/**
 	 * The map: a modal showing the architecture of the whole text as a family tree
@@ -27,11 +29,16 @@
 	 * stack (the layers icon); a double click on a stack spreads it into its paragraphs, and a double click on
 	 * one of those gathers them again. A paragraph with no neighbours is not stacked. A single click on a stack or a
 	 * paragraph shows it in the preview bubble beside the map, linked to it by two thin lines (like a detail
-	 * inset on a map); a stack shows as a carousel of its paragraphs. The text is set in 12 pt, and the bubble scrolls
-	 * when a paragraph is longer. A single click on a section shows all the paragraphs in it (the subsections' too) in the bubble, as a carousel, and does not leave the map.
+	 * inset on a map); a stack shows all its paragraphs, one after another, as in the linear view (`ParagraphViewer`), and the bubble scrolls. A single click on a section shows all the paragraphs in it (the subsections' too) in the bubble, the same way, and does not leave the map.
+	 *
+	 * With `onmatter` (editing) a chosen top-level section can be made front or back matter. With `ontype` a chosen section can be given a type
+	 * (see sectionTypes.js): the types for front and back matter only for a section inside one of them (any depth), the text types for any.
+	 * Types are not tied to front or back matter, and do not change a section's title. With `onadd` a new section can be made on the map.
+	 *
+	 * With `onrearrange` (editing) the paragraphs in the preview can be chosen (a click; with cmd or ctrl several, with shift a range) and dragged, all the chosen ones together: into a gap to move, or onto the first or second half of another paragraph to prepend or append (merge) it. No inserting.
 	 *
 	 * With `onmove` (editing), a paragraph or a stack can be picked up and dragged. Unspreading a stack only changes the
-	 * map (the preview bubble still carries all its paragraphs as a carousel). While something is dragged the open
+	 * map (the preview bubble still lists all its paragraphs). While something is dragged the open
 	 * section stays open until the item is over a different top-level section, which opens in its place; dropping on a section calls `onmove` with the paragraphs'
 	 * ids and the section (sections can be chosen several at a time too, but not together with paragraphs): they are always appended to it, never prepended. Between two bubbles (a violet line shows where) is a gap:
 	 * dropped there they land between them instead. Shift-click and cmd/ctrl-click choose several paragraphs and stacks to carry
@@ -56,7 +63,7 @@
 	 * @type {{
 	 *   open: boolean,
 	 *   title?: string,
-	 *   paragraphs: { id: string, originalIndex: number, text: string, level?: number, frontmatter?: boolean, backmatter?: boolean }[],
+	 *   paragraphs: { id: string, originalIndex: number, text: string, level?: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string }[],
 	 *   onnavigate?: (ids: string[]) => void,
 	 *   mode?: 'navigate' | 'matter' | 'pick',
 	 *   chosen?: string | null,
@@ -67,13 +74,17 @@
 	 *   onhover?: (id: string | null) => void,
 	 *   onmove?: (move: { kind: 'paragraphs' | 'section', ids: string[], into?: string, before?: string, after?: string, parentId?: string | null }) => void,
 	 *   onmatter?: (change: { id: string, kind: 'front' | 'back' | null }) => void,
+	 *   ontype?: (change: { id: string, type: string | null }) => void,
+	 *   onadd?: (make: { where: 'front' | 'back' | 'text', parentId?: string | null }) => string | null | void,
+	 *   markdown?: boolean,
+	 *   onrearrange?: (drop: { id: string, targetId: string, place: 'before' | 'after' | 'merge-before' | 'merge-after' }, ids: string[]) => void,
 	 *   onundo?: () => void,
 	 *   onredo?: () => void,
 	 *   canundo?: boolean,
 	 *   canredo?: boolean
 	 * }}
 	 */
-	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, onundo, onredo, canundo = false, canredo = false, chosen = null, focus = null, onpickitem } = $props();
+	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, ontype, onadd, onundo, onredo, canundo = false, canredo = false, markdown = false, onrearrange, chosen = null, focus = null, onpickitem } = $props();
 	const picking = $derived(mode === 'matter');
 	/** choosing one paragraph, for a bead */
 	const choosing = $derived(mode === 'pick');
@@ -104,8 +115,29 @@
 	/** the top-level section that is open (the others are shown closed): the first, until another is chosen */
 	/** @type {string | null} */
 	let openTop = $state(null);
-	/** which paragraph of a stack the carousel shows */
-	let slide = $state(0);
+	/** the paragraph the preview scrolls to: the one clicked in a spread-out stack */
+	/** @type {string | null} */
+	let spot = $state(null);
+	/** the paragraphs chosen in the preview (click, with cmd or ctrl to add or take away one, with shift for a range), and where a range starts */
+	let previewPicked = $state(new Set());
+	/** @type {string | null} */
+	let pickAnchor = null;
+	/** @param {string} id @param {MouseEvent} e */
+	function pickInPreview(id, e) {
+		const ids = previewParagraphs.map((p) => p.id);
+		if (e.shiftKey && pickAnchor && ids.includes(pickAnchor)) {
+			const a = ids.indexOf(pickAnchor);
+			const b = ids.indexOf(id);
+			previewPicked = new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1));
+			return;
+		}
+		pickAnchor = id;
+		if (e.metaKey || e.ctrlKey) {
+			const next = new Set(previewPicked);
+			if (!next.delete(id)) next.add(id);
+			previewPicked = next;
+		} else previewPicked = previewPicked.size === 1 && previewPicked.has(id) ? new Set() : new Set([id]);
+	}
 	/** what is being dragged: the paragraphs (or the one section) it is made of, where the pointer is (in the stage) and started from (on the screen), and whether it has really started (moved a few px) */
 	/** @type {{ node: MapNode, kind: 'paragraphs' | 'section', ids: string[], count: number, stack: boolean, sectionId: string | null, sectionIds: string[], x: number, y: number, sx: number, sy: number, started: boolean } | null} */
 	let carry = $state(null);
@@ -178,7 +210,7 @@
 	const R_STACK = $derived(full ? 19 : 13); // radius of a stack
 
 	/**
-	 * @typedef {{ kind: 'section' | 'paragraph' | 'stack', key: string, items: { id: string, text: string }[], group: string | null, id: string | null, title: string, depth: number, x: number, y: number, r: number, trail: string[], ids: string[], own: number, size: number, frontmatter: boolean, backmatter: boolean, aside: boolean, open?: boolean, lowGroup?: number, rowTop?: number }} MapNode
+	 * @typedef {{ kind: 'section' | 'paragraph' | 'stack', key: string, items: { id: string, text: string }[], group: string | null, id: string | null, title: string, depth: number, x: number, y: number, r: number, trail: string[], ids: string[], own: number, size: number, sectionType?: string, frontmatter: boolean, backmatter: boolean, aside: boolean, open?: boolean, lowGroup?: number, rowTop?: number }} MapNode
 	 */
 
 	/** The tree laid out: nodes, and the links between a node and its parent. */
@@ -267,6 +299,7 @@
 				r: depth === 1 ? R_MIN_TOP : R_MIN,
 				own,
 				size: 0,
+				sectionType: sec.header.sectionType,
 				frontmatter: depth === 1 && sec.header.frontmatter === true,
 				// back matter and everything inside it is marginalised
 				backmatter: parent.backmatter || (depth === 1 && sec.header.backmatter === true),
@@ -790,7 +823,7 @@
 			const g = n.kind === 'paragraph' ? n.group : null;
 			if (g) {
 				select(g);
-				slide = Math.max(0, graph.nodes.filter((m) => m.group === g).findIndex((m) => m.key === n.key));
+				spot = n.items[0]?.id ?? null;
 			} else select(n.key);
 		}
 	}
@@ -831,7 +864,7 @@
 		if (full && node.kind === 'paragraph' && node.group) {
 			// a paragraph of a spread-out stack: the preview still carries the whole stack, at this paragraph
 			select(node.group);
-			slide = Math.max(0, graph.nodes.filter((m) => m.group === node.group).findIndex((m) => m.key === node.key));
+			spot = node.items[0]?.id ?? null;
 			return;
 		}
 		if (full || node.kind !== 'section') {
@@ -857,7 +890,11 @@
 
 	/** Show a stack or paragraph in the preview bubble. @param {string | null} key */
 	function select(key) {
-		if (key !== selected) slide = 0;
+		if (key !== selected) {
+			spot = null;
+			previewPicked = new Set();
+			pickAnchor = null;
+		}
 		selected = key;
 	}
 
@@ -917,7 +954,8 @@
 		const y1 = Math.max(...ps.map((m) => m.y + m.r));
 		return { ...ps[0], kind: /** @type {const} */ ('stack'), key: selected, items: ps.flatMap((m) => m.items), x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.max(x1 - x0, y1 - y0) / 2 };
 	});
-	let current = $derived(shown ? shown.items[Math.min(slide, shown.items.length - 1)] : undefined);
+	/** what the preview lists: every paragraph of the chosen section, stack or paragraph, one after another, as the linear view draws them */
+	let previewParagraphs = $derived((shown?.items ?? []).map((p, i) => ({ id: p.id, text: p.text, level: 0, originalIndex: i })));
 
 	// the bubble's place beside the map (the lines from the map end at its near corners)
 	let bubble = $state({ x: 0, y: 0, w: 0, h: 0, r: 0 });
@@ -969,7 +1007,7 @@
 </script>
 
 {#snippet stageView()}
-	<div class="relative {column ? (choosing ? '' : 'mt-2') : 'mt-3'} flex min-h-0 flex-1 gap-8">
+	<div class="relative {column ? (choosing ? '' : 'mt-2') : 'mt-3'} flex min-h-0 flex-1 {full && !choosing ? 'gap-2' : 'gap-8'}">
 	<div
 		bind:this={stage}
 		bind:clientWidth={box.w}
@@ -1002,7 +1040,7 @@
 
 					{#each graph.nodes as n (n.key)}
 						{@const rows = n.kind === 'section' && n.depth <= 1 ? labelLines(n) : []}
-						{@const lit = hover === n || n.key === selected || n.key === chosen || n.key === target || picked.has(n.key) || (shown?.key === selected && n.group === selected && n.key === current?.id)}
+						{@const lit = hover === n || n.key === selected || n.key === chosen || n.key === target || picked.has(n.key) || (shown?.key === selected && n.group === selected)}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 						<g
 							role="presentation"
@@ -1078,19 +1116,15 @@
 	</div>
 
 	{#if full && !choosing}
-		<!-- the preview bubble: the chosen stack or paragraph, text in 12 pt -->
-		<aside use:trackBubble class="mt-auto flex h-[min(calc(100%-3.5rem),34rem)] w-[min(24rem,32%)] shrink-0 flex-col rounded-2xl border border-taupe3 bg-taupe1 p-4 shadow-lg">
-			{#if shown && current}
-				{#if shown.items.length > 1}
-					<div class="mb-2 flex shrink-0 items-center justify-center gap-2 text-xs text-grey3">
-						<button type="button" onclick={() => (slide = (slide - 1 + shown.items.length) % shown.items.length)} aria-label="Previous paragraph" class="rounded-md px-2 py-0.5 text-base leading-none text-dark hover:bg-taupe2">‹</button>
-						<span>{slide + 1} of {shown.items.length}</span>
-						<button type="button" onclick={() => (slide = (slide + 1) % shown.items.length)} aria-label="Next paragraph" class="rounded-md px-2 py-0.5 text-base leading-none text-dark hover:bg-taupe2">›</button>
+		<!-- the preview bubble: every paragraph of the chosen section, stack or paragraph, listed as in the linear view -->
+		<aside use:trackBubble class="mt-auto flex h-[min(calc(100%-3.5rem),34rem)] w-[min(28rem,38%)] shrink-0 flex-col overflow-hidden rounded-2xl border border-taupe3 bg-taupe1 p-1 shadow-lg">
+			{#if shown && previewParagraphs.length}
+				<!-- (keyed by what is shown, so each choice starts at the top) -->
+				{#key shown.key}
+					<div class="min-h-0 flex-1">
+						<ParagraphViewer paragraphs={previewParagraphs} {markdown} zoom={0.75} jumpToId={spot} emphasizeFirst={false} compact picked={previewPicked} onpick={pickInPreview} onmove={(drop) => onrearrange?.(drop, previewPicked.has(drop.id) ? [...previewPicked] : [drop.id])} empty="" />
 					</div>
-				{/if}
-				<div class="min-h-0 flex-1 overflow-auto">
-					<p class="text-[12pt] break-words whitespace-pre-wrap text-dark">{current.text}</p>
-				</div>
+				{/key}
 			{:else if shown}
 				<p class="m-auto text-center text-sm text-grey3">{shown.title ? `${shown.title} has` : 'This has'} no paragraphs.</p>
 			{:else}
@@ -1117,6 +1151,21 @@
 						{@render toggle('front', 'Front matter', shown.frontmatter)}
 						{@render toggle('back', 'Back matter', shown.backmatter)}
 					</span>
+				{/if}
+				{#if ontype && shown.id}
+					<!-- a section's type: the types for front and back matter only inside them, the text types anywhere -->
+					<select aria-label="Type of section" use:hint={'Type of section'} value={shown.sectionType ?? ''} onchange={(e) => {
+						ontype?.({ id: /** @type {string} */ (shown?.id), type: e.currentTarget.value || null });
+					}} class="pointer-events-auto ml-1 px-2 py-0.5 text-xs">
+						<option value="">No type</option>
+						{#each TYPE_KINDS as k (k.label)}
+							{#if !k.paratext || shown.aside}
+								<optgroup label={k.label}>
+									{#each typesOf(k.paratext) as t (t.slug)}<option value={t.slug}>{t.label}</option>{/each}
+								</optgroup>
+							{/if}
+						{/each}
+					</select>
 				{/if}
 			</nav>
 		{/if}
@@ -1176,6 +1225,19 @@
 	<div class="flex shrink-0 items-center justify-between">
 		<h2 class="text-base font-semibold">Map of {rootTitle}</h2>
 		<div class="flex items-center gap-1">
+			{#if onadd}
+				<!-- a new, empty section: front matter goes first, back matter last, a section inside the chosen section (or after the text) -->
+				<select aria-label="New section" use:hint={'New section: front matter goes first, back matter last; a section goes inside the chosen section'} value="" onchange={(e) => {
+					const where = /** @type {'front' | 'back' | 'text' | ''} */ (e.currentTarget.value);
+					e.currentTarget.value = '';
+					if (where) onadd?.({ where, parentId: where === 'text' && shown?.kind === 'section' ? shown.id : null });
+				}} class="mr-2 px-2 py-0.5 text-xs">
+					<option value="">New section…</option>
+					<option value="front">Front matter section</option>
+					<option value="back">Back matter section</option>
+					<option value="text">{shown?.kind === 'section' && shown.id ? `Section inside ${shown.title}` : 'Section'}</option>
+				</select>
+			{/if}
 			{#if onundo}
 				<button onclick={onundo} disabled={!canundo} aria-label="Undo" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
 				<button onclick={onredo} disabled={!canredo} aria-label="Redo" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>

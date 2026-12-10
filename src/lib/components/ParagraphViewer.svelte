@@ -900,9 +900,9 @@
 	}
 </script>
 
-<!-- `compact`: a paragraph's number as a big watermark behind it, its digits as tall as the average paragraph; the row clips what does not fit -->
+<!-- `compact`: a paragraph's number as a big watermark behind it, its digits as tall as the average paragraph; the row clips what does not fit. In the minimap it is centred across its paragraph's row. -->
 {#snippet watermark(/** @type {number} */ n, /** @type {boolean} */ mini = false)}
-	<span aria-hidden="true" data-wm-mini={mini ? '' : undefined} class="pointer-events-none absolute inset-y-0 left-1 -z-10 flex items-center font-bold leading-none whitespace-nowrap {mini ? 'text-accent/45' : 'text-taupe3/[37%]'} select-none" style="font-size: {avgH / 0.72}px{mini ? '; clip-path: inset(100%)' : ''}">{n}</span>
+	<span aria-hidden="true" data-wm-mini={mini ? '' : undefined} class="pointer-events-none absolute inset-y-0 -z-10 flex items-center font-bold {mini ? 'inset-x-0 justify-center' : 'left-1'} leading-none whitespace-nowrap {mini ? 'text-accent/45' : 'text-taupe3/[37%]'} select-none" style="font-size: {avgH / 0.72}px{mini ? '; clip-path: inset(100%)' : ''}">{n}</span>
 {/snippet}
 
 <!-- An interstice: the space between two rows (or before the first, after the last) is an element of its own. It is where hovering

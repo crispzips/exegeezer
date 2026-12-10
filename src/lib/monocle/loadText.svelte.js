@@ -3,6 +3,7 @@ import { cleanMarkdown } from '#lib/utilities/cleanMarkdown.js';
 import { splitParagraphs } from '#lib/utilities/splitParagraphs.js';
 import { withoutMatter, matterSections } from '#lib/utilities/matter.js';
 import { danglingCount, insertAt } from '#lib/utilities/editText.js';
+import { bundleDangling } from '#lib/utilities/typedSections.js';
 import { toItems, withFrontmatter } from './items.js';
 import { newStanding } from './document.svelte.js';
 import { Saved } from './saved.svelte.js';
@@ -236,6 +237,8 @@ export class LoadText {
         if (combined[0] && (combined[0].level ?? 0) === 0 && combined.some((p) => (p.level ?? 0) > 0) && danglingCount(combined) > (replacing ? 0 : danglingCount(doc.items))) {
             combined = withFrontmatter(combined);
         }
+        // no paragraph is left dangling: those above the first header (or all of a text with no headers) go into a paragraph bundle
+        combined = bundleDangling(combined);
         // the rights and publication details of what came in are saved with the text (a new text starts with just these)
         doc.pendingDetails = makesNewText ? [...this.details] : [...doc.pendingDetails, ...this.details];
         if (makesNewText) {

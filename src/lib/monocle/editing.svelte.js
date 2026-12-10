@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
 import { appendToSection, moveToGap, sectionBlocks, applyDrop, describeSection, gapIndex, insertAt, moveItem, removeParagraph, removeSection, renameSection } from '#lib/utilities/editText.js';
 import { excerptOf } from './items.js';
-import { addSection, clearMatterTypes, setSectionType } from '#lib/utilities/typedSections.js';
+import { withSectionDetails, newSection, clearMatterTypes, setSectionType } from '#lib/utilities/typedSections.js';
 
 /** @param {number} n @param {string} word */
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -175,13 +175,15 @@ export class Editing {
     /**
      * A new, empty section made on the map: front matter first, back matter last, a section inside the one given (or at
      * the top level, after the text).
-     * @param {{ where: 'front' | 'back' | 'text', parentId?: string | null }} make
+     * With `ids` (paragraphs), the new section holds them, where they are; with `sectionIds`, it holds those sections. `details`
+     * (from the new-section form) give it its title, type, essence and tags.
+     * @param {{ where?: 'front' | 'back' | 'text', parentId?: string | null, ids?: string[], sectionIds?: string[], details?: { title?: string, type?: string | null, essence?: string, tags?: string[] } }} make
      * @returns {string | null} the new section's id
      */
-    addSectionFromMap = ({ where, parentId = null }) => {
+    addSectionFromMap = ({ details, ...make }) => {
         const { doc } = this.monocle;
-        const made = addSection(doc.items, where, parentId);
-        if (!doc.commit(made.list)) return null;
+        const made = newSection(doc.items, make);
+        if (!made || !doc.commit(details ? withSectionDetails(made.list, made.id, details) : made.list)) return null;
         this.mapChanged = true;
         return made.id;
     };

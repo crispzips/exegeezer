@@ -5,7 +5,7 @@ import { SECTION_TYPES, typeOf, isParatext, typesOf } from './sectionTypes.js';
 test('slugs are unique and the two kinds are filled', () => {
 	assert.equal(new Set(SECTION_TYPES.map((t) => t.slug)).size, SECTION_TYPES.length);
 	assert.equal(typesOf(true).length, 22);
-	assert.equal(typesOf(false).length, 6);
+	assert.equal(typesOf(false).length, 7);
 });
 
 test('types are not tied to front or back matter', () => {

@@ -6,6 +6,7 @@ import {
 	linkageTag,
 	persona,
 	personaTag,
+	sectionTag,
 	tag,
 	tagMatchForm,
 	tagSet,
@@ -33,6 +34,7 @@ import { cleanTagName, matchForm } from '#lib/tagNames.js';
  *   text, from a commentary on it)
  * - personae are tagged by their owners alone; any owner of a piece of work may take a tag off it
  * - a beadwork's linkage is part of its content: whoever may change the beadwork tags it
+ * - so is a section's essence and tags (`setSectionTags`): they are written with the text, by whoever may change it
  * - tags belong to nobody. One a user made is deleted as soon as it is on nothing, however that comes about (the
  *   database sees to it), and never while it is on anything; one we imported is never deleted
  * - a user is offered only tags from global sets, so never list the `tag` table to them otherwise
@@ -109,13 +111,15 @@ export async function placeFor(userId, kind, workId) {
 /**
  * The id of the tag of this name, made only if nobody has named it yet: an existing one is used as it is, spelling
  * included.
+ * @param {string} name
+ * @param {Pick<typeof db, 'insert' | 'select'>} [conn] the database or a transaction
  * @returns {Promise<string | null>} null for a blank name
  */
-async function tagNamed(name) {
+async function tagNamed(name, conn = db) {
 	const clean = cleanTagName(name);
 	if (!clean) return null;
-	await db.insert(tag).values({ name: clean }).onConflictDoNothing();
-	const [row] = await db
+	await conn.insert(tag).values({ name: clean }).onConflictDoNothing();
+	const [row] = await conn
 		.select({ id: tag.id })
 		.from(tag)
 		.where(eq(tag.matchName, tagMatchForm(sql`${clean}::text`)));
@@ -254,11 +258,12 @@ const IN_PUBLIC = Symbol('in public');
 const anyones = (/** @type {Tagger} */ who) => who === EVERYONE || who === IN_PUBLIC;
 
 /** a condition on a table of tag links: those put there by whom (in public: those on a public text, and every persona's) */
-const putBy = (/** @type {typeof textTag | typeof personaTag | typeof linkageTag} */ table, /** @type {Tagger} */ who) => {
+const putBy = (/** @type {typeof textTag | typeof personaTag | typeof linkageTag | typeof sectionTag} */ table, /** @type {Tagger} */ who) => {
 	if (who === IN_PUBLIC) {
 		if (table === textTag) return sql`${textTag.textId} in (select id from text where visibility = 'public')`;
 		// (a recanted or burned text's linkages are among the words it withholds)
 		if (table === linkageTag) return sql`${linkageTag.linkageId} in (select l.id from linkage l join text t on t.id = l.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
+		if (table === sectionTag) return sql`${sectionTag.sectionId} in (select i.section_id from text_item i join text t on t.id = i.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
 		return undefined;
 	}
 	return who === EVERYONE ? undefined : eq(table.userId, who);
@@ -324,7 +329,9 @@ const usedBy = (/** @type {Tagger} */ who) =>
 		union all
 		select 1 from ${personaTag} where ${and(eq(personaTag.tagId, tag.id), putBy(personaTag, who))}
 		union all
-		select 1 from ${linkageTag} where ${and(eq(linkageTag.tagId, tag.id), putBy(linkageTag, who))})`;
+		select 1 from ${linkageTag} where ${and(eq(linkageTag.tagId, tag.id), putBy(linkageTag, who))}
+		union all
+		select 1 from ${sectionTag} where ${and(eq(sectionTag.tagId, tag.id), putBy(sectionTag, who))})`;
 
 /**
  * A condition on the `tag` table: the user may rename the tag. It is one of theirs, not from any global set (nor ever
@@ -343,7 +350,10 @@ const renamableBy = (userId) =>
 				where ${personaTag.tagId} = ${tag}.id and ${personaTag.userId} is distinct from ${userId}
 			union all
 			select 1 from ${linkageTag}
-				where ${linkageTag.tagId} = ${tag}.id and ${linkageTag.userId} is distinct from ${userId})`
+				where ${linkageTag.tagId} = ${tag}.id and ${linkageTag.userId} is distinct from ${userId}
+			union all
+			select 1 from ${sectionTag}
+				where ${sectionTag.tagId} = ${tag}.id and ${sectionTag.userId} is distinct from ${userId})`
 	);
 
 /**
@@ -419,7 +429,7 @@ export function useInstead(userId, tagId, otherId, name) {
 			)
 			.for('key share');
 		if (!other || otherId === tagId) return 'gone';
-		for (const table of [textTag, personaTag, linkageTag]) {
+		for (const table of [textTag, personaTag, linkageTag, sectionTag]) {
 			const uses = and(eq(table.tagId, tagId), eq(table.userId, userId));
 			const rows = await tx.select().from(table).where(uses);
 			if (!rows.length) continue;
@@ -546,7 +556,7 @@ async function tagDetail(who, tagId) {
 		.where(and(eq(tag.id, tagId), usedBy(who)));
 	if (!row) return null;
 	const first = await Promise.all(
-		[textTag, personaTag, linkageTag].map(async (table) => {
+		[textTag, personaTag, linkageTag, sectionTag].map(async (table) => {
 			const [{ at }] = await db
 				.select({ at: min(table.createdAt) })
 				.from(table)
@@ -686,4 +696,53 @@ export async function searchGlobalTags(query, limit = 8) {
 				: null;
 		return { id: row.id, name: row.name, set: row.set, broader: row.broader, covers };
 	});
+}
+
+/**
+ * Make the tags on sections what the names given say: each section's tags are those names (one tag of each name, made if
+ * need be), put there by `userId`; any other tag it had comes off. Written with the text, inside its transaction.
+ * @param {Pick<typeof db, 'insert' | 'select' | 'delete'>} tx
+ * @param {string} userId
+ * @param {Map<string, string[]>} named section id -> the names of its tags
+ */
+export async function setSectionTags(tx, userId, named) {
+	for (const [sectionId, names] of named) {
+		/** @type {Set<string>} */
+		const want = new Set();
+		for (const name of names) {
+			const id = await tagNamed(name, tx);
+			if (id) want.add(id);
+		}
+		const had = await tx.select({ tagId: sectionTag.tagId }).from(sectionTag).where(eq(sectionTag.sectionId, sectionId));
+		const haveIds = new Set(had.map((r) => r.tagId));
+		const add = [...want].filter((id) => !haveIds.has(id));
+		const drop = [...haveIds].filter((id) => !want.has(id));
+		if (add.length) await tx.insert(sectionTag).values(add.map((tagId) => ({ sectionId, tagId, userId }))).onConflictDoNothing();
+		if (drop.length) await tx.delete(sectionTag).where(and(eq(sectionTag.sectionId, sectionId), inArray(sectionTag.tagId, drop)));
+	}
+}
+
+/**
+ * The names of the tags on each of these sections.
+ * @param {Pick<typeof db, 'select'>} conn
+ * @param {string[]} sectionIds
+ * @returns {Promise<Map<string, string[]>>} section id -> names, in alphabetical order; no entry for one with none
+ */
+export async function sectionTagNames(conn, sectionIds) {
+	/** @type {Map<string, string[]>} */
+	const each = new Map();
+	if (!sectionIds.length) return each;
+	const rows = await conn
+		.select({ sectionId: sectionTag.sectionId, name: tag.name })
+		.from(sectionTag)
+		.innerJoin(tag, eq(tag.id, sectionTag.tagId))
+		.where(inArray(sectionTag.sectionId, sectionIds))
+		.groupBy(sectionTag.sectionId, tag.name)
+		.orderBy(sql`lower(${tag.name})`);
+	for (const { sectionId, name } of rows) {
+		const list = each.get(sectionId);
+		if (list) list.push(name);
+		else each.set(sectionId, [name]);
+	}
+	return each;
 }

@@ -6,6 +6,7 @@
 	import MinimapTooltip from '#lib/components/MinimapTooltip.svelte';
 	import ParagraphViewer from '#lib/components/ParagraphViewer.svelte';
 	import { tip as hint } from '#lib/utilities/menuTip.svelte.js';
+	import NewSectionForm from '#lib/components/NewSectionForm.svelte';
 	import { TYPE_KINDS, typesOf } from '#lib/utilities/sectionTypes.js';
 
 	/**
@@ -75,7 +76,7 @@
 	 *   onmove?: (move: { kind: 'paragraphs' | 'section', ids: string[], into?: string, before?: string, after?: string, parentId?: string | null }) => void,
 	 *   onmatter?: (change: { id: string, kind: 'front' | 'back' | null }) => void,
 	 *   ontype?: (change: { id: string, type: string | null }) => void,
-	 *   onadd?: (make: { where: 'front' | 'back' | 'text', parentId?: string | null }) => string | null | void,
+	 *   onadd?: (make: { where?: 'front' | 'back' | 'text', parentId?: string | null, ids?: string[], sectionIds?: string[], details?: { title?: string, type?: string | null, essence?: string, tags?: string[] } }) => string | null | void,
 	 *   markdown?: boolean,
 	 *   onrearrange?: (drop: { id: string, targetId: string, place: 'before' | 'after' | 'merge-before' | 'merge-after' }, ids: string[]) => void,
 	 *   onundo?: () => void,
@@ -957,6 +958,23 @@
 	/** what the preview lists: every paragraph of the chosen section, stack or paragraph, one after another, as the linear view draws them */
 	let previewParagraphs = $derived((shown?.items ?? []).map((p, i) => ({ id: p.id, text: p.text, level: 0, originalIndex: i })));
 
+	/**
+	 * What a new section would be made from: the chosen section, or the chosen paragraphs (several picked on the map or in the
+	 * preview, or the paragraph or stack in the preview); none when nothing of the kind is chosen
+	 * @type {{ kind: 'section', id: string } | { kind: 'sections', ids: string[] } | { kind: 'paragraphs', ids: string[] } | null}
+	 */
+	/** what the new-section form is open for (see NewSectionForm) */
+	let newSectionRequest = $state(null);
+	let makeFrom = $derived.by(() => {
+		if (previewPicked.size) return { kind: /** @type {const} */ ('paragraphs'), ids: [...previewPicked] };
+		const nodes = picked.size ? graph.nodes.filter((m) => picked.has(m.key)) : shown ? [shown] : [];
+		const secs = nodes.filter((m) => m.kind === 'section' && m.id);
+		if (secs.length === 1 && secs.length === nodes.length) return { kind: /** @type {const} */ ('section'), id: /** @type {string} */ (secs[0].id) };
+		if (secs.length > 1 && secs.length === nodes.length) return { kind: /** @type {const} */ ('sections'), ids: secs.map((m) => /** @type {string} */ (m.id)) };
+		if (nodes.length && !secs.length) return { kind: /** @type {const} */ ('paragraphs'), ids: nodes.flatMap((m) => m.items.map((p) => p.id)) };
+		return null;
+	});
+
 	// the bubble's place beside the map (the lines from the map end at its near corners)
 	let bubble = $state({ x: 0, y: 0, w: 0, h: 0, r: 0 });
 	/** @param {HTMLElement} node */
@@ -1225,18 +1243,14 @@
 	<div class="flex shrink-0 items-center justify-between">
 		<h2 class="text-base font-semibold">Map of {rootTitle}</h2>
 		<div class="flex items-center gap-1">
-			{#if onadd}
-				<!-- a new, empty section: front matter goes first, back matter last, a section inside the chosen section (or after the text) -->
-				<select aria-label="New section" use:hint={'New section: front matter goes first, back matter last; a section goes inside the chosen section'} value="" onchange={(e) => {
-					const where = /** @type {'front' | 'back' | 'text' | ''} */ (e.currentTarget.value);
-					e.currentTarget.value = '';
-					if (where) onadd?.({ where, parentId: where === 'text' && shown?.kind === 'section' ? shown.id : null });
-				}} class="mr-2 px-2 py-0.5 text-xs">
-					<option value="">New section…</option>
-					<option value="front">Front matter section</option>
-					<option value="back">Back matter section</option>
-					<option value="text">{shown?.kind === 'section' && shown.id ? `Section inside ${shown.title}` : 'Section'}</option>
-				</select>
+			{#if onadd && makeFrom}
+				<!-- a new section: inside the chosen section (at its end), or around the chosen paragraphs, where they are -->
+				<button type="button" use:hint={makeFrom.kind === 'section' ? 'Create a new section inside the chosen section, after its others' : makeFrom.kind === 'sections' ? 'Create a new section holding the chosen sections, where the first is' : 'Create a new section holding the chosen paragraphs, where they are'} onclick={() => {
+					const f = makeFrom;
+					if (!f) return;
+					// the form asks for its type, title, essence and tags before it is made
+					newSectionRequest = f.kind === 'section' ? { where: 'text', parentId: f.id } : f.kind === 'sections' ? { sectionIds: f.ids } : { ids: f.ids };
+				}} class="mr-2 rounded-md bg-accent px-2 py-0.5 text-xs text-on-accent hover:bg-accent/75">Create new section</button>
 			{/if}
 			{#if onundo}
 				<button onclick={onundo} disabled={!canundo} aria-label="Undo" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
@@ -1248,5 +1262,11 @@
 
 
 	{@render stageView()}
+	<NewSectionForm bind:request={newSectionRequest} {paragraphs} onsubmit={(make) => {
+		onadd?.(make);
+		picked = new Set();
+		previewPicked = new Set();
+		selected = null;
+	}} />
 </dialog>
 {/if}

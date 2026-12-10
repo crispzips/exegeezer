@@ -34,4 +34,6 @@
 - [x] feature/matter-manager
 - [ ] bug/text-menu-jamming
 - [ ] feature/input-coercion-for-raw-mode
-- [ ] feature/paragraph splitting
+- [ ] feature/paragraph-splitting
+- [ ] feature/make map its own view
+- [ ] feature/universal tag search and select system

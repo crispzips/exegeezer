@@ -7,7 +7,7 @@
  *     frontispiece, dedication, epigraph, list of figures, list of tables, list of abbreviations, foreword, index,
  *     glossary, bibliography, list of research sites, appendix, endnotes
  *   text types (for any section): introductory, contextualizing, argumentative, historiographic / discursive,
- *     evidentiary, color-commentative
+ *     evidentiary, color-commentative, paragraph bundle (loose paragraphs: see typedSections.js)
  *
  * A section's type is kept as a `sectionType` slug on its header. A type does not change the section's title, which
  * stays its header text.
@@ -46,8 +46,13 @@ export const SECTION_TYPES = Object.freeze([
 	{ slug: 'argumentative', label: 'Argumentative', paratext: false },
 	{ slug: 'historiographic', label: 'Historiographic / discursive', paratext: false },
 	{ slug: 'evidentiary', label: 'Evidentiary', paratext: false },
-	{ slug: 'color-commentative', label: 'Color-commentative', paratext: false }
+	{ slug: 'color-commentative', label: 'Color-commentative', paratext: false },
+	// holds paragraphs that belong to no section of their own (dangling ones, or those left behind when others are made a section)
+	{ slug: 'paragraph-bundle', label: 'Paragraph bundle', paratext: false }
 ]);
+
+/** The type of a section that only holds loose paragraphs. */
+export const BUNDLE_TYPE = 'paragraph-bundle';
 
 /** The kinds of type in the order a chooser shows them, with their names. */
 export const TYPE_KINDS = /** @type {readonly { paratext: boolean, label: string }[]} */ (

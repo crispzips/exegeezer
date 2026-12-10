@@ -365,6 +365,8 @@ export const paragraph = pgTable("paragraph", {
 export const section = pgTable("section", {
   id: uuid("id").primaryKey().defaultRandom(),
   title: text("title").notNull(),
+  // a few words on what the section is for (null = none); its tags are in `section_tag`
+  essence: text("essence"),
 });
 
 // A distillate: a paragraph's or a section's gist in a sentence (a section's in 1 or 3), written by one of the authors of
@@ -926,6 +928,27 @@ export const personaTag = pgTable(
   ],
 );
 
+// A section's tags are part of its content, like its essence: whoever may change a text that holds the section tags it, and
+// any of them may take a tag off.
+export const sectionTag = pgTable(
+  "section_tag",
+  {
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => section.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("section_tag_idx").on(table.sectionId, table.tagId, table.userId),
+    index("section_tag_tagId_idx").on(table.tagId),
+    index("section_tag_userId_idx").on(table.userId),
+  ],
+);
+
 export const linkageTag = pgTable(
   "linkage_tag",
   {
@@ -953,6 +976,6 @@ export const tagSetMember = pgView("tag_set_member", {
   select tag_set_id, tag_id from tag_set_tag
   union
   select s.id as tag_set_id, applied.tag_id from tag_set s
-    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag) applied
+    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag union select user_id, tag_id from section_tag) applied
       on applied.user_id = s.owner_id
 `);

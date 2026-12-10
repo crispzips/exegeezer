@@ -1,9 +1,9 @@
 /** Plain helpers on a text's list of paragraphs and section headers. */
 
 /** The list as it is sent to the database and compared against what was last saved.
- * @param {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string }[]} list */
+ * @param {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[] }[]} list */
 export const toItems = (list) =>
-    list.map(({ id, text, level, frontmatter, backmatter, sectionType, title, description }) => ({
+    list.map(({ id, text, level, frontmatter, backmatter, sectionType, title, description, tags }) => ({
         id,
         text,
         level,
@@ -11,7 +11,9 @@ export const toItems = (list) =>
         backmatter: !!backmatter,
         ...(level > 0 && sectionType ? { sectionType } : {}),
         ...(level === 0 && title ? { title } : {}),
-        ...(level === 0 && description ? { description } : {})
+        // (a section's description is its essence)
+        ...(description ? { description } : {}),
+        ...(level > 0 && tags?.length ? { tags } : {})
     }));
 
 /**

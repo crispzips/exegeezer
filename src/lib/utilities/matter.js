@@ -1,3 +1,5 @@
+import { BUNDLE_TYPE } from '#lib/utilities/sectionTypes.js';
+
 /**
  * Front and back matter: top-level sections flagged `frontmatter` / `backmatter` on import
  * (a title page, a bibliography, appendices...). They stay in the text, but the views, their
@@ -6,12 +8,14 @@
  *
  * A flagged header hides everything up to the next header of the same or a higher level.
  *
- * @template {{ level?: number, frontmatter?: boolean, backmatter?: boolean }} P
+ * A paragraph bundle's header (see typedSections.js) is left out too, so its paragraphs read on from what is before them.
+ *
+ * @template {{ level?: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string }} P
  * @param {P[]} paragraphs
  * @returns {P[]}
  */
 export function withoutMatter(paragraphs) {
-	if (!paragraphs.some((p) => (p.level ?? 0) > 0 && (p.frontmatter || p.backmatter))) return paragraphs;
+	if (!paragraphs.some((p) => (p.level ?? 0) > 0 && (p.frontmatter || p.backmatter || p.sectionType === BUNDLE_TYPE))) return paragraphs;
 	/** @type {P[]} */
 	const out = [];
 	/** level of the flagged section being skipped, or 0 */
@@ -20,6 +24,8 @@ export function withoutMatter(paragraphs) {
 		const level = p.level ?? 0;
 		if (hiding && level > 0 && level <= hiding) hiding = 0;
 		if (hiding) continue;
+		// a paragraph bundle's header is not shown: its paragraphs read on from what is before them
+		if (level > 0 && p.sectionType === BUNDLE_TYPE && !p.frontmatter && !p.backmatter) continue;
 		if (level > 0 && (p.frontmatter || p.backmatter)) {
 			hiding = level;
 			continue;

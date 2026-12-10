@@ -515,6 +515,9 @@
 	/** a header level's shade depth, counted from where the colour coding starts (negative above it)
 	 * @param {number} lv @param {number[]} present */
 	const shadeOf = (lv, present) => present.indexOf(lv) - present.indexOf(tintLevel);
+	/** the deepest shade depth there is, so the darkest level is the same shade however many levels are present
+	 * @param {number[]} present */
+	const shadeMax = (present) => Math.max(present.length - 1 - present.indexOf(tintLevel), 0);
 	/** the header the reader is under (table of contents) */
 	/** @type {string | null} */
 	let tocHere = $state(null);
@@ -528,7 +531,7 @@
 		return heads.map((p) => {
 			const level = p.level ?? 1;
 			if (level === tintLevel) chapter++;
-			return { id: p.id, level, color: level < tintLevel ? 'var(--color-taupe4)' : sectionColor(Math.max(chapter, 0), shadeOf(level, present)), title: p.text.replace(/^#{1,6}\s+/, '').replace(/[*_`]/g, '') };
+			return { id: p.id, level, color: level < tintLevel ? 'var(--color-taupe4)' : sectionColor(Math.max(chapter, 0), shadeOf(level, present), shadeMax(present)), title: p.text.replace(/^#{1,6}\s+/, '').replace(/[*_`]/g, '') };
 		});
 	});
 	/** the table of contents drawn as the tree view's indented tree: one row a header, each hung from the nearest header above it
@@ -710,7 +713,7 @@
 						h: hPct,
 						lane: laneOf.get(lv) ?? 0,
 						minor: false,
-						color: lv < tintLevel ? null : sectionColor(Math.max(tintIndex, 0), shadeOf(lv, present)),
+						color: lv < tintLevel ? null : sectionColor(Math.max(tintIndex, 0), shadeOf(lv, present), shadeMax(present)),
 						title: band.title,
 						bandTop: band.top,
 						bandH: band.h,

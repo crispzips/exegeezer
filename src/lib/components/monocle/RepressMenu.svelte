@@ -73,7 +73,7 @@
 />
 
 <div bind:this={box} class="inline-flex">
-    <button role="menuitem" onclick={toggle} aria-label="Repress text" aria-haspopup="menu" aria-expanded={open} use:tip={open ? '' : 'Repress text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2 {open ? 'bg-taupe3' : ''}"><EyeSlash /></button>
+    <button role="menuitem" data-help-for="whole-text-menu repress-text repressing" onclick={toggle} aria-label="Repress text" aria-haspopup="menu" aria-expanded={open} use:tip={open ? '' : 'Repress text'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2 {open ? 'bg-taupe3' : ''}"><EyeSlash /></button>
     {#if open}
         <div role="menu" aria-label="Repress text" class="raised fixed z-[60] flex w-72 flex-col rounded-md py-1 text-sm shadow-lg" style="top: {at.top}px; left: {at.left}px">
             {#if failed}

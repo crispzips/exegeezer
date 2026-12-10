@@ -69,12 +69,26 @@ There is no chat: people communicate only through texts and commentaries.`
 		id: 'tabs',
 		parent: 'superscript',
 		title: 'Tabs',
-		terms: ['tab', 'tabs'],
+		terms: ['tab', 'tabs', 'new tab', 'close tab'],
 		body: `Up to ten texts are open at once, each in its own tab. Only the three most recently used keep their words in memory; the others (shown in italics) are saved and load again when you open them.
 
-The **+** opens an empty tab, which offers to start a new text or load one. Closing a tab never loses anything: the text stays saved.
+The **+** at the end of the strip (*New tab*) opens an empty tab, which offers to start a new text or load one. The **×** on a tab (*Close tab*) closes it, and closing a tab never loses anything: the text stays saved.
 
 This Help is a tab too. It opens when you follow a link to it, and closing it leaves your texts as they were.`
+	},
+	{
+		id: 'load-text',
+		parent: 'superscript',
+		title: 'Load text',
+		terms: ['load text', 'load'],
+		body: `The button at the top of the menu column that puts a text into the open tab: one of your own, or one from the web. It is not offered while there is no text to load into, and it does nothing in a published text (which can't be changed) or while [commenting](#help-mode-commenting). Signed out, it is closed.`
+	},
+	{
+		id: 'map',
+		parent: 'superscript',
+		title: 'Map',
+		terms: ['map'],
+		body: `Opens a map of the whole text, to see where you are in it and to jump to a place. In [writing](#help-mode-writing) the map is also a place to work: its icon turns into a compass, and paragraphs and sections can be moved on it. In [beading](#help-beading-interface) the map shows the whole board of tiles.`
 	},
 	{
 		id: 'views',
@@ -98,11 +112,32 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		body: `The interface for non-linear texts: a board of tiles with a [bead](#help-beads) on each. A beadwork is begun by choosing the shape of its tiles, which it keeps for good: [hexadic](#help-view-hexadic), [triadic](#help-view-triadic) or [tetradic](#help-view-tetradic). See also [Beads and linkages](#help-beads) and [fog](#help-fog).`
 	},
 	{
+		id: 'beading-menu',
+		parent: 'beading-interface',
+		title: 'Beading menu',
+		terms: ['zoom in', 'zoom out', 'show every bead'],
+		body: `In beading the menu has the [Map](#help-map) button and three buttons for the board: **Zoom in** and **Zoom out** change how large the tiles are, and **Show every bead** fits the whole board on the page. They appear once a beadwork is open.`
+	},
+	{
 		id: 'view-linear',
 		parent: 'stringing',
 		title: 'Linear view',
 		terms: ['linear view'],
-		body: `The text from beginning to end, as one column of paragraphs, with comments beside them (they can be flipped to the other side). A Zoom slider in the menu makes the text smaller or larger.`
+		body: `The text from beginning to end, as one column of paragraphs, with comments beside them (they can be flipped to the other side). The menu has two settings for it, [Zoom](#help-zoom) and the [Table of contents](#help-table-of-contents).`
+	},
+	{
+		id: 'zoom',
+		parent: 'view-linear',
+		title: 'Zoom',
+		terms: ['zoom'],
+		body: 'The magnifying glass under the view button in the linear view. It opens a vertical slider, with a tick for each step, that makes the whole text (words, comments and all) smaller toward the bottom and larger toward the top. It is not [text appearance](#help-text-appearance), which changes only how the words are set.'
+	},
+	{
+		id: 'table-of-contents',
+		parent: 'view-linear',
+		title: 'Table of contents',
+		terms: ['table of contents', 'contents'],
+		body: 'The button under the Zoom in the linear view. It shows or hides a table of contents to the left of the text, listing its headers, indented by level, with the one in view marked; each is a link to its place.'
 	},
 	{
 		id: 'view-hierarchical',
@@ -125,7 +160,14 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'stringing',
 		title: 'Tree view',
 		terms: ['tree view'],
-		body: `The text's hierarchy drawn as a tree. The Layout button in the menu chooses how it is drawn. Click a paragraph to select it; hold Cmd or Ctrl to select several. Sections can be folded and unfolded.`
+		body: `The text's hierarchy drawn as a tree. The [Layout](#help-tree-layout) button in the menu chooses how it is drawn. Click a paragraph to select it; hold Cmd or Ctrl to select several. Sections can be folded and unfolded.`
+	},
+	{
+		id: 'tree-layout',
+		parent: 'view-tree',
+		title: 'Layout',
+		terms: ['layout', 'zoomable icicle', 'cascaded treemap', 'tangled tree', 'indented tree', 'cluster tree'],
+		body: `The button under the view button in the tree view, showing the icon of the layout in use. Clicking it lists the layouts to choose from, and choosing one closes the list: a *zoomable icicle*, a *cascaded treemap*, a *tangled tree*, an *indented tree* or a *cluster tree*. Each draws the same hierarchy; the choice is remembered.`
 	},
 	{
 		id: 'view-hexadic',
@@ -160,21 +202,99 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'modes',
 		title: 'Reading mode',
 		terms: ['reading mode'],
-		body: 'The default. The text can be read but not changed (double-click a paragraph to start writing in it). The menu offers *Revert reading progress*, which clears what you have read of a text.'
+		body: 'The default. The text can be read but not changed (double-click a paragraph to start writing in it). The menu offers [Revert reading progress](#help-revert-progress).'
+	},
+	{
+		id: 'revert-progress',
+		parent: 'mode-reading',
+		title: 'Revert reading progress',
+		terms: ['revert reading progress', 'reading progress'],
+		body: 'The button under the mode button in reading mode, in every view: it clears what you have read of the text, so that you can start again. It is greyed out when there is nothing to clear. In a beadwork in the [fog](#help-fog) it also covers the beads again.'
 	},
 	{
 		id: 'mode-writing',
 		parent: 'modes',
 		title: 'Writing mode',
 		terms: ['writing mode'],
-		body: 'Paragraphs and sections can be added, edited, moved and deleted, and the menu gains Undo and Redo. It needs a text to be open, and a published text can\'t be written in: it can only be repressed.'
+		body: 'Paragraphs and sections can be added, edited, moved and deleted, and the menu gains [Undo and Redo](#help-undo-redo). It needs a text to be open, and a published text can\'t be written in: it can only be repressed.'
+	},
+	{
+		id: 'undo-redo',
+		parent: 'mode-writing',
+		title: 'Undo and Redo',
+		terms: ['undo', 'redo'],
+		body: 'The two buttons under the mode button in writing mode. **Undo** takes back the last change to the text, one at a time, and **Redo** puts back what was undone. Each is greyed out when there is nothing to do.'
 	},
 	{
 		id: 'mode-commenting',
 		parent: 'modes',
 		title: 'Commenting mode',
 		terms: ['commenting mode'],
-		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting.'
+		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting. See also [Picked paragraphs](#help-picked-paragraphs).'
+	},
+	{
+		id: 'picked-paragraphs',
+		parent: 'mode-commenting',
+		title: 'Picked paragraphs',
+		terms: ['picked paragraphs'],
+		body: 'Once paragraphs are picked, a bar at the top of the text says how many, with a **Comment** button, which opens the comment to write, and a **×** (Esc does the same) that clears the picks.'
+	},
+	{
+		id: 'text-appearance',
+		parent: 'superscript',
+		title: 'Text appearance',
+		terms: ['text appearance', 'font size', 'line spacing', 'kerning', 'side margins', 'paragraph spacing', 'emphasis'],
+		body: `The button under the mode button (in stringing, in every mode and view) that opens how the words are set. Each setting is a button that opens a vertical slider:
+
+- **Font size**
+- **Line spacing**
+- **Kerning**: the space between letters
+- **Side margins**: how much of the page is left empty on each side of the text
+- **Paragraph spacing**: the space above and below each paragraph (linear view only)
+
+Under them, the **Aa** button turns on emphasis of each paragraph's first sentence, and the **↺** button goes back to how the text looked when you opened it. These settings are about how a text looks to you; they never change the text. For making the whole text larger, see [Zoom](#help-zoom).`
+	},
+	{
+		id: 'whole-text-menu',
+		parent: 'superscript',
+		title: 'Whole-text menu',
+		terms: ['whole-text menu'],
+		body: `The row of buttons after the title and byline above the text. They act on the whole text, and which of them you are offered depends on what you are to it (author, editor or reader) and where it stands. The **info** button, [About this text](#help-about-text), is always there. The others are [Text settings](#help-text-settings), [Fork text](#help-fork-text), [Delete text](#help-delete-text), [Wipe clean](#help-wipe-clean) and [Repress text](#help-repress-text). The tag *recanted* or *burned* beside them says what has been done to a publication.`
+	},
+	{
+		id: 'about-text',
+		parent: 'whole-text-menu',
+		title: 'About this text',
+		terms: ['about this text'],
+		body: `Opens a window with the text's details (its head, or metadata). Anyone who may read the text may open it, whatever has become of the text's words, and nothing in it can be changed there.`
+	},
+	{
+		id: 'fork-text',
+		parent: 'whole-text-menu',
+		title: 'Fork text',
+		terms: ['fork text', 'fork'],
+		body: `Makes a copy of the text, named *COPYOF--* and its title, and shows the copy in place of the original. The copy keeps the text's licence. It is offered to the authors of a public text, never of a private one.`
+	},
+	{
+		id: 'delete-text',
+		parent: 'whole-text-menu',
+		title: 'Delete text',
+		terms: ['delete text', 'propose deleting'],
+		body: 'Deletes the text, after asking. An editor can only propose it, and the authors decide. A published text is never deleted, only [repressed](#help-repressing), and neither is one held as a bead in a beadwork.'
+	},
+	{
+		id: 'wipe-clean',
+		parent: 'whole-text-menu',
+		title: 'Wipe clean',
+		terms: ['wipe clean'],
+		body: 'Empties the text of everything in it, but keeps the text itself, with its title and settings. Only an author can, only before the text is published, and not while commenting.'
+	},
+	{
+		id: 'repress-text',
+		parent: 'whole-text-menu',
+		title: 'Repress text',
+		terms: ['repress text'],
+		body: 'The crossed-out eye, offered where a text can be [repressed](#help-repressing). It lists what is open to you: to recant, to derecant, to burn, or, for a co-authored text, to renounce your authorship (or to undo that). An editor proposes, and a co-author requests.'
 	},
 	{
 		id: 'text-settings',
@@ -314,7 +434,7 @@ Users a text was circulated to with the comment privilege count as invited. Edit
 - **Fog**: only the beads marked as [initial tiles](#help-initial-tiles) are seen at first. Once a reader has read a bead, the beads next to it (sharing a side) are unshrouded.
 - **Heavy fog**: like fog, but a read bead unshrouds only the neighbours it has a linkage with.
 
-Which beads a reader sees is worked out from the beads they have read, and it isn't stored. A beadwork's authors and editors see every bead. A reader can start again with *Revert reading progress* in the menu.`
+Which beads a reader sees is worked out from the beads they have read, and it isn't stored. A beadwork's authors and editors see every bead. A reader can start again with [Revert reading progress](#help-revert-progress) in the menu.`
 	},
 	{
 		id: 'initial-tiles',
@@ -331,6 +451,38 @@ Which beads a reader sees is worked out from the beads they have read, and it is
 		body: 'A beadwork is a board of tiles, each holding a bead: a text or a paragraph. Linkages join beads that belong together. A reader\'s visits to beads are what *reading progress* counts.'
 	}
 ];
+
+/**
+ * The keyword index, an appendix: every term that links to a section (see `terms`), in alphabetical order, each a link to the
+ * section it opens. It is made from the sections' terms, so it can't fall behind them. Each letter is a section of its own, inside
+ * the appendix, so that it is in the contents.
+ */
+SECTIONS.push({
+	id: 'keyword-index',
+	parent: null,
+	title: 'Appendix: Keyword index',
+	terms: [],
+	body: `Every keyword that the Help explains, in alphabetical order by letter, each linking to its section. Where the keyword is not the section's name, the name follows it in brackets.`
+});
+{
+	/** @type {Map<string, { term: string, section: DocSection }[]>} */
+	const byLetter = new Map();
+	const entries = SECTIONS.flatMap((section) => section.terms.map((term) => ({ term, section })));
+	entries.sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
+	for (const e of entries) {
+		const letter = e.term[0].toUpperCase();
+		byLetter.set(letter, [...(byLetter.get(letter) ?? []), e]);
+	}
+	for (const [letter, list] of byLetter) {
+		SECTIONS.push({
+			id: `keyword-index-${letter.toLowerCase()}`,
+			parent: 'keyword-index',
+			title: letter,
+			terms: [],
+			body: list.map(({ term, section }) => `- [${term}${term.toLowerCase() === section.title.toLowerCase() ? '' : ` (${section.title})`}](#help-${section.id})`).join('\n')
+		});
+	}
+}
 
 /**
  * The sections in the order of the contents (each followed by its children), each with how deep it is and the titles of the

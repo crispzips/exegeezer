@@ -405,6 +405,14 @@ body {
 /* every icon is drawn in taupe5 (the icons paint with currentColor) */
 svg[fill="currentColor"] { color: var(--color-taupe5); }
 
+/* An interface component that the Help section being read describes: ringed in the accent, pulsing (see help.highlight) */
+@keyframes help-pulse {
+	0%, 100% { box-shadow: 0 0 0 2px var(--color-accent), 0 0 0 4px transparent; }
+	50% { box-shadow: 0 0 0 2px var(--color-accent), 0 0 0 7px color-mix(in srgb, var(--color-accent) 35%, transparent); }
+}
+[data-help-lit] { animation: help-pulse 1.4s ease-in-out infinite; border-radius: 0.375rem; }
+@media (prefers-reduced-motion: reduce) { [data-help-lit] { animation: none; box-shadow: 0 0 0 2px var(--color-accent); } }
+
 /* a button that pops in: grows from a little smaller with a slight overshoot */
 @keyframes pop-in {
 	from { transform: scale(0.6); opacity: 0; }

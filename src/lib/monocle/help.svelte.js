@@ -20,6 +20,22 @@ class Help {
 		for (const d of document.querySelectorAll('dialog[open]')) /** @type {HTMLDialogElement} */ (d).close();
 		await this.opener(id);
 	};
+
+	/** the section whose keyword is being hovered or focused in the Help text: its components are lit
+	 * @type {string | null} */
+	hovered = $state(null);
+
+	/**
+	 * Light up the interface components that a section describes: each carries `data-help-for` (the ids of the
+	 * sections that mention it) and gets `data-help-lit`, which app.css draws as a pulsing accent ring. Call with null to put them out.
+	 * @param {string | null} section the id of the section whose keyword is hovered
+	 */
+	highlight = (section) => {
+		for (const el of document.querySelectorAll('[data-help-for]')) {
+			const lit = !!section && /** @type {HTMLElement} */ (el).dataset.helpFor?.split(' ').includes(section);
+			el.toggleAttribute('data-help-lit', !!lit);
+		}
+	};
 }
 
 export const help = new Help();

@@ -35,6 +35,26 @@
     const monocle = new Monocle(() => data);
     const { doc, tabs, edits, load, settings, commenting, rally, whole, beading } = monocle;
     const editing = $derived(settings.editing);
+
+    // in the Help tab, hovering (or focusing) a keyword that links to a section rings the interface components it describes
+    $effect(() => {
+        // (read here so that a menu that changes with the mode or view is lit again when it appears)
+        void [settings.mode, settings.view, tabs.list.length];
+        const id = doc.help ? help.hovered : null;
+        queueMicrotask(() => help.highlight(id));
+        // (and a component that appears later, such as a slider in a submenu that was opened, is lit as it arrives)
+        let frame = 0;
+        const watcher = id ? new MutationObserver(() => (frame ||= requestAnimationFrame(() => ((frame = 0), help.highlight(id))))) : null;
+        watcher?.observe(document.body, { childList: true, subtree: true });
+        return () => {
+            watcher?.disconnect();
+            cancelAnimationFrame(frame);
+            help.highlight(null);
+        };
+    });
+
+    /** the section a keyword links to, if the event is on one @param {EventTarget | null} target */
+    const keywordSection = (target) => (doc.help && target instanceof Element ? target.closest('a[href^="#help-"]')?.getAttribute('href')?.slice('#help-'.length) : undefined) ?? null;
 </script>
 
 <!-- Main pane -->
@@ -131,6 +151,9 @@
 <LinkageWindow {monocle} />
 
 <svelte:window
+    onpointerover={(e) => (help.hovered = keywordSection(e.target))}
+    onfocusin={(e) => (help.hovered = keywordSection(e.target))}
+    onfocusout={() => (help.hovered = null)}
     onpointerdowncapture={(e) => commenting.pointerDown(e.target)}
     onclickcapture={(e) => {
         // a link in the documentation to another section of it

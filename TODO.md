@@ -24,9 +24,11 @@
 - [ ] feature/floating table of contents
 - [ ] feature/delete texts within superscript
 - [ ] feature/raw view for stringwork
-- [ ] feature/highlight interface components when help text tab is open
-- [ ] bug/linear view facelift and alignment corrections
+- [x] feature/highlight interface components when help text tab is open
+- [x] bug/linear view facelift and alignment corrections
 - [ ] tweak/section-depths-get-too-dark
 - [ ] tweak/collapsible-linear-view-table-of-contents
 - [ ] feature/zanier-tesselations
-- [ ] tweak/mardown bullets not new paragraph
+- [x] tweak/mardown bullets not new paragraph
+- [ ] feature/outside resources search page organization
+- [ ] feature/sortable profile tables

@@ -46,8 +46,12 @@
 	 *   oncomment?: (id: string) => void,
 	 *   commentsLeft?: boolean,
 	 *   onflipcomments?: () => void,
-	 *   picked?: Set<string>
+	 *   picked?: Set<string>,
+	 *   onpick?: (id: string, e: MouseEvent) => void,
+	 *   compact?: boolean
 	 * }}
+	 *
+	 * With `compact`, the text gets nearly the whole width, for a narrow pane (the map's preview): rows have almost no padding on their left, the page's side margins are narrow, the regional minimap's viewfinder has a full border, and each paragraph's number is a big watermark behind it (in the minimap they show only under the viewfinder) (as tall as the average paragraph, clipped by its row) instead of a column.
 	 *
 	 * With `comments` (commenting mode), they flow down a column beside the text, each level with what it is about;
 	 * the column is to the right of the text, or to its left with `commentsLeft`, and a button at the foot, between
@@ -79,11 +83,13 @@
 	 * is a section) outlines it in violet and shows its editor menu in its top right corner (rows keep room for it).
 	 * A delete request goes to `ondelete`, which asks for confirmation.
 	 *
+	 * With `onpick`, a click on a row goes to it with the event, to choose rows (`picked` marks them).
+	 *
 	 * With `onmove`, rows can be dragged: onto the space between rows (a violet line) to move
 	 * them there, or onto the first or second half of a row of the same kind to prepend or
 	 * append (merge) it. A header row drags its whole section.
 	 */
-	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined } = $props();
+	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false } = $props();
 
 	/** the comment being pointed at: the rows it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -638,7 +644,40 @@
 	const TEXT_LINE = 1.4;
 	const PAGE_PAD_X = 'max(6%, calc((100% - 72ch) / 2))'; // left and right, inside the text (the page's side margins)
 	// beside a comment column the text keeps three fifths of the page, with narrower side margins
-	let padX = $derived(comments ? '3%' : PAGE_PAD_X);
+	/** `compact`: the average height of a paragraph's row (px), which sets how big the number watermarks are */
+	let avgH = $state(0);
+	$effect(() => {
+		if (!compact || !mainContent) return;
+		void paragraphs;
+		void zoom;
+		const content = mainContent;
+		const measure = () => {
+			const rows = Array.from(content.querySelectorAll('[data-para]')).filter((r) => r instanceof HTMLElement && r.offsetHeight > 0);
+			if (rows.length) avgH = Math.round(rows.reduce((sum, r) => sum + /** @type {HTMLElement} */ (r).offsetHeight, 0) / rows.length);
+		};
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(content);
+		return () => ro.disconnect();
+	});
+	// `compact`: the minimap hides the watermarks except where the viewfinder is on them (an x-ray of the numbers)
+	$effect(() => {
+		if (!compact || !miniInner) return;
+		void [m, avgH, paragraphs];
+		const inner = miniInner;
+		const top = m.mTop;
+		const bottom = m.mTop + m.mH;
+		for (const mark of inner.querySelectorAll('[data-wm-mini]')) {
+			const row = mark.parentElement;
+			if (!(mark instanceof HTMLElement) || !row) continue;
+			const rowTop = row.offsetTop * m.k;
+			const rowH = row.offsetHeight * m.k;
+			const a = Math.max(top, rowTop) - rowTop;
+			const b = Math.min(bottom, rowTop + rowH) - rowTop;
+			mark.style.clipPath = b > a ? `inset(${a / m.k}px 0 ${(rowH - b) / m.k}px 0)` : 'inset(100%)';
+		}
+	});
+	let padX = $derived(compact ? '1%' : comments ? '3%' : PAGE_PAD_X);
 	const PAGE_MARGIN_TOP = '7.33cqw'; // the page's top margin, relative to the pane's width
 	const PAGE_MARGIN_BOTTOM = '11cqw'; // its bottom margin: about the same as its sides
 	const PAGE_PAD_TOP = '4px'; // above and below the first and last rows, so their focus outline is not clipped
@@ -861,6 +900,11 @@
 	}
 </script>
 
+<!-- `compact`: a paragraph's number as a big watermark behind it, its digits as tall as the average paragraph; the row clips what does not fit -->
+{#snippet watermark(/** @type {number} */ n, /** @type {boolean} */ mini = false)}
+	<span aria-hidden="true" data-wm-mini={mini ? '' : undefined} class="pointer-events-none absolute inset-y-0 left-1 -z-10 flex items-center font-bold leading-none whitespace-nowrap {mini ? 'text-accent/45' : 'text-taupe3/[37%]'} select-none" style="font-size: {avgH / 0.72}px{mini ? '; clip-path: inset(100%)' : ''}">{n}</span>
+{/snippet}
+
 <!-- An interstice: the space between two rows (or before the first, after the last) is an element of its own. It is where hovering
      offers the inject menu and where a drop lands, it draws its own straight line, and it is the spacing between the rows. -->
 {#snippet gapEl(/** @type {string} */ id, /** @type {'before' | 'after'} */ place)}
@@ -961,7 +1005,7 @@
 	<!-- Main paragraph area (scrolls independently) -->
 	<!-- The text frame: a buffer of space above and below the scrolling text (cqw = the frame's width) -->
 	<div class="flex min-h-0 min-w-0 flex-1 flex-col [container-type:inline-size]">
-	<div class="min-h-0 flex-1" style="padding: {PAGE_PAD_Y} 3cqw">
+	<div class="min-h-0 flex-1" style="padding: {PAGE_PAD_Y} {compact ? '1cqw' : '3cqw'}">
 	<div class="relative h-full">
 	<!-- the page: a sheet of paper (same taupe1) lifted off the background by a border and a small shadow -->
 	<div bind:this={mainEl} onscroll={update} class="h-full overflow-x-hidden overflow-y-auto rounded-sm border border-taupe3 bg-taupe1 shadow-md" style="padding-top: {PAGE_MARGIN_TOP}; padding-bottom: {PAGE_MARGIN_BOTTOM}">
@@ -1004,6 +1048,8 @@
 						cursor = { type: (para.level ?? 0) > 0 ? 'section' : 'paragraph', id: para.id };
 						// commenting mode: a single click comments
 						if (oncomment) return void (isCommentClick(e) && oncomment(para.id));
+						// the map's preview: a click chooses (with cmd, ctrl or shift, several)
+						if (onpick) return void (isCommentClick(e) && onpick(para.id, e));
 						// writing mode: a single click puts the editing cursor at that point (links and buttons keep their own clicks)
 						if (!onedit || editing === para.id || window.getSelection()?.type === 'Range') return;
 						if (e.target instanceof Element && e.target.closest('a, button')) return;
@@ -1025,12 +1071,12 @@
 						? (e) => pointerMoved(e) && editHover.enter({ id: para.id, kind: (para.level ?? 0) > 0 ? 'section' : 'paragraph', el: e.currentTarget })
 						: undefined}
 					onpointerleave={ondelete ? (e) => pointerMoved(e) && editHover.leave() : undefined}
-					class="para-row relative flex items-baseline gap-2 rounded py-1.5 pl-6 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
+					class="para-row relative flex items-baseline gap-2 rounded py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {onpick ? 'cursor-pointer' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
 				>
 					{#if foldable.has(para.id)}
 						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="absolute top-1.5 left-1 text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>
 					{/if}
-					<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>
+					{#if compact}{@render watermark(para.originalIndex)}{:else}<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>{/if}
 					{#if editing === para.id}
 						<p
 							use:editable={{ text: para.text, caret: editCaret, onfinish: (t) => finishEdit(para.id, t), onenter: (r) => onnewitem?.(para.id, r), markdown }}
@@ -1120,8 +1166,8 @@
 				>
 					{#each visible as para (para.id)}
 						{#if oninject}<div data-gap class="h-5 {hidden.has(para.id) ? 'hidden' : ''}"></div>{/if}
-						<div class="para-row flex items-baseline gap-2 py-1.5 pl-6 pr-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''}">
-							<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>
+						<div class="para-row relative flex items-baseline gap-2 py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} pr-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''}">
+							{#if compact}{@render watermark(para.originalIndex, true)}{:else}<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>{/if}
 							{@render body(para, 'mini-')}
 						</div>
 					{/each}
@@ -1130,8 +1176,8 @@
 
 				<!-- Marker showing what the main area currently displays -->
 				<div
-					class="pointer-events-none absolute inset-x-0 border-y"
-					style="--c: {markerColor ?? 'var(--color-taupe2)'}; --edge: {markerColor ? 100 : 50}%; --fill: {markerColor ? 20 : 50}%; border-color: color-mix(in srgb, var(--c) var(--edge), transparent); background-color: color-mix(in srgb, var(--c) var(--fill), transparent); top: {m.mTop}px; height: {m.mH}px"
+					class="pointer-events-none absolute inset-x-0 {compact ? 'rounded-xs border' : 'border-y'}"
+					style="--c: {markerColor ?? 'var(--color-taupe2)'}; --edge: {markerColor ? 100 : 50}%; --fill: {markerColor ? 20 : 50}%; border-color: {compact ? 'var(--color-accent)' : 'color-mix(in srgb, var(--c) var(--edge), transparent)'}; background-color: color-mix(in srgb, var(--c) var(--fill), transparent); top: {m.mTop}px; height: {m.mH}px"
 				></div>
 			</div>
 		</div>

@@ -2,7 +2,7 @@
 import { splitParagraphs } from './splitParagraphs.js';
 import { buildSections } from './buildSections.js';
 
-/** @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, title?: string, description?: string, originalIndex?: number }} RawItem */
+/** @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, originalIndex?: number }} RawItem */
 
 /** The text as Markdown: its paragraphs as written, a blank line between. @param {{ text: string }[]} items */
 export const markdownOf = (items) => items.map((p) => p.text).join('\n\n');
@@ -42,7 +42,7 @@ function withIds(old, typed, own = false) {
 		// the unchanged start, the unchanged end, and in between, place by place
 		const from = i < head ? i : i >= typed.length - tail ? old.length - (typed.length - i) : i < old.length - tail ? i : -1;
 		const kept = from >= 0 ? old[from] : undefined;
-		return { id: kept?.id ?? crypto.randomUUID(), text: p.text, level: p.level, frontmatter: !!kept?.frontmatter && p.level > 0, backmatter: !!kept?.backmatter && p.level > 0, ...(p.level === 0 && (own ? p.title : kept?.title) ? { title: own ? p.title : kept?.title } : {}), ...(p.level === 0 && (own ? p.description : kept?.description) ? { description: own ? p.description : kept?.description } : {}) };
+		return { id: kept?.id ?? crypto.randomUUID(), text: p.text, level: p.level, frontmatter: !!kept?.frontmatter && p.level > 0, backmatter: !!kept?.backmatter && p.level > 0, ...(p.level > 0 && kept?.sectionType ? { sectionType: kept.sectionType } : {}), ...(p.level === 0 && (own ? p.title : kept?.title) ? { title: own ? p.title : kept?.title } : {}), ...(p.level === 0 && (own ? p.description : kept?.description) ? { description: own ? p.description : kept?.description } : {}) };
 	});
 }
 

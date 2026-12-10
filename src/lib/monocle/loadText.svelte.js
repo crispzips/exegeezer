@@ -223,7 +223,7 @@ export class LoadText {
         // one of the user's own texts only ever brings its body: it goes into the current text, which keeps its title and settings
         const makesNewText = replacing && !doc.blank && (this.source !== 'own' || doc.noText); // (with no text open there is nothing for an own text's body to go into: it makes the new text; a blank text, wiped clean, is filled and keeps its title)
         // Copy with fresh ids so keys stay unique if the same text is injected twice
-        const added = this.paragraphs.map((/** @type {any} */ p) => ({ id: crypto.randomUUID(), originalIndex: 0, text: p.text, level: p.level, ...(p.frontmatter ? { frontmatter: true } : {}), ...(p.backmatter ? { backmatter: true } : {}), ...(p.title ? { title: p.title } : {}), ...(p.description ? { description: p.description } : {}) }));
+        const added = this.paragraphs.map((/** @type {any} */ p) => ({ id: crypto.randomUUID(), originalIndex: 0, text: p.text, level: p.level, ...(p.frontmatter ? { frontmatter: true } : {}), ...(p.backmatter ? { backmatter: true } : {}), ...(p.sectionType ? { sectionType: p.sectionType } : {}), ...(p.title ? { title: p.title } : {}), ...(p.description ? { description: p.description } : {}) }));
         let combined =
             this.injectGap !== null
                 ? insertAt(doc.items, this.injectGap, added)

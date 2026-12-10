@@ -1,6 +1,10 @@
 /** A Markdown table's divider row: "| :---- | ---: |" or "--- | :-:" */
 const DIVIDER = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
 
+/** A Markdown list item: "- item", "* item", "+ item", "1. item", "1) item" (not a rule like "* * *") */
+const LIST_ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/;
+const RULE = /^\s*(?:[-*_]\s*){3,}$/;
+
 /**
  * Split text into paragraph objects (one per line break), except that a fenced code block
  * (from a line starting with ``` or ~~~ to the matching closing fence) stays together as one
@@ -13,9 +17,10 @@ const DIVIDER = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
  * any non-zero level are treated as hierarchical. (A line inside a code block is never a header.)
  *
  * @param {string} text
+ * @param {boolean} [markdown] read the text as Markdown lists
  * @returns {{ id: string, originalIndex: number, text: string, level: number, children: unknown[] }[]}
  */
-export function splitParagraphs(text) {
+export function splitParagraphs(text, markdown = false) {
 	/** @type {string[]} */
 	const chunks = [];
 	/** @type {string[] | null} the lines of the code block being read */
@@ -26,12 +31,15 @@ export function splitParagraphs(text) {
 	let table = false;
 	/** the line just read, if it is the last paragraph (a blank line between a row and a divider makes no table) */
 	let prevLine = '';
+	/** whether the last paragraph is ordinary text or a list that a list item can join (not a header, code block or table) */
+	let joinable = false;
 	for (const raw of text.split(/\r\n|\n|\r/)) {
 		if (code) {
 			code.push(raw.trimEnd());
 			const close = /^\s*(`{3,}|~{3,})\s*$/.exec(raw);
 			if (close && close[1][0] === fence[0] && close[1].length >= fence.length) {
 				chunks.push(code.join('\n'));
+				joinable = false;
 				code = null;
 			}
 			continue;
@@ -49,14 +57,24 @@ export function splitParagraphs(text) {
 			continue;
 		}
 		table = false;
+		// in Markdown, a list item joins the paragraph (or list) above it, indentation kept
+		if (markdown && joinable && LIST_ITEM.test(raw) && !RULE.test(raw)) {
+			chunks[chunks.length - 1] += `\n${raw.trimEnd().replace(/^[ \t]+/, (m) => m.replace(/\t/g, '    '))}`;
+			prevLine = line;
+			continue;
+		}
 		// a divider row ("| :--- | ---: |") under a row with a "|" in it makes that row the header of a table
 		const above = chunks[chunks.length - 1];
 		if (line.includes('|') && DIVIDER.test(line) && prevLine === above && above?.includes('|') && !above.includes('\n')) {
 			chunks[chunks.length - 1] += `\n${line}`;
+			joinable = false;
 			table = true;
 			continue;
 		}
-		if (line) chunks.push(line); // drop empty chunks
+		if (line) {
+			chunks.push(line); // drop empty chunks
+			joinable = !headerLevel(line);
+		}
 		prevLine = line;
 	}
 	if (code) chunks.push(code.join('\n')); // a fence left open runs to the end, as in Markdown

@@ -361,7 +361,7 @@ export class Tabs {
         await this.activate(blank.key);
         const load = texts.length ? undefined : Object.values(dissertationFiles)[0];
         if (load) {
-            const list = splitParagraphs(cleanMarkdown(/** @type {string} */ (await load())));
+            const list = splitParagraphs(cleanMarkdown(/** @type {string} */ (await load())), true);
             const hasHeaders = list.some((p) => p.level > 0);
             doc.title = 'Dissertation';
             doc.markdown = true;

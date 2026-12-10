@@ -103,7 +103,7 @@ export class LoadText {
             // Markdown: drop the table of contents and its {#anchor} header links first
             const isMarkdown = /\.(md|markdown)$/i.test(latest.name);
             this.previewMarkdown = isMarkdown;
-            this.paragraphs = splitParagraphs(isMarkdown ? cleanMarkdown(latest.text) : latest.text);
+            this.paragraphs = splitParagraphs(isMarkdown ? cleanMarkdown(latest.text) : latest.text, isMarkdown);
             this.show();
             // Text above the first header goes into a Frontmatter section, marked as front matter to begin with
             // (the map beside the preview is where front and back matter are chosen)
@@ -120,7 +120,7 @@ export class LoadText {
             this.notes = t.notes ?? [];
             this.details = t.details ?? [];
             this.previewMarkdown = true;
-            this.paragraphs = splitParagraphs(cleanMarkdown(t.markdown));
+            this.paragraphs = splitParagraphs(cleanMarkdown(t.markdown), true);
             this.show();
             // as with a file: text above the first header goes into a Frontmatter section
             if (this.paragraphs.some((p) => p.level > 0) && this.paragraphs[0].level === 0) this.paragraphs = withFrontmatter(this.paragraphs);

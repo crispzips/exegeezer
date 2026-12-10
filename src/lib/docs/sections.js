@@ -95,14 +95,14 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'superscript',
 		title: 'Views',
 		terms: [],
-		body: `A view is a way of showing a text, and which views there are depends on the interface the text belongs to: [stringing](#help-stringing) (linear texts) has four, and [beading](#help-beading-interface) (non-linear texts) has three. The view button in the menu moves through a text's views one at a time, and each tab remembers its own. A view only changes how a text is shown, never the text.`
+		body: `A view is a way of showing a text, and which views there are depends on the interface the text belongs to: [stringing](#help-stringing) (linear texts) has five, and [beading](#help-beading-interface) (non-linear texts) has three. The view button in the menu shows the view in use; clicking it lists the views to choose from, and choosing one closes the list. Each tab remembers its own. A view only changes how a text is shown, never the text.`
 	},
 	{
 		id: 'stringing',
 		parent: 'views',
 		title: 'Stringing',
 		terms: ['stringing'],
-		body: `The interface for linear texts: texts with a beginning and an end. Its views are [linear](#help-view-linear), [hierarchical](#help-view-hierarchical), [cascading](#help-view-cascading) and [tree](#help-view-tree). The button at the top of the menu switches to [beading](#help-beading-interface). A text's kind can't change, so switching leaves an open text where it is and opens another of the other kind, or an empty tab.`
+		body: `The interface for linear texts: texts with a beginning and an end. Its views are [linear](#help-view-linear), [hierarchical](#help-view-hierarchical), [cascading](#help-view-cascading), [tree](#help-view-tree) and [raw](#help-view-raw). The button at the top of the menu switches to [beading](#help-beading-interface). A text's kind can't change, so switching leaves an open text where it is and opens another of the other kind, or an empty tab.`
 	},
 	{
 		id: 'beading-interface',
@@ -137,7 +137,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'view-linear',
 		title: 'Table of contents',
 		terms: ['table of contents', 'contents'],
-		body: 'The button under the Zoom in the linear view. It shows or hides a table of contents to the left of the text, listing its headers, indented by level, with the one in view marked; each is a link to its place.'
+		body: 'The button under the Zoom in the linear view, and under the md and json buttons in the raw view. It shows or hides a table of contents to the left of the text, listing its headers, indented by level, with the one in view marked; each is a link to its place. One setting serves both views.'
 	},
 	{
 		id: 'view-hierarchical',
@@ -168,6 +168,27 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		title: 'Layout',
 		terms: ['layout', 'zoomable icicle', 'cascaded treemap', 'tangled tree', 'indented tree', 'cluster tree'],
 		body: `The button under the view button in the tree view, showing the icon of the layout in use. Clicking it lists the layouts to choose from, and choosing one closes the list: a *zoomable icicle*, a *cascaded treemap*, a *tangled tree*, an *indented tree* or a *cluster tree*. Each draws the same hierarchy; the choice is remembered.`
+	},
+	{
+		id: 'view-raw',
+		parent: 'stringing',
+		title: 'Raw view',
+		terms: ['raw view', 'raw'],
+		body: `The text as it is stored, colour coded, to read and copy, or in writing mode to type into. It has the linear view's [table of contents](#help-table-of-contents) to its left and the two minimaps to its right: one a tiny copy of the whole source, with the part in view marked, the other a blip for each section (coloured as in every view) and, in a text with no sections, each paragraph. Under the view button in the menu are its two subviews: [md](#help-raw-format), the text as Markdown, and [json](#help-raw-format), its paragraphs as data. The choice is remembered. See [Writing in raw view](#help-raw-writing).`
+	},
+	{
+		id: 'raw-format',
+		parent: 'view-raw',
+		title: 'Markdown and JSON',
+		terms: ['md', 'json', 'markdown view', 'json view'],
+		body: `The two buttons under the view button in raw view. **md** (the letters) shows the text as Markdown: its headers marked with \`#\`, its paragraphs separated by blank lines. **json** (the braces) shows the text as a hierarchy: a list of sections and paragraphs. A section has a \`title\` and its \`children\`, which are more sections or paragraphs; a paragraph has its \`text\`. A section whose header level isn't how deep it lies also shows its \`level\`, and a paragraph with a title or description shows them. Ids and front and back matter aren't shown. The md includes front and back matter.`
+	},
+	{
+		id: 'raw-writing',
+		parent: 'view-raw',
+		title: 'Writing in raw view',
+		terms: ['raw writing', 'edit raw', 'type markdown', 'edit json'],
+		body: `In writing mode raw view is typed into. What is typed is read back into the text a moment after typing stops, or when the cursor leaves it, and is then in the text like any other edit: it can be undone, and it is saved. If it can't be read (JSON with a missing comma, say, or a header of level 2 whose text doesn't begin with ##) a message says why, and the text stays as it was until it is fixed. A paragraph reworded keeps its id (and a section its front or back matter status), so what is attached to it stays attached. A text's title isn't in the JSON: it is changed in the text's settings.`
 	},
 	{
 		id: 'view-hexadic',

@@ -21,7 +21,7 @@
 - [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
 - [ ] tweak/vertical-menu-reorganization
 - [ ] feature/reading-progress-meters
-- [ ] feature/floating table of contents
+- [x] feature/floating table of contents
 - [ ] feature/delete texts within superscript
 - [ ] feature/raw view for stringwork
 - [x] feature/highlight interface components when help text tab is open

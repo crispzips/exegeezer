@@ -549,6 +549,34 @@
 			return { ...h, parent, depth };
 		});
 	});
+	// The table of contents' width (px), dragged with the mouse (or arrow keys on the handle) and remembered
+	const TOC_MIN = 120;
+	const TOC_MAX = 640;
+	const TOC_WIDTH_KEY = 'exegeezer.tocWidth';
+	const clampToc = (/** @type {number} */ w) => Math.min(TOC_MAX, Math.max(TOC_MIN, w));
+	let tocWidth = $state(typeof localStorage === 'undefined' ? 288 : clampToc(Number(localStorage.getItem(TOC_WIDTH_KEY)) || 288));
+	let tocDragging = $state(false);
+	let tocDragFrom = { x: 0, w: 0 };
+	const saveTocWidth = () => localStorage.setItem(TOC_WIDTH_KEY, String(tocWidth));
+	function tocDragStart(/** @type {PointerEvent} */ e) {
+		tocDragging = true;
+		tocDragFrom = { x: e.clientX, w: tocWidth };
+		/** @type {HTMLElement} */ (e.currentTarget).setPointerCapture(e.pointerId);
+	}
+	function tocDragMove(/** @type {PointerEvent} */ e) {
+		if (tocDragging) tocWidth = clampToc(tocDragFrom.w + e.clientX - tocDragFrom.x);
+	}
+	function tocDragEnd() {
+		if (!tocDragging) return;
+		tocDragging = false;
+		saveTocWidth();
+	}
+	function tocDragKey(/** @type {KeyboardEvent} */ e) {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		e.preventDefault();
+		tocWidth = clampToc(tocWidth + (e.key === 'ArrowRight' ? 16 : -16));
+		saveTocWidth();
+	}
 	const tocX = (/** @type {number} */ depth) => TOC_PAD + depth * TOC_ROW;
 	const tocY = (/** @type {number} */ row) => row * TOC_ROW + TOC_ROW / 2;
 	/** the elbows, one path a header with a parent: down from the parent's dot, then across to its own */
@@ -608,7 +636,7 @@
 	// The appearance menu's settings multiply or replace these, and can go well beyond them.
 	const TEXT_SIZE = 1.125; // em, of the pane's text size
 	const TEXT_LINE = 1.4;
-	const PAGE_PAD_X = 'max(12%, calc((100% - 72ch) / 2))'; // left and right, inside the text (the page's side margins)
+	const PAGE_PAD_X = 'max(6%, calc((100% - 72ch) / 2))'; // left and right, inside the text (the page's side margins)
 	// beside a comment column the text keeps three fifths of the page, with narrower side margins
 	let padX = $derived(comments ? '3%' : PAGE_PAD_X);
 	const PAGE_MARGIN_TOP = '7.33cqw'; // the page's top margin, relative to the pane's width
@@ -900,7 +928,7 @@
 	{/if}
 	{#if synopsis && toc && headers.length > 0}
 		<!-- Table of contents: the headers, to the left of the page, mirroring the minimaps on its right -->
-		<nav aria-label="Table of contents" class="w-72 shrink-0 overflow-x-hidden overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5">
+		<nav aria-label="Table of contents" class="shrink-0 overflow-x-hidden overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5" style="width: {tocWidth}px">
 			<ul class="relative" style="height: {tocRows.length * TOC_ROW}px">
 				{#each tocRows as h, i (h.id)}
 					<li class="absolute inset-x-0" style="top: {i * TOC_ROW}px; height: {TOC_ROW}px">
@@ -914,6 +942,21 @@
 				</svg>
 			</ul>
 		</nav>
+		<div
+			role="separator"
+			aria-orientation="vertical"
+			aria-label="Resize the table of contents"
+			aria-valuenow={tocWidth}
+			aria-valuemin={TOC_MIN}
+			aria-valuemax={TOC_MAX}
+			tabindex="0"
+			onpointerdown={tocDragStart}
+			onpointermove={tocDragMove}
+			onpointerup={tocDragEnd}
+			onpointercancel={tocDragEnd}
+			onkeydown={tocDragKey}
+			class="w-1 shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent {tocDragging ? 'bg-accent' : 'bg-taupe2'}"
+		></div>
 	{/if}
 	<!-- Main paragraph area (scrolls independently) -->
 	<!-- The text frame: a buffer of space above and below the scrolling text (cqw = the frame's width) -->

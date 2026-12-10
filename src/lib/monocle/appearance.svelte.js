@@ -3,7 +3,7 @@ import { untrack } from 'svelte';
 // ---- Text appearance, in every view: size, line spacing, letter spacing, side margins, paragraph spacing ----
 // each is a step in a list, the default one in the middle-ish; a step is remembered as its value, so changing the lists never moves a choice
 const SIZE_STEPS = [0.7, 0.85, 1, 1.2, 1.4, 1.65, 1.9, 2.2, 2.5];
-const LINE_STEPS = [1.2, 1.35, 1.5, 1.75, 2, 2.4, 2.9, 3.5];
+const LINE_STEPS = [1.2, 1.35, 1.4, 1.5, 1.75, 2, 2.4, 2.9, 3.5];
 const LETTER_STEPS = [-0.02, 0, 0.02, 0.05, 0.1, 0.16]; // em
 // side margins, as the share of the page's width left empty on each side of paragraph text: from close to the page's edge (2%) to a skinny
 // column a word or two wide (42%). 12% is the linear view's own margin, the default; the other views' bubbles can only widen from theirs
@@ -12,7 +12,7 @@ const MARGIN_STEPS = [0.02, 0.04, 0.06, 0.09, 0.12, 0.18, 0.26, 0.34, 0.42];
 const PARA_STEPS = [0, 0.1, 0.2, 0.375, 0.6, 0.9, 1.3, 1.8, 2.5];
 const DEFAULT_PARA = 3;
 const DEFAULT_SIZE_STEP = 2;
-const DEFAULT_LINE = 2;
+const DEFAULT_LINE = LINE_STEPS.indexOf(1.4); // the linear view's own line spacing (see ParagraphViewer's TEXT_LINE)
 const DEFAULT_LETTER = 1;
 const DEFAULT_MARGIN = 4;
 

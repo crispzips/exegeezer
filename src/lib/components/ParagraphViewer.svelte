@@ -582,7 +582,12 @@
 
 	// Space around the text (of the pane's width): above/below the scrolling area, and left/right inside it
 	const PAGE_PAD_Y = '5cqw'; // above and below the scrolling text, always visible
-	const PAGE_PAD_X = '12%'; // left and right, inside the text (the page's side margins)
+	// The linear view's own reading defaults, from the readability research in research/readability: type a little over 16px, line spacing
+	// 1.4 (tight spacing slows reading; Butterick 1.2-1.45), and lines of at most about 72ch (roughly 75 characters; 45-80 reads best).
+	// The appearance menu's settings multiply or replace these, and can go well beyond them.
+	const TEXT_SIZE = 1.125; // em, of the pane's text size
+	const TEXT_LINE = 1.4;
+	const PAGE_PAD_X = 'max(12%, calc((100% - 72ch) / 2))'; // left and right, inside the text (the page's side margins)
 	// beside a comment column the text keeps three fifths of the page, with narrower side margins
 	let padX = $derived(comments ? '3%' : PAGE_PAD_X);
 	const PAGE_MARGIN_TOP = '7.33cqw'; // the page's top margin, relative to the pane's width
@@ -836,15 +841,16 @@
 
 {#snippet body(/** @type {{ id: string, text: string, level?: number }} */ para, /** @type {string} */ scope)}
 	{@const pt = (para.level ?? 0) === 0 ? 'para-text' : ''}
+	{@const ms = (para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined}
 	{#if !para.text}
-		<p class="flex-1 whitespace-pre-wrap {pt}"><span class="italic text-grey3">empty paragraph</span></p>
+		<p style={ms} class="flex-1 whitespace-pre-wrap {pt}"><span class="italic text-grey3">empty paragraph</span></p>
 	{:else if markdown && isDefinition(para.text)}
 		<!-- a reference or footnote definition: shown as plain text; its content appears where it is used -->
 		<p class="flex-1 whitespace-pre-wrap text-xs text-grey3">{para.text}</p>
 	{:else if markdown}
-		<div class="md ends-aligned min-w-0 flex-1 {pt}">{@html reading ? emphasizeFirst(renderMarkdown(para.text, defs, scope + para.id), true) : renderMarkdown(para.text, defs, scope + para.id)}</div>
+		<div style={ms} class="md ends-aligned min-w-0 flex-1 {pt}">{@html reading ? emphasizeFirst(renderMarkdown(para.text, defs, scope + para.id), true) : renderMarkdown(para.text, defs, scope + para.id)}</div>
 	{:else}
-		<p class="ends-aligned flex-1 whitespace-pre-wrap {pt}">{#if reading}{@html plainFirst(para.text, true)}{:else}{para.text}{/if}</p>
+		<p style={ms} class="ends-aligned flex-1 whitespace-pre-wrap {pt}">{#if reading}{@html plainFirst(para.text, true)}{:else}{para.text}{/if}</p>
 	{/if}
 {/snippet}
 
@@ -913,7 +919,7 @@
 					if (!e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) dd.drop = null;
 				}}
 				class="relative {comments ? 'w-3/5 min-w-0' : ''}"
-				style="padding: {PAGE_PAD_TOP} {padX}; font-size: {zoom}em"
+				style="padding: {PAGE_PAD_TOP} {padX}; font-size: {zoom * TEXT_SIZE}em; line-height: {TEXT_LINE}"
 			>
 			{#each visible as para (para.id)}
 				{#if oninject}{@render gapEl(para.id, 'before')}{/if}
@@ -921,7 +927,6 @@
 				<div
 					data-para={para.id}
 					inert={hidden.has(para.id) || undefined}
-					style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined}
 					tabindex={isCursor(para.id) ? 0 : -1}
 					onfocus={() => {
 						if (cursor?.id !== para.id) cursor = { type: (para.level ?? 0) > 0 ? 'section' : 'paragraph', id: para.id };
@@ -951,15 +956,16 @@
 						? (e) => pointerMoved(e) && editHover.enter({ id: para.id, kind: (para.level ?? 0) > 0 ? 'section' : 'paragraph', el: e.currentTarget })
 						: undefined}
 					onpointerleave={ondelete ? (e) => pointerMoved(e) && editHover.leave() : undefined}
-					class="para-row flex gap-2 rounded py-1.5 pl-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
+					class="para-row relative flex items-baseline gap-2 rounded py-1.5 pl-6 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
 				>
 					{#if foldable.has(para.id)}
-						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="shrink-0 self-start text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>
+						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="absolute top-1.5 left-1 text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>
 					{/if}
-					<span class="text-xs text-gray-500">{para.originalIndex}</span>
+					<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>
 					{#if editing === para.id}
 						<p
 							use:editable={{ text: para.text, caret: editCaret, onfinish: (t) => finishEdit(para.id, t), onenter: (r) => onnewitem?.(para.id, r), markdown }}
+							style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined}
 							class="flex-1 whitespace-pre-wrap outline-none {(para.level ?? 0) === 0 ? 'para-text' : ''}"
 						></p>
 					{:else}
@@ -1041,13 +1047,12 @@
 				<div
 					bind:this={miniInner}
 					class="absolute top-0 left-0 origin-top-left"
-					style="width: {m.w}px; padding: {PAGE_PAD_TOP} {padX}; font-size: {zoom}em; transform: scale({m.k})"
+					style="width: {m.w}px; padding: {PAGE_PAD_TOP} {padX}; font-size: {zoom * TEXT_SIZE}em; line-height: {TEXT_LINE}; transform: scale({m.k})"
 				>
 					{#each visible as para (para.id)}
 						{#if oninject}<div data-gap class="h-5 {hidden.has(para.id) ? 'hidden' : ''}"></div>{/if}
-						<div style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined} class="para-row flex gap-2 py-1.5 pl-1 pr-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''}">
-							{#if foldable.has(para.id)}<span class="w-4 shrink-0"></span>{/if}
-							<span class="text-xs text-gray-500">{para.originalIndex}</span>
+						<div class="para-row flex items-baseline gap-2 py-1.5 pl-6 pr-1 {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''}">
+							<span class="w-9 shrink-0 text-right text-xs text-gray-500 tabular-nums">{para.originalIndex}</span>
 							{@render body(para, 'mini-')}
 						</div>
 					{/each}

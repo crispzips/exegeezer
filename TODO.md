@@ -26,3 +26,7 @@
 - [ ] feature/raw view for stringwork
 - [ ] feature/highlight interface components when help text tab is open
 - [ ] bug/linear view facelift and alignment corrections
+- [ ] tweak/section-depths-get-too-dark
+- [ ] tweak/collapsible-linear-view-table-of-contents
+- [ ] feature/zanier-tesselations
+- [ ] tweak/mardown bullets not new paragraph

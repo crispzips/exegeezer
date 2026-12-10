@@ -13,6 +13,8 @@
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import TagsPane from '#lib/components/TagsPane.svelte';
 	import { freshTagView } from '#lib/tagList.js';
+	import { freshView, listed } from '#lib/listView.js';
+	import SortHeading from '#lib/components/admin/SortHeading.svelte';
 	import RequestsPane from '#lib/components/RequestsPane.svelte';
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -181,6 +183,29 @@
 	let tab = $state(tabFor(page.url));
 	/** how the Tags tab's list is searched, filtered and sorted */
 	let tagView = $state(freshTagView());
+	/** how the Texts, Commentaries and Personae tabs' lists are sorted */
+	let textsSort = $state(freshView());
+	let commentariesSort = $state(freshView());
+	let personaeSort = $state(freshView());
+	/** what the texts' and commentaries' lists are sorted by (the title; the rest as the admin's tables) */
+	const textSorts = {
+		title: { by: (/** @type {any} */ t) => t.title },
+		commented: { by: (/** @type {any} */ t) => Number(!!t.commented), down: true },
+		tags: { by: (/** @type {any} */ t) => (t.tags ?? []).map((/** @type {any} */ x) => x.name).join(', ') },
+		author: { by: (/** @type {any} */ t) => t.author ?? '' },
+		status: { by: (/** @type {any} */ t) => t.productionStatus },
+		visibility: { by: (/** @type {any} */ t) => t.visibility },
+		created: { by: (/** @type {any} */ t) => t.createdAt, down: true }
+	};
+	/** @type {import('#lib/listView.js').ListSpec<any>} */
+	const textSpec = { search: () => [], filters: [], initial: { sort: 'created', down: true }, sorts: textSorts };
+	/** @type {import('#lib/listView.js').ListSpec<any>} */
+	const personaSpec = {
+		search: () => [],
+		filters: [],
+		initial: { sort: 'created', down: false },
+		sorts: { name: { by: (/** @type {any} */ pa) => pa.name }, created: { by: (/** @type {any} */ pa) => pa.createdAt, down: true } }
+	};
 	/** id of the tag that the Texts, Commentaries and Personae tabs are narrowed to ('' = none) */
 	let taggedId = $state('');
 	/** id of the text that the Commentaries tab is narrowed to the user's commentaries on ('' = none): `&on=<id>` */
@@ -213,10 +238,10 @@
 	const tagged = $derived(data.usedTags.find((t) => t.id === taggedId));
 	const taggedTexts = $derived(new Set([...(tagged?.textIds ?? []), ...(tagged?.commentaryIds ?? [])]));
 	const narrowed = (/** @type {typeof data.texts} */ list) => (tagged ? list.filter((t) => taggedTexts.has(t.id)) : list);
-	const shownOriginals = $derived(narrowed(originals));
+	const shownOriginals = $derived(listed([...narrowed(originals)], textSpec, textsSort));
 	// (those the user only edits are someone else's)
-	const shownCommentaries = $derived(narrowed(commentaries).filter((t) => !onId || (t.commentaryOn === onId && !t.editorOnly)));
-	const shownPersonae = $derived(tagged ? data.personae.filter((pa) => tagged.personaIds.includes(pa.id)) : data.personae);
+	const shownCommentaries = $derived(listed(narrowed(commentaries).filter((t) => !onId || (t.commentaryOn === onId && !t.editorOnly)), textSpec, commentariesSort));
+	const shownPersonae = $derived(listed(tagged ? data.personae.filter((pa) => tagged.personaIds.includes(pa.id)) : [...data.personae], personaSpec, personaeSort));
 	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae' });
 	function showTagged(/** @type {keyof typeof tabOf} */ what, /** @type {string} */ id) {
 		taggedId = id;
@@ -330,6 +355,7 @@
 				{@render tagFilter()}
 				{#if shownOriginals.length}
 					<TextsBrowser texts={shownOriginals} {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
+						{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {any} */ extras)}<SortHeading {column} {label} {...extras} spec={textSpec} bind:view={textsSort} />{/snippet}
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
 					{#if view === 'list'}{@render tagCredits(shownOriginals)}{/if}
@@ -353,6 +379,7 @@
 						{@render viewToggle()}
 					</div>
 					<TextsBrowser texts={shownCommentaries} glosses {view} onselect={(t) => (t.editorOnly ? goto(`/exejeeze?text=${t.id}`) : openTextEditor(t.id))} oniconselect={(t) => goto(`/exejeeze?text=${t.id}`)}>
+						{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {any} */ extras)}<SortHeading {column} {label} {...extras} spec={textSpec} bind:view={commentariesSort} />{/snippet}
 						{#snippet actions(t)}{@render textActions(t)}{/snippet}
 					</TextsBrowser>
 					{#if view === 'list'}{@render tagCredits(shownCommentaries)}{/if}
@@ -383,7 +410,11 @@
 				</div>
 				{@render tagFilter()}
 				{#if shownPersonae.length}
-					<ul class="my-3 divide-y divide-taupe3 text-sm">
+					<div class="mt-3 flex items-center justify-between border-b border-taupe3 px-3 pb-1 text-xs text-grey3">
+						<SortHeading column="name" label="Name" spec={personaSpec} bind:view={personaeSort} />
+						<SortHeading column="created" label="Created" spec={personaSpec} bind:view={personaeSort} />
+					</div>
+					<ul class="mb-3 divide-y divide-taupe3 text-sm">
 						{#each shownPersonae as pa (pa.id)}
 							<li class="group flex items-center gap-1 px-1 py-1">
 								<button type="button" onclick={() => openDetail(pa.id)} class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-taupe2">

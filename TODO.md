@@ -31,4 +31,4 @@
 - [ ] feature/zanier-tesselations
 - [x] tweak/mardown bullets not new paragraph
 - [ ] feature/outside resources search page organization
-- [ ] feature/sortable profile tables
+- [x] feature/sortable profile tables

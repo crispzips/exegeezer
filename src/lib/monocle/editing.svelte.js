@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
-import { appendToSection, moveToGap, sectionBlocks, applyDrop, describeSection, gapIndex, insertAt, moveItem, removeParagraph, removeSection, renameSection } from '#lib/utilities/editText.js';
+import { appendToSection, splitParagraph, moveToGap, sectionBlocks, applyDrop, describeSection, gapIndex, insertAt, moveItem, removeParagraph, removeSection, renameSection } from '#lib/utilities/editText.js';
 import { excerptOf } from './items.js';
+import { SplitCursor } from '#lib/utilities/splitCursor.svelte.js';
 import { withSectionDetails, newSection, clearMatterTypes, setSectionType } from '#lib/utilities/typedSections.js';
 
 /** @param {number} n @param {string} word */
@@ -17,6 +18,8 @@ export class Editing {
     /** the kind of item made most recently: the choice's first option
      * @type {'paragraph' | 'section'} */
     lastKind = $state('paragraph');
+    /** choosing where to split a paragraph, from the hover menu of a view (the map has a cursor of its own) */
+    split = new SplitCursor();
     /** whether the map modal (a navigable map of the text's sections) is open */
     mapOpen = $state(false);
     /** the map was used to rearrange the text: when it closes, the changes stay and undo / redo start afresh */
@@ -155,6 +158,20 @@ export class Editing {
         } else if (into !== undefined) next = appendToSection(doc.items, ids, into);
         else next = moveToGap(doc.items, ids, { before, after }, doc.items.find((p) => p.id === parentId)?.level ?? 0);
         if (next !== doc.items && doc.commit(next)) this.mapChanged = true;
+    };
+
+    /** @param {{ id: string, at: number }} split a paragraph cut in two from a view's hover menu */
+    splitInView = ({ id, at }) => {
+        const { doc } = this.monocle;
+        const made = splitParagraph(doc.items, id, at);
+        if (made) doc.commit(made.list);
+    };
+
+    /** @param {{ id: string, at: number }} split a paragraph cut in two on the map, at a character offset (the second part follows the first at once) */
+    splitFromMap = ({ id, at }) => {
+        const { doc } = this.monocle;
+        const made = splitParagraph(doc.items, id, at);
+        if (made && doc.commit(made.list)) this.mapChanged = true;
     };
 
     /** @param {{ id: string, kind: 'front' | 'back' | null }} change a top-level section made front matter, back matter, or neither, on the map */

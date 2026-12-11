@@ -402,3 +402,25 @@ export function moveToGap(list, ids, at, parentLevel) {
 	const next = [...rest.slice(0, to), ...moving, ...rest.slice(to)];
 	return next.every((p, i) => p.id === list[i].id && p.level === list[i].level) ? list : renumber(next);
 }
+
+/**
+ * Split a body paragraph in two at a character offset: the first keeps the paragraph's id and everything else it carries, the second
+ * is new and follows it at once, so it lands in the same section. The seam's whitespace is dropped (the first loses its trailing, the second its leading).
+ * @template {Para} T
+ * @param {T[]} list
+ * @param {string} id the paragraph (not a header)
+ * @param {number} at where to cut, in characters from the start of its text
+ * @param {string} [newId] the second part's id
+ * @returns {{ list: T[], id: string } | null} the new list and the second part's id; null when the paragraph is a header, is missing, or either part would be empty
+ */
+export function splitParagraph(list, id, at, newId = crypto.randomUUID()) {
+	const i = list.findIndex((p) => p.id === id);
+	if (i === -1 || (list[i].level ?? 0) > 0) return null;
+	const head = list[i].text.slice(0, at).trimEnd();
+	const tail = list[i].text.slice(at).trimStart();
+	if (!head || !tail) return null;
+	/** @type {Para} */
+	const second = { id: newId, originalIndex: 0, text: tail, level: 0 };
+	const next = [...list.slice(0, i), { ...list[i], text: head }, /** @type {T} */ (second), ...list.slice(i + 1)];
+	return { list: renumber(next), id: newId };
+}

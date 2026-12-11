@@ -6,6 +6,7 @@
 	import MinimapTooltip from '#lib/components/MinimapTooltip.svelte';
 	import ParagraphViewer from '#lib/components/ParagraphViewer.svelte';
 	import { tip as hint } from '#lib/utilities/menuTip.svelte.js';
+	import { SplitCursor } from '#lib/utilities/splitCursor.svelte.js';
 	import NewSectionForm from '#lib/components/NewSectionForm.svelte';
 	import { TYPE_KINDS, typesOf } from '#lib/utilities/sectionTypes.js';
 
@@ -16,6 +17,8 @@
 	 * link each section to its parent. The curves are cubic Béziers whose tangents
 	 * leave and enter level, which smooths each link into an S; a parent sits at the
 	 * midpoint of its children, as in a family tree.
+	 *
+	 * The tree runs left to right: the levels go across (the root at the left) and each section's contents run down in the order of the text, with labels to the right of the bubbles.
 	 *
 	 * Drag to pan, scroll to zoom (the map opens fitted to the whole tree). Hovering a bubble shows
 	 * its name preceded by its ancestors'; clicking it calls `onnavigate` with the
@@ -35,6 +38,11 @@
 	 * With `onmatter` (editing) a chosen top-level section can be made front or back matter. With `ontype` a chosen section can be given a type
 	 * (see sectionTypes.js): the types for front and back matter only for a section inside one of them (any depth), the text types for any.
 	 * Types are not tied to front or back matter, and do not change a section's title. With `onadd` a new section can be made on the map.
+	 *
+	 * With `onsplit` (editing), when a single paragraph is chosen (picked in the preview, or the one a paragraph bubble holds) a button splits it:
+	 * "Split paragraph" becomes an inert "Select breakpoint" while a big flashing cursor is placed in the paragraph in the preview (a click in it,
+	 * or an arrow key: up or left puts it at the beginning, down or right at the end; see `ParagraphViewer`), then "Split here" cuts the paragraph
+	 * there, calling `onsplit`; the choice stays as it was (a paragraph bubble becomes the stack of its two halves). Escape, or choosing something else, gives it up.
 	 *
 	 * With `onrearrange` (editing) the paragraphs in the preview can be chosen (a click; with cmd or ctrl several, with shift a range) and dragged, all the chosen ones together: into a gap to move, or onto the first or second half of another paragraph to prepend or append (merge) it. No inserting.
 	 *
@@ -76,6 +84,7 @@
 	 *   onmove?: (move: { kind: 'paragraphs' | 'section', ids: string[], into?: string, before?: string, after?: string, parentId?: string | null }) => void,
 	 *   onmatter?: (change: { id: string, kind: 'front' | 'back' | null }) => void,
 	 *   ontype?: (change: { id: string, type: string | null }) => void,
+	 *   onsplit?: (split: { id: string, at: number }) => void,
 	 *   onadd?: (make: { where?: 'front' | 'back' | 'text', parentId?: string | null, ids?: string[], sectionIds?: string[], details?: { title?: string, type?: string | null, essence?: string, tags?: string[] } }) => string | null | void,
 	 *   markdown?: boolean,
 	 *   onrearrange?: (drop: { id: string, targetId: string, place: 'before' | 'after' | 'merge-before' | 'merge-after' }, ids: string[]) => void,
@@ -85,7 +94,7 @@
 	 *   canredo?: boolean
 	 * }}
 	 */
-	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, ontype, onadd, onundo, onredo, canundo = false, canredo = false, markdown = false, onrearrange, chosen = null, focus = null, onpickitem } = $props();
+	let { open = $bindable(false), title = '', paragraphs, onnavigate, mode = 'navigate', writing = false, onchoose, onhover, onmove, onmatter, ontype, onadd, onsplit, onundo, onredo, canundo = false, canredo = false, markdown = false, onrearrange, chosen = null, focus = null, onpickitem } = $props();
 	const picking = $derived(mode === 'matter');
 	/** choosing one paragraph, for a bead */
 	const choosing = $derived(mode === 'pick');
@@ -146,7 +155,7 @@
 	/** @type {string | null} */
 	let target = $state(null);
 	/** the gap the carried item is over, as the line drawn there and where in the text it is */
-	/** @type {{ x: number, y0: number, y1: number, before?: string, after?: string, parentId: string | null } | null} */
+	/** @type {{ y: number, x0: number, x1: number, before?: string, after?: string, parentId: string | null } | null} */
 	let gapAt = $state(null);
 	/** the paragraphs and stacks chosen with shift or cmd/ctrl clicks (by key), and where a shift range starts */
 	/** @type {Set<string>} */
@@ -163,7 +172,7 @@
 	let rootTitle = $derived(title.trim() && title.trim() !== 'Untitled' ? title.trim() : 'Unnamed text');
 
 	// Geometry (px, before zoom)
-	const LEVEL_H = $derived(full ? 110 : 130); // distance between levels (room for labels beneath the bubbles)
+	const LEVEL_H = $derived(full ? 190 : 210); // distance between levels (room for labels to the right of the bubbles)
 	const SLOT_P = $derived(full ? 46 : 56); // paragraphs and stacks sit close together
 	const SLOT_W = $derived(full ? 84 : 56); // (writing mode draws everything larger, to fill the room it has)
 	const SLOT_W_TOP = $derived(full ? 170 : 2 * 56 + 30); // with only the top-level row shown, the largest bubbles must not touch
@@ -468,21 +477,25 @@
 		const margin = nodes.filter((n) => n.kind === 'section' && n.depth === 1 && n.aside).reduce((n, x) => n + x.size, 0);
 		const counted = Math.max(1, total - margin);
 		root.size = counted;
+		// The tree was laid out with its levels running down and each row along x; the map reads the other way, so the axes are swapped:
+		// the levels run left to right and each row (a section's contents, in the order of the text) runs top to bottom
+		// (`rowTop`, where a lowered section's link must have reached its own row, is a position along the levels, so it follows)
+		for (const n of [root, ...nodes]) [n.x, n.y] = [n.y, n.x];
 		return { total: counted, root, nodes, links, empty: nodes.length === 0 };
 	});
 
-	/** A smooth link: leaves the parent heading down and enters the child heading down (a vertical S). */
+	/** A smooth link: leaves the parent heading right and enters the child heading right (a horizontal S). */
 	/** @param {MapNode} a @param {MapNode} b */
 	function curve(a, b) {
 		if (b.rowTop !== undefined && isFinite(b.rowTop)) {
 			// To the lowered open section: one smooth cubic, not an S ending in a straight drop. Both control points lie high (within
 			// the room above the closed row), so the curve swings across into the section's own column early, while it is still
 			// above the closed sections, and then falls past them in a long gentle run to the section.
-			const room = Math.max(b.rowTop - a.y, 20);
-			return `M${a.x},${a.y} C${a.x},${a.y + room * 0.3} ${b.x},${a.y + room * 0.55} ${b.x},${b.y}`;
+			const room = Math.max(b.rowTop - a.x, 20);
+			return `M${a.x},${a.y} C${a.x + room * 0.3},${a.y} ${a.x + room * 0.55},${b.y} ${b.x},${b.y}`;
 		}
-		const mid = (a.y + b.y) / 2;
-		return `M${a.x},${a.y} C${a.x},${mid} ${b.x},${mid} ${b.x},${b.y}`;
+		const mid = (a.x + b.x) / 2;
+		return `M${a.x},${a.y} C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
 	}
 
 	/** A bubble's share of all the text, as a percentage label . */
@@ -540,13 +553,13 @@
 	let labelRoom = $derived.by(() => {
 		/** @type {Map<string, number[]>} */
 		const rows = new Map();
-		for (const n of graph.nodes) rows.set(rowKey(n), [...(rows.get(rowKey(n)) ?? []), n.x]);
+		for (const n of graph.nodes) rows.set(rowKey(n), [...(rows.get(rowKey(n)) ?? []), n.y]);
 		for (const xs of rows.values()) xs.sort((a, b) => a - b);
 		return new Map(
 			graph.nodes.map((n) => {
 				const xs = rows.get(rowKey(n)) ?? [];
-				const i = xs.indexOf(n.x);
-				const gap = Math.min(i > 0 ? n.x - xs[i - 1] : Infinity, i < xs.length - 1 ? xs[i + 1] - n.x : Infinity);
+				const i = xs.indexOf(n.y);
+				const gap = Math.min(i > 0 ? n.y - xs[i - 1] : Infinity, i < xs.length - 1 ? xs[i + 1] - n.y : Infinity);
 				return [n, gap * view.k];
 			})
 		);
@@ -561,9 +574,13 @@
 	 * @returns {string[]} the rows (none when there is no room for even a few letters)
 	 */
 	function labelLines(n) {
-		const room = Math.min(labelRoom.get(/** @type {any} */ (n)) ?? Infinity, 220) - 2;
-		const per = Math.floor(room / (LABEL_PX_TOP * 0.52));
-		if (per < 3) return [];
+		// a label stands to the right of its bubble: as wide as the space before the next level allows (the import map has a free column to itself),
+		// and as many rows as fit between the bubble's neighbours above and below
+		const tall = labelRoom.get(/** @type {any} */ (n)) ?? Infinity;
+		const rowsFit = Math.floor((tall - 4) / (LABEL_PX_TOP * LABEL_LEADING));
+		const wide = picking ? 220 : Math.min(220, (LEVEL_H - /** @type {any} */ (n).r) * view.k - 12);
+		const per = Math.floor(wide / (LABEL_PX_TOP * 0.52));
+		if (per < 3 || rowsFit < 1) return [];
 		/** @type {string[]} */
 		const lines = [];
 		let line = '';
@@ -585,7 +602,7 @@
 			}
 		}
 		if (line) lines.push(line);
-		const max = picking ? LABEL_LINES : LABEL_LINES_NAV;
+		const max = Math.min(picking ? LABEL_LINES : LABEL_LINES_NAV, rowsFit);
 		if (lines.length <= max) return lines;
 		const kept = lines.slice(0, max);
 		const last = kept[max - 1];
@@ -597,21 +614,23 @@
 	function fit() {
 		if (!box.w || !box.h || graph.empty || carry?.started) return; // (the map holds still under a carried item)
 		const pad = 60;
-		// room each top-level bubble's label needs to either side of it (screen px): the title on one row (at most 220 px), or the matter caption
+		// room each top-level bubble's label needs to the right of it (screen px): the title on one row (at most 220 px), or the matter caption
 		/** @param {MapNode} n */
-		const labelHalf = (n) => (n.kind === 'section' && n.depth <= 1 ? Math.max(Math.min(220, n.title.length * LABEL_PX_TOP * 0.52), n.frontmatter || n.backmatter ? 70 : 0) / 2 : 0);
-		// the outermost edges of the bubbles and their labels, with a little room beyond; a label's width is on screen, so the zoom and the extent are found together
-		const minY = -50; // room for the root's label
-		// room beneath the deepest bubbles: for the labels of sections, but little below paragraphs and stacks (they have none)
-		const maxY = Math.max(...graph.nodes.map((n) => n.y + (n.kind === 'section' ? 150 : n.r + 24)));
-		const kTall = (box.h - pad) / (maxY - minY);
-		let k = Math.min(1.5, kTall);
+		const labelW = (n) => (n.kind === 'section' && n.depth <= 1 ? Math.max(Math.min(220, n.title.length * LABEL_PX_TOP * 0.52), n.frontmatter || n.backmatter ? 70 : 0) + 8 : 0);
+		// the root's label stands above it, centred
+		const rootHalf = Math.min(220, clip(graph.root.title).length * LABEL_PX_TOP * 0.52) / 2;
+		// the outermost edges of the bubbles and their labels, with a little room beyond; a label's size is on screen, so the zoom and the extent are found together
+		let k = 1.5;
 		let minX = 0;
 		let maxX = 0;
+		let minY = 0;
+		let maxY = 0;
 		for (let pass = 0; pass < 5; pass++) {
-			minX = Math.min(graph.root.x - graph.root.r, ...graph.nodes.map((n) => n.x - Math.max(n.r, labelHalf(n) / k))) - 10;
-			maxX = Math.max(graph.root.x + graph.root.r, ...graph.nodes.map((n) => n.x + Math.max(n.r, labelHalf(n) / k))) + 10;
-			k = Math.min((box.w - 8) / (maxX - minX), 1.5, kTall);
+			minX = Math.min(graph.root.x - Math.max(graph.root.r, rootHalf / k), ...graph.nodes.map((n) => n.x - n.r)) - 10;
+			maxX = Math.max(graph.root.x + graph.root.r, ...graph.nodes.map((n) => n.x + n.r + labelW(n) / k)) + 10;
+			minY = Math.min(graph.root.y - graph.root.r - 30 / k, ...graph.nodes.map((n) => n.y - n.r)) - 10;
+			maxY = Math.max(graph.root.y + graph.root.r, ...graph.nodes.map((n) => n.y + n.r)) + 10;
+			k = Math.min((box.w - 8) / (maxX - minX), (box.h - pad) / (maxY - minY), 1.5);
 		}
 		view = { k, x: (box.w - (maxX - minX) * k) / 2 - minX * k, y: (box.h - (maxY - minY) * k) / 2 - minY * k };
 	}
@@ -734,25 +753,25 @@
 			if (!parent) continue;
 			if (carry.sectionIds.some((id) => parent.ids.includes(id))) continue; // not into itself
 			const parentId = parent.id;
-			// the neighbours' edges, with an edge's own slot at either end
+			// the neighbours' edges (a row runs top to bottom), with an edge's own slot at either end
 			for (let i = 0; i <= row.length; i++) {
 				const a = row[i - 1];
 				const b = row[i];
 				// a section lands among sections: not in front of a paragraph (the paragraphs after it would become its own)
 				if (carry.kind === 'section' && b && b.kind !== 'section') continue;
 				if (b?.id && carry.sectionIds.includes(b.id)) continue;
-				const left = a ? a.x + a.r : b.x - b.r - 16;
-				const right = b ? b.x - b.r : a.x + a.r + 16;
-				const gx = (left + right) / 2;
-				const hw = Math.max(right - left, 0) / 2 + 4 / k;
-				const y = ((a ?? b).y + (b ?? a).y) / 2;
-				if (a && b && Math.abs(a.y - b.y) > 40) continue;
-				const h = Math.max(a?.r ?? 0, b?.r ?? 0) + 4 / k;
-				if (Math.abs(mx - gx) > hw || Math.abs(my - y) > h) continue;
+				const top = a ? a.y + a.r : b.y - b.r - 16;
+				const bottom = b ? b.y - b.r : a.y + a.r + 16;
+				const gy = (top + bottom) / 2;
+				const hh = Math.max(bottom - top, 0) / 2 + 4 / k;
+				const x = ((a ?? b).x + (b ?? a).x) / 2;
+				if (a && b && Math.abs(a.x - b.x) > 40) continue;
+				const w = Math.max(a?.r ?? 0, b?.r ?? 0) + 4 / k;
+				if (Math.abs(my - gy) > hh || Math.abs(mx - x) > w) continue;
 				const first = b ? (b.kind === 'section' ? b.id : b.items[0].id) : null;
 				const last = a ? (a.kind === 'section' ? a.id : a.items[a.items.length - 1].id) : null;
 				if (!first && !last) continue;
-				return { x: gx, y0: y - h, y1: y + h, ...(first ? { before: first } : { after: /** @type {string} */ (last) }), parentId };
+				return { y: gy, x0: x - w, x1: x + w, ...(first ? { before: first } : { after: /** @type {string} */ (last) }), parentId };
 			}
 		}
 		return null;
@@ -975,6 +994,20 @@
 		return null;
 	});
 
+	/** the single paragraph a split could be made of: the one picked in the preview, or what a paragraph bubble holds */
+	let splitTarget = $derived.by(() => {
+		if (!onsplit) return null;
+		if (previewPicked.size === 1) return [...previewPicked][0];
+		return shown?.kind === 'paragraph' && previewParagraphs.length === 1 ? previewParagraphs[0].id : null;
+	});
+	/** choosing where to split it: the cursor in the preview */
+	const split = new SplitCursor();
+	// another choice (or none) gives the split up
+	$effect(() => {
+		void splitTarget;
+		untrack(() => split.cancel());
+	});
+
 	// the bubble's place beside the map (the lines from the map end at its near corners)
 	let bubble = $state({ x: 0, y: 0, w: 0, h: 0, r: 0 });
 	/** @param {HTMLElement} node */
@@ -1058,6 +1091,10 @@
 
 					{#each graph.nodes as n (n.key)}
 						{@const rows = n.kind === 'section' && n.depth <= 1 ? labelLines(n) : []}
+						{@const cap = (picking || full) && (n.backmatter || n.frontmatter) && n.depth <= 1}
+						{@const lh = (LABEL_PX_TOP * LABEL_LEADING) / view.k}
+						{@const lx = n.x + n.r + 8 / view.k}
+						{@const y0 = n.y - (((rows.length + (cap ? 1 : 0)) - 1) * lh) / 2}
 						{@const lit = hover === n || n.key === selected || n.key === chosen || n.key === target || picked.has(n.key) || (shown?.key === selected && n.group === selected)}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 						<g
@@ -1083,33 +1120,33 @@
 								<text x={n.x} y={n.y} text-anchor="middle" dominant-baseline="central" font-size={PCT_PX / view.k} class="pointer-events-none fill-on-hue">{percent(n.size, graph.total)}</text>
 							{/if}
 							{#if rows.length}
+								<!-- a top-level label stands to the right of its bubble, its rows centred on it -->
 								<text
-									x={n.x}
-									y={n.y + n.r + 6 / view.k}
-									text-anchor="middle"
-									dominant-baseline="hanging"
+									x={lx}
+									y={y0}
+									text-anchor="start"
+									dominant-baseline="central"
 									font-size={LABEL_PX_TOP / view.k}
 									style="filter: {labelShadow(n.x)}"
-									class="pointer-events-none fill-taupe5 font-semibold">{#each rows as row, k (k)}<tspan x={n.x} dy={k === 0 ? 0 : (LABEL_PX_TOP * LABEL_LEADING) / view.k}>{row}</tspan>{/each}</text>
+									class="pointer-events-none fill-taupe5 font-semibold">{#each rows as row, k (k)}<tspan x={lx} dy={k === 0 ? 0 : lh}>{row}</tspan>{/each}</text>
 							{:else if n.kind === 'section' && n.depth > 1 && view.k >= 1}
 								<text
-									x={n.x}
-									y={n.y + n.r + 6 / view.k}
+									x={n.x + n.r + 6 / view.k}
+									y={n.y}
 									text-anchor="start"
-									transform="rotate(90 {n.x} {n.y + n.r + 6 / view.k})"
 									dominant-baseline="central"
 									font-size={LABEL_PX / view.k}
 									style="filter: {labelShadow(n.x)}"
 									class="pointer-events-none fill-taupe5">{clip(n.title)}</text>
 							{/if}
-							{#if (picking || full) && (n.backmatter || n.frontmatter) && n.depth <= 1}
-								<text x={n.x} y={n.y + n.r + (6 + Math.max(1, labelLines(n).length) * LABEL_PX_TOP * LABEL_LEADING + 4) / view.k} text-anchor="middle" dominant-baseline="hanging" font-size={LABEL_PX / view.k} font-style="italic" style="filter: {labelShadow(n.x)}" class="pointer-events-none fill-taupe5">{n.backmatter ? 'back matter' : 'front matter'}</text>
+							{#if cap}
+								<text x={lx} y={y0 + rows.length * lh} text-anchor="start" dominant-baseline="central" font-size={LABEL_PX / view.k} font-style="italic" style="filter: {labelShadow(n.x)}" class="pointer-events-none fill-taupe5">{n.backmatter ? 'back matter' : 'front matter'}</text>
 							{/if}
 						</g>
 					{/each}
 					{#if gapAt}
 						<!-- where the carried item would land between two bubbles -->
-						<line x1={gapAt.x} y1={gapAt.y0} x2={gapAt.x} y2={gapAt.y1} class="stroke-accent" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+						<line x1={gapAt.x0} y1={gapAt.y} x2={gapAt.x1} y2={gapAt.y} class="stroke-accent" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
 					{/if}
 				</g>
 			</svg>
@@ -1135,12 +1172,12 @@
 
 	{#if full && !choosing}
 		<!-- the preview bubble: every paragraph of the chosen section, stack or paragraph, listed as in the linear view -->
-		<aside use:trackBubble class="mt-auto flex h-[min(calc(100%-3.5rem),34rem)] w-[min(28rem,38%)] shrink-0 flex-col overflow-hidden rounded-2xl border border-taupe3 bg-taupe1 p-1 shadow-lg">
+		<aside use:trackBubble class="mt-auto flex h-[min(calc(100%-3.5rem),34rem)] min-w-0 flex-1 basis-0 flex-col overflow-hidden rounded-2xl border border-taupe3 bg-taupe1 p-1 shadow-lg">
 			{#if shown && previewParagraphs.length}
 				<!-- (keyed by what is shown, so each choice starts at the top) -->
 				{#key shown.key}
 					<div class="min-h-0 flex-1">
-						<ParagraphViewer paragraphs={previewParagraphs} {markdown} zoom={0.75} jumpToId={spot} emphasizeFirst={false} compact picked={previewPicked} onpick={pickInPreview} onmove={(drop) => onrearrange?.(drop, previewPicked.has(drop.id) ? [...previewPicked] : [drop.id])} empty="" />
+						<ParagraphViewer {split} paragraphs={previewParagraphs} {markdown} zoom={0.75} jumpToId={spot} emphasizeFirst={false} compact picked={previewPicked} onpick={pickInPreview} onmove={(drop) => onrearrange?.(drop, previewPicked.has(drop.id) ? [...previewPicked] : [drop.id])} empty="" />
 					</div>
 				{/key}
 			{:else if shown}
@@ -1237,12 +1274,31 @@
 		open = false;
 		hover = null;
 		selected = null;
+		split.cancel();
 	}}
 	class="m-auto h-[85vh] w-[min(94vw,80rem)] overflow-hidden rounded-lg border border-taupe3 bg-taupe1 p-6 text-dark outline-none backdrop:bg-black/40 open:flex open:flex-col"
 >
 	<div class="flex shrink-0 items-center justify-between">
 		<h2 class="text-base font-semibold">Map of {rootTitle}</h2>
 		<div class="flex items-center gap-1">
+			{#if splitTarget}
+				<!-- splitting the chosen paragraph: choose where, then cut -->
+				{#if split.id === null}
+					<button type="button" onclick={() => splitTarget && split.start(splitTarget, previewParagraphs.find((p) => p.id === splitTarget)?.text ?? '')} class="mr-2 rounded-md bg-accent px-2 py-0.5 text-xs text-on-accent hover:bg-accent/75">Split paragraph</button>
+				{:else if split.at === null}
+					<button type="button" disabled aria-disabled="true" class="mr-2 rounded-md bg-accent px-2 py-0.5 text-xs text-on-accent opacity-50">Select breakpoint</button>
+				{:else}
+					<button type="button" disabled={!split.ok} onclick={() => {
+						const id = splitTarget;
+						const at = split.at;
+						if (!id || at === null) return;
+						onsplit?.({ id, at });
+						// the choice stays where it is: a paragraph bubble that was chosen is now a stack of two, which stays chosen
+						if (selected === id) selected = `stack:${id}`;
+						split.cancel();
+					}} class="mr-2 rounded-md bg-accent px-2 py-0.5 text-xs text-on-accent hover:bg-accent/75 disabled:opacity-50 disabled:hover:bg-accent">Split here</button>
+				{/if}
+			{/if}
 			{#if onadd && makeFrom}
 				<!-- a new section: inside the chosen section (at its end), or around the chosen paragraphs, where they are -->
 				<button type="button" use:hint={makeFrom.kind === 'section' ? 'Create a new section inside the chosen section, after its others' : makeFrom.kind === 'sections' ? 'Create a new section holding the chosen sections, where the first is' : 'Create a new section holding the chosen paragraphs, where they are'} onclick={() => {

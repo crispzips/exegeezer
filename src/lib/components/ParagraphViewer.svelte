@@ -48,7 +48,9 @@
 	 *   onflipcomments?: () => void,
 	 *   picked?: Set<string>,
 	 *   onpick?: (id: string, e: MouseEvent) => void,
-	 *   compact?: boolean
+	 *   compact?: boolean,
+	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
+	 *   onsplit?: (split: { id: string, at: number }) => void
 	 * }}
 	 *
 	 * With `compact`, the text gets nearly the whole width, for a narrow pane (the map's preview): rows have almost no padding on their left, the page's side margins are narrow, the regional minimap's viewfinder has a full border, and each paragraph's number is a big watermark behind it (in the minimap they show only under the viewfinder) (as tall as the average paragraph, clipped by its row) instead of a column.
@@ -85,11 +87,13 @@
 	 *
 	 * With `onpick`, a click on a row goes to it with the event, to choose rows (`picked` marks them).
 	 *
+	 * With `split` (a `SplitCursor`), the paragraph it names is shown as its plain text, with the flashing cursor where the cut would fall.
+	 *
 	 * With `onmove`, rows can be dragged: onto the space between rows (a violet line) to move
 	 * them there, or onto the first or second half of a row of the same kind to prepend or
 	 * append (merge) it. A header row drags its whole section.
 	 */
-	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false } = $props();
+	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false, split = undefined, onsplit = undefined } = $props();
 
 	/** the comment being pointed at: the rows it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -962,7 +966,7 @@
 	</div>
 {/if}
 
-{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} />{/if}
+{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
 <DropTip {dd} />
 {#if oninject}<GapMenu {gap} {oninject} />{/if}
 
@@ -1046,6 +1050,8 @@
 					}}
 					onclick={(e) => {
 						cursor = { type: (para.level ?? 0) > 0 ? 'section' : 'paragraph', id: para.id };
+						// choosing where to split: a click in the paragraph puts the cursor there
+						if (split?.is(para.id)) return void split.click(e);
 						// commenting mode: a single click comments
 						if (oncomment) return void (isCommentClick(e) && oncomment(para.id));
 						// the map's preview: a click chooses (with cmd, ctrl or shift, several)
@@ -1058,7 +1064,7 @@
 					data-drop={onmove ? para.id : undefined}
 					data-kind={(para.level ?? 0) > 0 ? 'section' : 'paragraph'}
 					data-axis="y"
-					draggable={onmove && editing !== para.id ? 'true' : undefined}
+					draggable={onmove && editing !== para.id && !split?.is(para.id) ? 'true' : undefined}
 					ondragstart={onmove
 						? (e) => {
 								editHover.clear();
@@ -1071,7 +1077,7 @@
 						? (e) => pointerMoved(e) && editHover.enter({ id: para.id, kind: (para.level ?? 0) > 0 ? 'section' : 'paragraph', el: e.currentTarget })
 						: undefined}
 					onpointerleave={ondelete ? (e) => pointerMoved(e) && editHover.leave() : undefined}
-					class="para-row relative flex items-baseline gap-2 rounded py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {onpick ? 'cursor-pointer' : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
+					class="para-row relative flex items-baseline gap-2 rounded py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {onpick ? (split?.is(para.id) ? 'cursor-text' : 'cursor-pointer') : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
 				>
 					{#if foldable.has(para.id)}
 						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="absolute top-1.5 left-1 text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>
@@ -1083,6 +1089,9 @@
 							style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined}
 							class="flex-1 whitespace-pre-wrap outline-none {(para.level ?? 0) === 0 ? 'para-text' : ''}"
 						></p>
+					{:else if split?.is(para.id)}
+						<!-- the plain text, so that the cursor's place is a place in the paragraph's own words -->
+						<p data-split-text style={(para.level ?? 0) === 0 ? 'margin-inline: var(--ta-mxp, 0%)' : undefined} class="flex-1 whitespace-pre-wrap select-none {(para.level ?? 0) === 0 ? 'para-text' : ''}">{para.text.slice(0, split.at ?? 0)}{#if split.at !== null}<span data-split-caret aria-hidden="true" class="split-caret"></span>{/if}{para.text.slice(split.at ?? 0)}</p>
 					{:else}
 						{@render body(para, 'main-')}
 					{/if}

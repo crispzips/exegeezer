@@ -133,7 +133,15 @@ function caretRect(node) {
  */
 export function caretOffsetAt(row, x, y, text) {
 	const p = row.querySelector('p');
-	if (!p || !text) return 0;
+	return p ? caretOffsetIn(p, x, y, text) : 0;
+}
+
+/**
+ * The character offset in `text` at a screen point inside the paragraph element `p` (which shows exactly `text`).
+ * @param {HTMLElement} p @param {number} x @param {number} y @param {string} text
+ */
+export function caretOffsetIn(p, x, y, text) {
+	if (!text) return 0;
 	const r = p.getBoundingClientRect();
 	const cx = Math.max(r.left + 1, Math.min(x, r.right - 1));
 	const cy = Math.max(r.top + 1, Math.min(y, r.bottom - 1));

@@ -1,4 +1,4 @@
-# To do
+
 
 - [ ] Translations
 - [x] IsisCB tags
@@ -34,6 +34,11 @@
 - [x] feature/matter-manager
 - [ ] bug/text-menu-jamming
 - [ ] feature/input-coercion-for-raw-mode
-- [ ] feature/paragraph-splitting
+- [x] feature/paragraph-splitting
 - [ ] feature/make map its own view
 - [ ] feature/universal tag search and select system
+- [ ] feature/in writing mode allow drag-arranging of table of contents
+- [ ] feature/select all paragraphs in map view
+- [ ] tweak/change autosave to timer from keystroke
+- [ ] feature/characters
+- [ ] feature/character attribute sets

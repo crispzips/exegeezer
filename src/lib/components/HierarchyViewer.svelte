@@ -42,6 +42,8 @@
 	 *   onleave?: (id: string, changed: boolean) => void,
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
 	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
+	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
+	 *   onsplit?: (split: { id: string, at: number }) => void,
 	 *   comments?: import('#lib/utilities/comments.js').AnchoredComment[],
 	 *   oncomment?: (id: string) => void,
 	 *   picked?: Set<string>
@@ -64,7 +66,7 @@
 	 * bubbles (a violet line) to move them there, or onto the first or second half of a
 	 * bubble of the same kind to prepend or append (merge) it. A section drags with its contents.
 	 */
-	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined } = $props();
+	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined, split = undefined, onsplit = undefined } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -733,11 +735,13 @@
 		}}
 		onclick={(e) => {
 			setCursor(node.paragraph.id, 'paragraph');
+			// choosing where to split it: a click in the bubble puts the cursor there
+			if (split?.is(node.paragraph.id)) return void split.click(e);
 			// (not for a link or footnote mark in it, a selection of its words, or a click in its editor)
 			if (editing !== node.paragraph.id && isCommentClick(e)) pickParagraph(node.paragraph.id, e.currentTarget);
 		}}
-		{...(editing === node.paragraph.id ? {} : dragAttrs(node.paragraph.id, 'paragraph', stacked ? 'y' : 'x'))}
-		ondblclick={onedit || onwrite
+		{...(editing === node.paragraph.id || split?.is(node.paragraph.id) ? {} : dragAttrs(node.paragraph.id, 'paragraph', stacked ? 'y' : 'x'))}
+		ondblclick={(onedit || onwrite) && !split?.is(node.paragraph.id)
 			? (e) => {
 					const caret = caretOffsetAt(e.currentTarget, e.clientX, e.clientY, node.paragraph.text);
 					if (!onedit) {
@@ -761,6 +765,9 @@
 				use:editable={{ text: node.paragraph.text, caret: editCaret, onfinish: (t) => finishEdit(node.paragraph.id, t), onenter: (r) => onnewitem?.(node.paragraph.id, r) }}
 				class="para-text flex-1 whitespace-pre-wrap outline-none"
 			></p>
+		{:else if split?.is(node.paragraph.id)}
+			<!-- the plain text, so that the cursor's place is a place in the paragraph's own words -->
+			<p data-split-text class="para-text flex-1 whitespace-pre-wrap select-none">{node.paragraph.text.slice(0, split.at ?? 0)}{#if split.at !== null}<span data-split-caret aria-hidden="true" class="split-caret"></span>{/if}{node.paragraph.text.slice(split.at ?? 0)}</p>
 		{:else}
 			{@const withNotes = node.paragraph.text ? renderFootnoteMarks(node.paragraph.text, defs, node.paragraph.id) : null}
 			<p class="md para-text flex-1 whitespace-pre-wrap">{#if withNotes}{@html ondelete ? withNotes : emphasizeFirst(withNotes)}{:else if node.paragraph.text}{#if ondelete}{node.paragraph.text}{:else}{@html plainFirst(node.paragraph.text)}{/if}{:else}<span class="italic text-grey3">empty paragraph</span>{/if}</p>
@@ -934,7 +941,7 @@
 
 <FootnoteTip />
 
-{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} />{/if}
+{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
 <DropTip {dd} />
 {#if oninject}<GapMenu {gap} {oninject} />{/if}
 

@@ -117,6 +117,16 @@ export class Editing {
         if (title.trim()) doc.commit(renameSection(doc.items, id, title));
     };
 
+    /**
+     * Something dropped on the linear view's table of contents: a section (with all it holds) or a paragraph put into a gap, as a
+     * sibling of the header it is before or after, or (`after` a header with the level of that header as `parentLevel`) at the end of that section.
+     * @param {{ id: string, before?: string, after?: string, parentLevel: number }} move
+     */
+    moveFromToc = ({ id, before, after, parentLevel }) => {
+        const { doc } = this.monocle;
+        doc.commit(moveToGap(doc.items, [id], { before, after }, parentLevel));
+    };
+
     /** @param {{ id: string, targetId: string, place: import('#lib/utilities/editText.js').DropPlace }} drop */
     moveByDrag = (drop) => {
         const { doc, settings } = this.monocle;

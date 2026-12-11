@@ -10,8 +10,8 @@
 	import DropTip from '#lib/components/DropTip.svelte';
 	import MatterBar from '#lib/components/MatterBar.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
-	import { DragDrop } from '#lib/utilities/dragDrop.svelte.js';
-	import { dropAllowed } from '#lib/utilities/editText.js';
+	import { DragDrop, gapLineClass } from '#lib/utilities/dragDrop.svelte.js';
+	import { dropAllowed, moveToGap } from '#lib/utilities/editText.js';
 		import { linearStops, moveLinear, topmostInView } from '#lib/utilities/readerNav.js';
 	import { definitionsOf, emphasizeFirst, isDefinition, plainFirst, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
 	import CommentFlow from '#lib/components/CommentFlow.svelte';
@@ -89,11 +89,15 @@
 	 *
 	 * With `split` (a `SplitCursor`), the paragraph it names is shown as its plain text, with the flashing cursor where the cut would fall.
 	 *
+	 * With `ontocmove` (writing mode), the table of contents' rows can be dragged (a header drags its whole section), and
+	 * sections or paragraphs dragged from the text can be dropped on it: between two rows to land there, on the middle of a row
+	 * to go at the end of that section.
+	 *
 	 * With `onmove`, rows can be dragged: onto the space between rows (a violet line) to move
 	 * them there, or onto the first or second half of a row of the same kind to prepend or
 	 * append (merge) it. A header row drags its whole section.
 	 */
-	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false, split = undefined, onsplit = undefined } = $props();
+	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false, split = undefined, onsplit = undefined, ontocmove = undefined } = $props();
 
 	/** the comment being pointed at: the rows it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -591,6 +595,58 @@
 	const tocY = (/** @type {number} */ row) => row * TOC_ROW + TOC_ROW / 2;
 	/** the elbows, one path a header with a parent: down from the parent's dot, then across to its own */
 	const tocLinks = $derived(tocRows.flatMap((r, i) => (r.parent < 0 ? [] : [`M${tocX(tocRows[r.parent].depth)},${tocY(r.parent)}V${tocY(i)}h${TOC_ROW}`])));
+	// ---- Rearranging by the table of contents (writing mode) ----
+	/** @type {HTMLElement | null} */
+	let tocUl = $state(null);
+	/** @type {{ at: { before?: string, after?: string }, parentLevel: number } | null} where a drop would put the dragged item */
+	let tocLanding = null;
+	/** @param {DragEvent} e */
+	function tocOver(e) {
+		const id = dd.dragId;
+		if (!ontocmove || !id || !tocUl || !tocRows.length) return;
+		const pos = (e.clientY - tocUl.getBoundingClientRect().top) / TOC_ROW;
+		const last = tocRows.length - 1;
+		const i = Math.min(Math.max(Math.floor(pos), 0), last);
+		const f = pos >= tocRows.length ? 1 : Math.max(pos - i, 0);
+		/** @type {{ drop: { id: string, place: 'before' | 'after' | 'merge-after' }, at: { before?: string, after?: string }, parentLevel: number }} */
+		let t;
+		if (f < 0.3 || (f > 0.7 && i < last)) {
+			const row = tocRows[f < 0.3 ? i : i + 1];
+			t = { drop: { id: row.id, place: 'before' }, at: { before: row.id }, parentLevel: row.level - 1 };
+		} else if (f > 0.7) t = { drop: { id: tocRows[last].id, place: 'after' }, at: { after: tocRows[last].id }, parentLevel: tocRows[last].level - 1 };
+		else t = { drop: { id: tocRows[i].id, place: 'merge-after' }, at: { after: tocRows[i].id }, parentLevel: tocRows[i].level };
+		dd.x = e.clientX;
+		dd.y = e.clientY;
+		if (moveToGap(paragraphs, [id], t.at, t.parentLevel) === paragraphs) {
+			tocLanding = null;
+			dd.drop = null;
+			return;
+		}
+		e.preventDefault();
+		if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+		tocLanding = t;
+		if (dd.drop?.id !== t.drop.id || dd.drop?.place !== t.drop.place) dd.drop = t.drop;
+		if (tocNav) {
+			const r = tocNav.getBoundingClientRect();
+			if (e.clientY < r.top + 30) tocNav.scrollTop -= 10;
+			else if (e.clientY > r.bottom - 30) tocNav.scrollTop += 10;
+		}
+	}
+	/** @param {DragEvent} e */
+	function tocDrop(e) {
+		const id = dd.dragId;
+		const t = tocLanding;
+		dd.end();
+		tocLanding = null;
+		if (!ontocmove || !id || !t) return;
+		e.preventDefault();
+		ontocmove({ id, ...t.at, parentLevel: t.parentLevel });
+	}
+	/** a row's highlight while something is dragged over the contents @param {string} id */
+	const tocClasses = (id) => (dd.drop?.id !== id || !ontocmove ? '' : dd.drop.place === 'merge-after' ? 'bg-accent/10 outline-2 outline-accent' : gapLineClass(dd.drop.place === 'before' ? 'before' : 'after', 'y'));
+	/** @type {HTMLElement | null} */
+	let tocNav = $state(null);
+
 	/** Scroll to a header, opening any fold that hides it. @param {string} id */
 	async function goToHeader(id) {
 		const at = paragraphs.findIndex((p) => p.id === id);
@@ -976,10 +1032,16 @@
 	{/if}
 	{#if synopsis && toc && headers.length > 0}
 		<!-- Table of contents: the headers, to the left of the page, mirroring the minimaps on its right -->
-		<nav aria-label="Table of contents" class="shrink-0 overflow-x-hidden overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5" style="width: {tocWidth}px">
-			<ul class="relative" style="height: {tocRows.length * TOC_ROW}px">
+		<nav bind:this={tocNav} aria-label="Table of contents" ondragover={ontocmove ? tocOver : undefined} ondrop={ontocmove ? tocDrop : undefined} ondragleave={(e) => { if (!e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) { dd.drop = null; tocLanding = null; } }} class="shrink-0 overflow-x-hidden overflow-y-auto border-r border-taupe2 bg-taupe1 py-3 text-sm text-taupe5" style="width: {tocWidth}px">
+			<ul bind:this={tocUl} class="relative" style="height: {tocRows.length * TOC_ROW}px">
 				{#each tocRows as h, i (h.id)}
-					<li class="absolute inset-x-0" style="top: {i * TOC_ROW}px; height: {TOC_ROW}px">
+					<li
+						class="absolute inset-x-0 {dd.dragId === h.id ? 'opacity-40' : ''} {tocClasses(h.id)}"
+						style="top: {i * TOC_ROW}px; height: {TOC_ROW}px"
+						draggable={ontocmove ? 'true' : undefined}
+						ondragstart={ontocmove ? (e) => dd.start(h.id, 'section', e) : undefined}
+						ondragend={ontocmove ? () => dd.end() : undefined}
+					>
 						<button type="button" onclick={() => goToHeader(h.id)} use:tip={h.title} data-tip-place="below" aria-current={tocHere === h.id ? 'location' : undefined} class="block h-full w-full cursor-pointer truncate pr-3 text-left hover:bg-taupe2 {tocHere === h.id ? 'bg-taupe2 font-semibold text-dark' : ''}" style="padding-left: {tocX(h.depth) + 10}px">{h.title || 'Untitled'}</button>
 					</li>
 				{/each}

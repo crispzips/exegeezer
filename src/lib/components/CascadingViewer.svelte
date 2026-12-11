@@ -4,7 +4,7 @@
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ChevronsUp, Cog, Fullscreen, Minus, PencilEditCircle, Plus, QuoteRightAlt, TrashX } from '@boxicons/svelte';
+	import { ChevronsUp, Cog, Cut, Fullscreen, Minus, PencilEditCircle, Plus, QuoteRightAlt, TrashX } from '@boxicons/svelte';
 	import { buildSections, ancestorsOf, countParagraphs } from '#lib/utilities/buildSections.js';
 	import { sectionColor } from '#lib/utilities/sectionColor.js';
 	import FootnoteTip from '#lib/components/FootnoteTip.svelte';
@@ -36,6 +36,8 @@
 	 *   onadd?: (req: { targetId: string, place: 'before' | 'after' | 'inside', kind: 'paragraph' | 'section', auto?: boolean, level?: number }) => string | void,
 	 *   onleave?: (id: string, changed: boolean) => void,
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
+	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
+	 *   onsplit?: (split: { id: string, at: number }) => void,
 	 *   onedit?: (edit: { id: string, text: string, title: string, description: string }) => void,
 	 *   placing?: boolean,
 	 *   cursor?: { id: string, place: 'before' | 'after' | 'inside' } | null,
@@ -70,7 +72,7 @@
 	 * zoomed all the way out, and the bubbles drop their contents and show only their section's
 	 * colour.
 	 */
-	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined } = $props();
+	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, split = undefined, onsplit = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -1216,9 +1218,11 @@
 						aria-label="Paragraph"
 						onclick={(e) => {
 							onfocusitem?.(pid);
+							// choosing where to split it: a click in the bubble puts the cursor there
+							if (split?.is(pid)) return void split.click(e);
 							if (oncomment && isCommentClick(e)) oncomment(pid);
 						}}
-						ondblclick={onedit || onwrite
+						ondblclick={(onedit || onwrite) && !split?.is(pid)
 							? (e) => editInPlace(pid, caretOffsetAt(e.currentTarget, e.clientX, e.clientY, p.node.kind === 'paragraph' ? p.node.paragraph.text : ''))
 							: undefined}
 						onkeydown={(e) => {
@@ -1230,7 +1234,7 @@
 							}
 						}}
 						{style}
-						{...inlineEditId === pid ? {} : dragAttrs(pid, 'paragraph', p.horizontal)}
+						{...inlineEditId === pid || split?.is(pid) ? {} : dragAttrs(pid, 'paragraph', p.horizontal)}
 						class="group absolute flex {inlineEditId === pid ? 'cursor-text' : oncomment ? 'cursor-pointer' : 'cursor-default'} flex-col gap-0.5 overflow-y-auto rounded-[5rem] border-10 border-(--c) bg-[color-mix(in_srgb,var(--c)_10%,var(--color-taupe1))] px-6 py-4 text-center text-sm focus:outline-none {dd.dragId === pid ? 'opacity-40' : ''} {mergeClasses(pid, p.horizontal)} {picked?.has(pid) ? 'outline-8 outline-accent bg-[color-mix(in_srgb,var(--color-accent)_18%,var(--color-taupe1))]!' : marked.has(pid) ? 'outline-8 outline-accent/60' : ''}"
 					>
 						<span class="mb-3 text-xs text-gray-500">{p.node.paragraphIndex}</span>
@@ -1238,18 +1242,34 @@
 						{#if inlineEditId === pid}
 							<!-- double-clicked: the text is edited in place; Enter or leaving saves, Esc cancels -->
 							<p use:editable={{ text: p.node.paragraph.text, caret: inlineCaret, onfinish: (t) => finishInline(pid, t), onenter: onadd && onnewitem ? (r) => askNew(pid, 'paragraph', r) : undefined }} class="whitespace-pre-wrap outline-none"></p>
+						{:else if split?.is(pid)}
+							<!-- the plain text, so that the cursor's place is a place in the paragraph's own words -->
+							<p data-split-text class="whitespace-pre-wrap select-none">{p.node.paragraph.text.slice(0, split.at ?? 0)}{#if split.at !== null}<span data-split-caret aria-hidden="true" class="split-caret"></span>{/if}{p.node.paragraph.text.slice(split.at ?? 0)}</p>
+							{#if onsplit}
+								<!-- under the words, so as not to cover them -->
+								{#if split.at === null}
+									<button type="button" disabled aria-disabled="true" class="mx-auto mt-2 rounded-md bg-accent px-2 py-0.5 text-xs whitespace-nowrap text-on-accent opacity-50">Select breakpoint</button>
+								{:else}
+									<button type="button" disabled={!split.ok} draggable="false" onclick={(e) => { e.stopPropagation(); const at = split.at; if (at === null) return; split.cancel(); onsplit({ id: pid, at }); }} ondblclick={(e) => e.stopPropagation()} class="mx-auto mt-2 rounded-md bg-accent px-2 py-0.5 text-xs whitespace-nowrap text-on-accent hover:bg-accent/75 disabled:opacity-50 disabled:hover:bg-accent">Split here</button>
+								{/if}
+							{/if}
 						{:else}
 							<p class="md whitespace-pre-wrap">{#if notes.get(pid)}{@html onedit ? notes.get(pid) : emphasizeFirst(notes.get(pid) ?? '')}{:else if onedit}{p.node.paragraph.text}{:else}{@html plainFirst(p.node.paragraph.text)}{/if}</p>
 						{/if}
 						{#if !exploded && inlineEditId !== pid}
 							<!-- the bubble's menu: top right, shown on hover, a vertical stack of buttons -->
-							<div class="absolute top-[12%] right-[12%] z-10 flex flex-col gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+							<div class="absolute top-[12%] right-[12%] z-10 flex flex-col items-end gap-1 {split?.is(pid) ? '' : 'opacity-0'} group-focus-within:opacity-100 group-hover:opacity-100">
 								{#if oncomment}
 									<button type="button" aria-label="Comment on this paragraph" use:tip={'Comment on this paragraph'} draggable="false" onclick={(e) => { e.stopPropagation(); oncomment(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><QuoteRightAlt width={18} height={18} /></button>
 								{/if}
 								<button type="button" aria-label="Expand paragraph" use:tip={'Expand'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><Fullscreen width={18} height={18} /></button>
 								{#if onedit}
 									<button type="button" aria-label="Edit paragraph" use:tip={'Edit title, description and text'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid, true); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><PencilEditCircle width={18} height={18} /></button>
+								{/if}
+								{#if split && onsplit && p.node.kind === 'paragraph'}
+									{#if !split.is(pid)}
+										<button type="button" aria-label="Split paragraph" use:tip={'Split'} draggable="false" onclick={(e) => { e.stopPropagation(); split.start(pid, p.node.kind === 'paragraph' ? p.node.paragraph.text : ''); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><Cut width={18} height={18} /></button>
+									{/if}
 								{/if}
 								{#if ondelete}
 									<button type="button" aria-label="Delete paragraph" use:tip={'Delete'} draggable="false" onclick={(e) => { e.stopPropagation(); ondelete({ id: pid, kind: 'paragraph' }); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><TrashX width={18} height={18} /></button>

@@ -551,12 +551,13 @@ A work under a Creative Commons ShareAlike licence (CC BY-SA, or CC BY-NC-SA) ma
 
 ### The Map
 
-A diagram of the text's sections as a tree, each sized by how much text it holds. Drag to move it and scroll to zoom. Point at a section to see its name. Outside writing mode, click a section to go there.
+A diagram of the text's sections as a tree running left to right (the levels go across, and each section's contents run down in the order of the text), each section sized by how much text it holds. Drag to move it and scroll to zoom. Point at a section to see its name. Outside writing mode, click a section to go there.
 
 In **writing mode** the Map also edits:
 
-- It shows paragraphs, singly or gathered in stacks (double-click to spread or gather), with a preview beside the map.
+- It shows paragraphs, singly or gathered in stacks (double-click to spread or gather), with a preview beside the map (each takes half the width).
 - Drag paragraphs and sections to move or join them. Shift-click or Cmd/Ctrl-click chooses several.
+- Choose one paragraph and **Split paragraph** cuts it in two: the button becomes an inert "Select breakpoint" while a big flashing cursor is placed in the paragraph in the preview (click in it, or press an arrow key: up or left starts at the beginning, down or right at the end; then the arrows move it), then **Split here** cuts it. Escape gives up. The same split is in the hover menu (scissors) of a paragraph in the linear, hierarchical and cascading views.
 - Mark a top-level section as front or back matter (shown in yellow here).
 - Undo and redo. Closing the Map keeps the changes and starts the undo history afresh.
 

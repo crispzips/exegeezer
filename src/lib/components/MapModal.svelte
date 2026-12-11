@@ -148,6 +148,17 @@
 			previewPicked = next;
 		} else previewPicked = previewPicked.size === 1 && previewPicked.has(id) ? new Set() : new Set([id]);
 	}
+	/** cmd or ctrl + A picks every paragraph in the preview (not while typing in a field, or while a split point is being placed) @param {KeyboardEvent} e */
+	function onSelectAll(e) {
+		if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'a') return;
+		if (!full || choosing || !previewParagraphs.length || split.id !== null) return;
+		const t = e.target;
+		if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select'))) return;
+		e.preventDefault();
+		window.getSelection()?.removeAllRanges();
+		previewPicked = new Set(previewParagraphs.map((p) => p.id));
+		pickAnchor = previewParagraphs[0].id;
+	}
 	/** what is being dragged: the paragraphs (or the one section) it is made of, where the pointer is (in the stage) and started from (on the screen), and whether it has really started (moved a few px) */
 	/** @type {{ node: MapNode, kind: 'paragraphs' | 'section', ids: string[], count: number, stack: boolean, sectionId: string | null, sectionIds: string[], x: number, y: number, sx: number, sy: number, started: boolean } | null} */
 	let carry = $state(null);
@@ -1056,6 +1067,8 @@
 		if (e.target === dialogEl) dialogEl?.close();
 	}
 </script>
+
+<svelte:window onkeydown={onSelectAll} />
 
 {#snippet stageView()}
 	<div class="relative {column ? (choosing ? '' : 'mt-2') : 'mt-3'} flex min-h-0 flex-1 {full && !choosing ? 'gap-2' : 'gap-8'}">

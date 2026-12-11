@@ -137,7 +137,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'view-linear',
 		title: 'Table of contents',
 		terms: ['table of contents', 'contents'],
-		body: 'The button under the Zoom in the linear view, and under the md and json buttons in the raw view. It shows or hides a table of contents to the left of the text, listing its headers, indented by level, with the one in view marked; each is a link to its place. One setting serves both views.'
+		body: 'The button under the Zoom in the linear view, and under the md and json buttons in the raw view. It shows or hides a table of contents to the left of the text, listing its headers, indented by level, with the one in view marked; each is a link to its place. One setting serves both views. In writing mode the linear view\'s contents can be rearranged by dragging: a header drags its whole section, to a place between two rows or onto the middle of a row (to go at the end of that section); sections and paragraphs dragged from the text can be dropped on it too.'
 	},
 	{
 		id: 'view-hierarchical',

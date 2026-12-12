@@ -4,11 +4,11 @@
 	import TagCredits from '#lib/components/TagCredits.svelte';
 
 	/**
-	 * The tags on one of the user's texts or personae, or on a linkage in a beadwork, and the field for adding more. While a name is being typed, tags
+	 * The tags on one of the user's texts, personae or characters, or on a linkage in a beadwork, and the field for adding more. While a name is being typed, tags
 	 * from the global sets that might serve in its place are offered. Changes are saved as they are made, and
 	 * `onchange` is run after each.
 	 *
-	 * @type {{ kind: 'text' | 'persona' | 'linkage', id: string, onchange?: () => void }}
+	 * @type {{ kind: 'text' | 'persona' | 'linkage' | 'character', id: string, onchange?: () => void }}
 	 */
 	let { kind, id, onchange } = $props();
 

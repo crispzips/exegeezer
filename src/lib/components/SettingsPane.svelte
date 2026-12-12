@@ -7,8 +7,8 @@
 	import { THEMES, currentTheme, setTheme, SYMBOLISMS, currentSymbolism, setSymbolism } from '#lib/theme.js';
 	import { onMount } from 'svelte';
 
-	/** @type {{ hasPassword: boolean, message?: string, saved?: boolean }} */
-	let { hasPassword, message, saved } = $props();
+	/** @type {{ hasPassword: boolean, message?: string, saved?: boolean, personae: { id: string, name: string }[], defaultPersonaId: string | null, defaultMessage?: string }} */
+	let { hasPassword, message, saved, personae, defaultPersonaId, defaultMessage } = $props();
 	let busy = $state(false);
 	// the password form is an accordion: closed at first, open to show an error, closed again once the change succeeds
 	let changing = $derived(Boolean(message));
@@ -87,6 +87,20 @@
 	{/each}
 </div>
 <p class="mb-8 text-xs text-grey3">Icons show as icons, as words (everywhere), or as both (in menus and column headings). Remembered on this device.</p>
+
+<h2 class="mb-3 font-medium text-dark">Personae</h2>
+<form method="post" action="?/setDefaultPersona" use:enhance={() => async ({ update }) => update({ navigate: false, reset: false })} class="mb-8">
+	<label class="flex flex-col gap-1 text-sm font-medium text-dark">
+		Default persona
+		<select name="persona" value={defaultPersonaId} onchange={(e) => e.currentTarget.form?.requestSubmit()} class="{field} w-fit">
+			{#each personae as pa (pa.id)}
+				<option value={pa.id}>{pa.name}</option>
+			{/each}
+		</select>
+		<span class="text-xs font-normal text-grey3">New texts and characters are given to this persona until you give them to others. It starts as your own name.</span>
+	</label>
+	{#if defaultMessage}<p role="alert" class="mt-2 text-sm text-red">{defaultMessage}</p>{/if}
+</form>
 
 <h2 class="mb-3 font-medium text-dark">Account</h2>
 {#if hasPassword}

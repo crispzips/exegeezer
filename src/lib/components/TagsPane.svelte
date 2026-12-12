@@ -3,14 +3,17 @@
 	import TagDetailModal from '#lib/components/TagDetailModal.svelte';
 	import SortCaret from '#lib/components/admin/SortCaret.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
+	import { Hashtag, Scroll, MessageBubbleCaptions, Feather, ChessPawn, GlobeAlt2, Location, ProperSubset } from '@boxicons/svelte';
 	import { filterTags, freshTagView } from '#lib/tagList.js';
 
 	/**
 	 * The profile's Tags tab: every tag the user has used, with the numbers of texts, commentaries and personae they have put it on,
-	 * whether it is personal or global, and the global sets it is in. The list can be searched by name, filtered by
-	 * kind, set and those numbers, and sorted by any column. Clicking a tag opens everything about it; clicking one of
-	 * its numbers runs `onshow`, to list those texts or personae. `view` holds what is searched, filtered and sorted,
+	 * whether its scope is global or local, and the global sets it is in. The list can be searched by name, filtered by
+	 * scope, set and those numbers, and sorted by any column. Clicking a tag opens everything about it; clicking one of
+	 * its numbers runs `onshow`, to list those texts, personae or characters. `view` holds what is searched, filtered and sorted,
 	 * so that it outlasts a visit to another tab, and `onrename` is run after a tag's name is changed.
+	 *
+	 * With `characters`, the list has a column of characters too (where there is a list of them to show).
 	 *
 	 * With `everyone` (the admin page; `'public'` for the search page, which leaves out private texts), the tags are those anyone has used, with everyone's uses of them.
 	 *
@@ -18,12 +21,13 @@
 	 *   tags: import('#lib/tagList.js').ListedTag[],
 	 *   credits: { attribution: string | null, licenseUrl: string | null }[],
 	 *   view: import('#lib/tagList.js').TagView,
-	 *   onshow: (what: 'texts' | 'commentaries' | 'personae', tagId: string) => void,
+	 *   onshow: (what: 'texts' | 'commentaries' | 'personae' | 'characters', tagId: string) => void,
 	 *   onrename?: () => void,
-	 *   everyone?: boolean | 'public'
+	 *   everyone?: boolean | 'public',
+	 *   characters?: boolean
 	 * }}
 	 */
-	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false } = $props();
+	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false, characters = false } = $props();
 
 	/** @type {ReturnType<typeof TagDetailModal> | undefined} */
 	let modal = $state();
@@ -31,7 +35,7 @@
 	const shown = $derived(filterTags(tags, view));
 	const sets = $derived([...new Set(tags.flatMap((t) => t.sets))].sort());
 	const filtered = $derived(
-		!!(view.query || view.kind || view.set) || view.min !== null || view.max !== null
+		!!(view.query || view.scope || view.set) || view.min !== null || view.max !== null
 	);
 
 	/** sorts by a column; again, the other way round. Numbers start with the most. */
@@ -39,7 +43,7 @@
 		if (view.sort === column) view.down = !view.down;
 		else {
 			view.sort = column;
-			view.down = column === 'texts' || column === 'commentaries' || column === 'personae';
+			view.down = column === 'texts' || column === 'commentaries' || column === 'personae' || column === 'characters';
 		}
 	}
 
@@ -48,19 +52,26 @@
 		view = { ...freshTagView(), sort, down };
 	}
 
-	const cols =
-		'grid grid-cols-[minmax(0,1fr)_4rem_7rem_5.5rem_5rem_minmax(0,1fr)] items-center gap-x-3 px-2';
+	const cols = $derived(
+		(characters
+			? 'grid grid-cols-[minmax(0,1fr)_4rem_7rem_5.5rem_6rem_5rem_minmax(0,1fr)]'
+			: 'grid grid-cols-[minmax(0,1fr)_4rem_7rem_5.5rem_5rem_minmax(0,1fr)]') +
+			' items-center gap-x-3 px-2'
+	);
 </script>
 
-<!-- a column's heading, which sorts by it -->
+<!-- a column's heading, which sorts by it: an icon, with the column's name as its tooltip (or its label, in the menu symbolism that shows words) -->
 {#snippet heading(
 	/** @type {import('#lib/tagList.js').TagView['sort']} */ column,
 	/** @type {string} */ label,
+	/** @type {typeof Hashtag} */ Icon,
 	end = false
 )}
 	<button
 		type="button"
 		onclick={() => sortBy(column)}
+		use:tip={label}
+		data-tip-place="below"
 		aria-label="Sort by {label.toLowerCase()}{view.sort === column
 			? view.down
 				? ' (sorted downwards)'
@@ -70,7 +81,7 @@
 			? 'justify-self-end'
 			: 'justify-self-start'} {view.sort === column ? 'font-semibold text-dark' : ''}"
 	>
-		{label}<span class="inline-flex w-4"
+		<Icon size="sm" class="text-inherit!" aria-hidden="true" /><span class="inline-flex w-4"
 			>{#if view.sort === column}<SortCaret down={view.down} />{/if}</span
 		>
 	</button>
@@ -79,7 +90,7 @@
 <!-- one of a tag's numbers: a button listing what it counts, where there is anything -->
 {#snippet number(
 	/** @type {import('#lib/tagList.js').ListedTag} */ tag,
-	/** @type {'texts' | 'commentaries' | 'personae'} */ what,
+	/** @type {'texts' | 'commentaries' | 'personae' | 'characters'} */ what,
 	/** @type {number} */ n
 )}
 	{#if n}
@@ -109,10 +120,10 @@
 			placeholder="Search tags by name…"
 			class="min-w-40 flex-1 rounded-md px-2 py-1"
 		/>
-		<select bind:value={view.kind} aria-label="Kind" class="rounded-md px-2 py-1">
-			<option value="">Any kind</option>
+		<select bind:value={view.scope} aria-label="Scope" class="rounded-md px-2 py-1">
+			<option value="">Any scope</option>
 			<option value="global">Global</option>
-			<option value="personal">Personal</option>
+			<option value="local">Local</option>
 		</select>
 		<select bind:value={view.set} aria-label="Set" class="max-w-56 rounded-md px-2 py-1">
 			<option value="">Any set</option>
@@ -125,6 +136,7 @@
 				<option value="texts">texts</option>
 				<option value="commentaries">commentaries</option>
 				<option value="personae">personae</option>
+				{#if characters}<option value="characters">characters</option>{/if}
 			</select>
 			<input
 				type="number"
@@ -158,14 +170,15 @@
 	</p>
 	<!-- a narrow window scrolls the list sideways -->
 	<div class="overflow-x-auto">
-		<div class="min-w-[48rem]">
-			<div class="{cols} border-b border-taupe3 pb-1 text-xs text-grey3">
-				{@render heading('name', 'Tag')}
-				{@render heading('texts', 'Texts', true)}
-				{@render heading('commentaries', 'Commentaries', true)}
-				{@render heading('personae', 'Personae', true)}
-				{@render heading('kind', 'Kind')}
-				{@render heading('set', 'Set')}
+		<div class="{characters ? 'min-w-[54rem]' : 'min-w-[48rem]'}">
+			<div data-menu="row" class="{cols} [--label-size:var(--text-xs)] border-b border-taupe3 pb-1 text-xs text-grey3">
+				{@render heading('name', 'Tag', Hashtag)}
+				{@render heading('texts', 'Texts', Scroll, true)}
+				{@render heading('commentaries', 'Commentaries', MessageBubbleCaptions, true)}
+				{@render heading('personae', 'Personae', Feather, true)}
+				{#if characters}{@render heading('characters', 'Characters', ChessPawn, true)}{/if}
+				{@render heading('scope', 'Scope', GlobeAlt2)}
+				{@render heading('set', 'Set', ProperSubset)}
 			</div>
 			<ul class="divide-y divide-taupe3 text-sm">
 				{#each shown as tag (tag.id)}
@@ -186,7 +199,10 @@
 						{@render number(tag, 'texts', tag.textIds.length)}
 						{@render number(tag, 'commentaries', tag.commentaryIds.length)}
 						{@render number(tag, 'personae', tag.personaIds.length)}
-						<span class="text-xs text-grey3">{tag.sets.length ? 'Global' : 'Personal'}</span>
+						{#if characters}{@render number(tag, 'characters', tag.characterIds.length)}{/if}
+						<span class="flex" role="img" aria-label={tag.sets.length ? 'Global' : 'Local'} use:tip={tag.sets.length ? 'Global' : 'Local'} data-tip-place="below">
+							{#if tag.sets.length}<GlobeAlt2 size="sm" class="text-grey3" aria-hidden="true" />{:else}<Location size="sm" class="text-grey3" aria-hidden="true" />{/if}
+						</span>
 						<span class="text-xs break-words text-grey3">{tag.sets.join(', ') || '—'}</span>
 					</li>
 				{/each}

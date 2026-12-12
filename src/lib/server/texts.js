@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, or, 
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
-import { selfPersonaId } from '#lib/server/personae.js';
+import { defaultPersonaId, selfPersonaId } from '#lib/server/personae.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
 import { isSectionType } from '#lib/utilities/sectionTypes.js';
@@ -435,7 +435,7 @@ async function writeItems(tx, id, items, uid) {
  */
 export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = [], tessellation = null) {
 	const uid = /** @type {string} */ (owner(locals));
-	const personaId = await selfPersonaId(uid);
+	const personaId = await defaultPersonaId(uid);
 	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, tessellation, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null }).returning({ id: text_.id });
 	if (personaId) await setAuthors(db, row.id, [personaId]);
 	const version = await db.transaction((tx) => writeItems(tx, row.id, items, uid));

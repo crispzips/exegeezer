@@ -23,7 +23,7 @@
 	import { choosableStatuses, isSealed, LOCKED_MESSAGE, SEALED_MESSAGE, SEALED_TIME_MESSAGE, sealWarning, UNSEAL_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
 	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
 	import { fromLocalInput, toLocalInput } from '#lib/utilities/localTime.js';
-	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, Edit, Trash, Key } from '@boxicons/svelte';
+	import { Scroll, MessageCircleReply, ListUl, Grid, Plus, Feather, ChessPawn, Edit, Trash, Key } from '@boxicons/svelte';
 
 	let { data, form } = $props();
 	let busy = $state(false);
@@ -34,6 +34,40 @@
 	let formEl;
 	/** @type {HTMLDialogElement | undefined} */
 	let personaDialog;
+	/** @type {HTMLDialogElement | undefined} */
+	let characterDialog;
+	/** @type {HTMLDialogElement | undefined} */
+	let characterDetailDialog;
+	let openCharacterId = $state('');
+	const openCharacter = $derived(data.characters.find((c) => c.id === openCharacterId));
+	/** values being edited in the character modal; each field saves when you leave it */
+	let cdraft = $state({ name: '', story: '' });
+	/** the field open for editing ('' = none: the modal reads like a display) */
+	let cfield = $state('');
+	/** @type {HTMLFormElement | undefined} */
+	let characterFormEl;
+	function resetCharacterDraft() {
+		if (openCharacter) cdraft = { name: openCharacter.name, story: openCharacter.story ?? '' };
+	}
+	function openCharacterDetail(/** @type {string} */ id) {
+		openCharacterId = id;
+		resetCharacterDraft();
+		cfield = '';
+		characterDetailDialog?.showModal();
+	}
+	function cancelCharacterField() {
+		cfield = '';
+		resetCharacterDraft();
+	}
+	/** leave a field: save if anything changed, otherwise just close it */
+	async function commitCharacterField() {
+		if (!cfield) return; // already left (Enter, then the blur from the field going away)
+		cfield = '';
+		if (!openCharacter) return;
+		if (cdraft.name.trim() === openCharacter.name && cdraft.story.trim() === (openCharacter.story ?? '')) return;
+		await tick();
+		characterFormEl?.requestSubmit();
+	}
 	/** @type {HTMLDialogElement | undefined} */
 	let detailDialog;
 	/** @type {HTMLDialogElement | undefined} */
@@ -176,7 +210,8 @@
 		pfield = '';
 		resetPersonaDraft();
 	}
-	const tabs = ['Profile', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation', 'Settings'];
+	const defaultPersonaName = $derived(data.authorChoices.find((pa) => pa.id === data.defaultPersonaId)?.name ?? '');
+	const tabs = ['Profile', 'Texts', 'Commentaries', 'Personae', 'Characters', 'Tags', 'Requests', 'Circulation', 'Settings'];
 	const awaiting = $derived(data.requests.filter((r) => r.awaitingMe).length + data.correspondence.filter((c) => c.state === 'received').length);
 	// `?tab=settings` (where /settings leads) opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Profile';
@@ -242,7 +277,8 @@
 	// (those the user only edits are someone else's)
 	const shownCommentaries = $derived(listed(narrowed(commentaries).filter((t) => !onId || (t.commentaryOn === onId && !t.editorOnly)), textSpec, commentariesSort));
 	const shownPersonae = $derived(listed(tagged ? data.personae.filter((pa) => tagged.personaIds.includes(pa.id)) : [...data.personae], personaSpec, personaeSort));
-	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae' });
+	const shownCharacters = $derived(tagged ? data.characters.filter((c) => tagged.characterIds.includes(c.id)) : data.characters);
+	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae', characters: 'Characters' });
 	function showTagged(/** @type {keyof typeof tabOf} */ what, /** @type {string} */ id) {
 		taggedId = id;
 		onId = '';
@@ -387,9 +423,158 @@
 					<p class="text-sm text-grey3">{onId ? 'You have no commentaries on this text.' : tagged ? 'None of your commentaries has this tag.' : 'You have no commentaries yet. One begins when you first comment on a text.'}</p>
 				{/if}
 			</div>
+		{:else if tab === 'Characters'}
+			<div role="tabpanel" id="panel-Characters" aria-labelledby="tab-Characters">
+				<div class="flex justify-end">
+					<button type="button" onclick={() => characterDialog?.showModal()} aria-label="Add new character" use:tip={'Add new character'} class="rounded-md p-1 hover:bg-taupe2"><Plus width={18} height={18} /></button>
+				</div>
+				{@render tagFilter()}
+				{#if shownCharacters.length}
+					<ul class="mb-3 divide-y divide-taupe3 text-sm">
+						{#each shownCharacters as c (c.id)}
+							<li class="px-1 py-1">
+								<button type="button" onclick={() => openCharacterDetail(c.id)} class="flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-1 text-left hover:bg-taupe2">
+								<ChessPawn width={18} height={18} class="shrink-0" aria-hidden="true" />
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-medium text-dark">{c.name}</span>
+									{#if c.story}<span class="block truncate text-xs text-grey3">{c.story}</span>{/if}
+									{#if c.texts.length}<span class="block truncate text-xs text-grey3">In {c.texts.map((t) => t.title).join(', ')}</span>{/if}
+								</span>
+								<span class="hidden w-1/4 shrink-0 truncate text-xs text-grey3 sm:block">{c.personae.map((pa) => pa.name).join(', ')}</span>
+								<span class="w-2/5 shrink-0"><TagBubbles tags={c.tags} /></span>
+								<span class="shrink-0 text-xs text-grey3">{day(c.createdAt)}</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="my-3 text-sm text-grey3">{tagged ? 'None of your characters has this tag.' : 'You have no characters yet.'}</p>
+				{/if}
+				<dialog
+					bind:this={characterDetailDialog}
+					onclick={(e) => { if (e.target === characterDetailDialog) characterDetailDialog?.close(); }}
+					onclose={() => (cfield = '')}
+					class="m-auto w-[min(92vw,30rem)] rounded-lg border border-taupe2 bg-taupe1 p-5 text-dark backdrop:bg-black/40"
+				>
+					{#if openCharacter}
+						<div class="flex flex-col gap-3 text-sm">
+							<form
+								bind:this={characterFormEl}
+								method="post"
+								action="?/updateCharacter"
+								use:enhance={() => {
+									busy = true;
+									return async ({ result, update }) => {
+										await update({ reset: false });
+										await invalidateAll();
+										if (result.type !== 'success') resetCharacterDraft();
+										busy = false;
+									};
+								}}
+								class="flex flex-col gap-3"
+							>
+								<input type="hidden" name="id" value={openCharacter.id} />
+								<input type="hidden" name="name" value={cdraft.name} />
+								<input type="hidden" name="story" value={cdraft.story} />
+								<div class="flex items-center gap-2">
+									<ChessPawn width={20} height={20} class="shrink-0" aria-hidden="true" />
+									{#if cfield === 'name'}
+										<!-- svelte-ignore a11y_autofocus -->
+										<input
+											autofocus
+											bind:value={cdraft.name}
+											maxlength={LIMITS.name}
+											aria-label="Name"
+											onkeydown={(e) => {
+												if (e.key === 'Enter') { e.preventDefault(); commitCharacterField(); }
+												else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelCharacterField(); }
+											}}
+											onblur={commitCharacterField}
+											class="w-full rounded-md px-2 py-1 text-lg font-semibold"
+										/>
+									{:else}
+										<h2 class="min-w-0 flex-1 text-lg font-semibold">
+											<button type="button" onclick={() => (cfield = 'name')} use:tip={'Click to edit'} data-tip-place="below" class="w-full cursor-text truncate rounded-md px-2 py-1 text-left hover:bg-taupe2">{openCharacter.name}</button>
+										</h2>
+									{/if}
+								</div>
+								<div>
+									<span class="px-2 text-grey3">Story</span>
+									{#if cfield === 'story'}
+										<!-- svelte-ignore a11y_autofocus -->
+										<textarea
+											autofocus
+											rows="5"
+											bind:value={cdraft.story}
+											maxlength={LIMITS.characterStory}
+											aria-label="Story"
+											onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelCharacterField(); } }}
+											onblur={commitCharacterField}
+											class="mt-0.5 w-full rounded-md px-2 py-1"
+										></textarea>
+									{:else}
+										<button type="button" onclick={() => (cfield = 'story')} use:tip={'Click to edit'} data-tip-place="below" class="mt-0.5 block w-full cursor-text rounded-md px-2 py-1 text-left whitespace-pre-line hover:bg-taupe2 {openCharacter.story ? 'text-dark' : 'text-grey3'}">{openCharacter.story || 'None'}</button>
+									{/if}
+								</div>
+								{#if form?.characterEditMessage}<p role="alert" class="px-2 text-red">{form.characterEditMessage}</p>{/if}
+							</form>
+							<p class="px-2 text-xs text-grey3">Belongs to {openCharacter.personae.map((pa) => pa.name).join(', ') || 'your personae'} · created {day(openCharacter.createdAt)}</p>
+							<div class="px-2">
+								{#key openCharacter.id}<TagField kind="character" id={openCharacter.id} onchange={invalidateAll} />{/key}
+							</div>
+							<div>
+								<span class="px-2 text-grey3">Appears in ({openCharacter.texts.length})</span>
+								{#if openCharacter.texts.length}
+									<ul class="mt-1 divide-y divide-taupe3">
+										{#each openCharacter.texts as t (t.id)}
+											<li><a href="/exejeeze?text={t.id}" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-taupe2"><Scroll width={18} height={18} class="shrink-0" /><span class="min-w-0 flex-1 truncate">{t.title}</span></a></li>
+										{/each}
+									</ul>
+								{:else}
+									<p class="mt-1 px-2 text-xs text-grey3">None yet.</p>
+								{/if}
+							</div>
+							<p class="px-2 text-xs text-grey3">Click a value to change it. Changes save when you leave the field; Esc cancels.</p>
+							<div class="flex justify-end">
+								<button type="button" onclick={() => characterDetailDialog?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">Close</button>
+							</div>
+						</div>
+					{/if}
+				</dialog>
+				<dialog
+					bind:this={characterDialog}
+					onclick={(e) => { if (e.target === characterDialog) characterDialog?.close(); }}
+					class="m-auto w-[min(92vw,28rem)] rounded-lg border border-taupe2 bg-taupe1 p-5 text-dark backdrop:bg-black/40"
+				>
+					<form
+						method="post"
+						action="?/createCharacter"
+						use:enhance={() => {
+							busy = true;
+							return async ({ result, update }) => {
+								await update({ reset: result.type === 'success' });
+								await invalidateAll();
+								if (result.type === 'success') characterDialog?.close();
+								busy = false;
+							};
+						}}
+						class="flex flex-col gap-2 text-sm"
+					>
+						<h2 class="text-base font-semibold text-dark">New character</h2>
+						<input name="name" maxlength={LIMITS.name} placeholder="Name" value={form?.characterName ?? ''} class="rounded-md px-2 py-1" />
+						<textarea name="story" maxlength={LIMITS.characterStory} rows="4" placeholder="Story (optional): the character's own biography" class="rounded-md px-2 py-1">{form?.characterStory ?? ''}</textarea>
+						<p class="text-xs text-grey3">It is given to your default persona{#if defaultPersonaName}, {defaultPersonaName}{/if}.</p>
+						{#if form?.characterMessage}<p role="alert" class="text-red">{form.characterMessage}</p>{/if}
+						<div class="mt-2 flex justify-end gap-2">
+							<button type="button" onclick={() => characterDialog?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">Cancel</button>
+							<button disabled={busy} class="rounded-md border border-taupe3 bg-taupe2 px-3 py-1.5 font-medium text-dark hover:bg-taupe3 disabled:opacity-50">Create character</button>
+						</div>
+					</form>
+				</dialog>
+			</div>
 		{:else if tab === 'Tags'}
 			<div role="tabpanel" id="panel-Tags" aria-labelledby="tab-Tags">
-				<TagsPane tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={showTagged} onrename={invalidateAll} />
+				<TagsPane characters tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={showTagged} onrename={invalidateAll} />
 			</div>
 		{:else if tab === 'Requests'}
 			<div role="tabpanel" id="panel-Requests" aria-labelledby="tab-Requests">
@@ -401,7 +586,7 @@
 			</div>
 		{:else if tab === 'Settings'}
 			<div role="tabpanel" id="panel-Settings" aria-labelledby="tab-Settings">
-				<SettingsPane hasPassword={data.hasPassword} message={form?.passwordMessage} saved={form?.passwordSaved} />
+				<SettingsPane hasPassword={data.hasPassword} personae={data.authorChoices} defaultPersonaId={data.defaultPersonaId} defaultMessage={form?.defaultMessage} message={form?.passwordMessage} saved={form?.passwordSaved} />
 			</div>
 		{:else}
 			<div role="tabpanel" id="panel-Personae" aria-labelledby="tab-Personae">

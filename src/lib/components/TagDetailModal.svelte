@@ -1,11 +1,11 @@
 <script>
-	import { Scroll, MessageCircleReply, Feather } from '@boxicons/svelte';
+	import { Scroll, MessageCircleReply, Feather, ChessPawn } from '@boxicons/svelte';
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 
 	/**
 	 * Everything about one of the user's tags: its properties, what each global set it is in says of it, and the texts,
-	 * commentaries and personae the user has put it on. Opened with `open(tagId)`. A personal tag that nobody else has
+	 * commentaries and personae the user has put it on. Opened with `open(tagId)`. A local tag that nobody else has
 	 * used can be renamed here (click its name); given the name of another tag, the user is asked whether to put that
 	 * one in its place. `onrename` is run after either.
 	 *
@@ -101,7 +101,8 @@
 		const parts = [
 			[on.texts.length, 'text', 'texts'],
 			[on.commentaries.length, 'commentary', 'commentaries'],
-			[on.personae.length, 'persona', 'personae']
+			[on.personae.length, 'persona', 'personae'],
+			[on.characters.length, 'character', 'characters']
 		]
 			.filter(([n]) => n)
 			.map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
@@ -265,7 +266,7 @@
 			<div class="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 				<div class="flex min-w-0 flex-col gap-4">
 					<dl class="flex flex-col gap-1">
-						{@render property('Kind', tag.sets.length ? 'Global' : 'Personal')}
+						{@render property('Scope', tag.sets.length ? 'Global' : 'Local')}
 						{@render property(
 							tag.sets.length > 1 ? 'Sets' : 'Set',
 							tag.sets.map((s) => s.name).join(', ')
@@ -327,6 +328,17 @@
 						</ul>
 					{:else}
 						<p class="text-xs text-grey3">{everyone ? 'This tag is on no persona.' : 'You have not put this tag on any persona.'}</p>
+					{/if}
+					{#if tag.characters.length}
+						<h3 class="mt-4 mb-1 font-semibold">Characters ({tag.characters.length})</h3>
+						<ul class="divide-y divide-taupe3">
+							{#each tag.characters as c (c.id)}
+								<li class="flex items-center gap-2 px-2 py-1.5">
+									<ChessPawn width={18} height={18} class="shrink-0" />
+									<span class="min-w-0 flex-1 break-words">{c.name}</span>
+								</li>
+							{/each}
+						</ul>
 					{/if}
 				</div>
 			</div>

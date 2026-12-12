@@ -1,6 +1,6 @@
 <!-- The tabs of the search, admin and profile pages: a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
 <script>
-	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear } from '@boxicons/svelte';
+	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
 	const icons = /** @type {Record<string, typeof Earth>} */ ({
@@ -9,6 +9,7 @@
 		Texts: Scroll,
 		Commentaries: MessageBubbleCaptions,
 		Personae: Feather,
+		Characters: ChessPawn,
 		Tags: Hashtag,
 		Requests: EnvelopeAlt,
 		Circulation: Hurricane,

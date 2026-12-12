@@ -3,6 +3,9 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import {
 	linkage,
+	characterTag,
+	character,
+	personaCharacter,
 	linkageTag,
 	persona,
 	personaTag,
@@ -32,7 +35,7 @@ import { cleanTagName, matchForm } from '#lib/tagNames.js';
  *   kept on that user's commentary, which the first tag makes if need be
  * - so the tags on a commentary describe the text it is on, never the commentary itself (which is tagged, like any
  *   text, from a commentary on it)
- * - personae are tagged by their owners alone; any owner of a piece of work may take a tag off it
+ * - personae are tagged by their owners alone, and so are characters (the owners of a character are the users of its personae); any owner of a piece of work may take a tag off it
  * - a beadwork's linkage is part of its content: whoever may change the beadwork tags it
  * - so is a section's essence and tags (`setSectionTags`): they are written with the text, by whoever may change it
  * - tags belong to nobody. One a user made is deleted as soon as it is on nothing, however that comes about (the
@@ -82,6 +85,20 @@ const WORKS = {
 				.select({ id: userPersona.personaId })
 				.from(userPersona)
 				.where(and(eq(userPersona.personaId, id), eq(userPersona.userId, uid)));
+			return !!row;
+		}
+	},
+	character: {
+		table: characterTag,
+		column: characterTag.characterId,
+		key: 'characterId',
+		owns: async (uid, id) => {
+			const [row] = await db
+				.select({ id: personaCharacter.characterId })
+				.from(personaCharacter)
+				.innerJoin(userPersona, eq(userPersona.personaId, personaCharacter.personaId))
+				.where(and(eq(personaCharacter.characterId, id), eq(userPersona.userId, uid)))
+				.limit(1);
 			return !!row;
 		}
 	}
@@ -258,12 +275,14 @@ const IN_PUBLIC = Symbol('in public');
 const anyones = (/** @type {Tagger} */ who) => who === EVERYONE || who === IN_PUBLIC;
 
 /** a condition on a table of tag links: those put there by whom (in public: those on a public text, and every persona's) */
-const putBy = (/** @type {typeof textTag | typeof personaTag | typeof linkageTag | typeof sectionTag} */ table, /** @type {Tagger} */ who) => {
+const putBy = (/** @type {typeof textTag | typeof personaTag | typeof linkageTag | typeof sectionTag | typeof characterTag} */ table, /** @type {Tagger} */ who) => {
 	if (who === IN_PUBLIC) {
 		if (table === textTag) return sql`${textTag.textId} in (select id from text where visibility = 'public')`;
 		// (a recanted or burned text's linkages are among the words it withholds)
 		if (table === linkageTag) return sql`${linkageTag.linkageId} in (select l.id from linkage l join text t on t.id = l.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
 		if (table === sectionTag) return sql`${sectionTag.sectionId} in (select i.section_id from text_item i join text t on t.id = i.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
+		// (a character is public as far as it appears in a public text that isn't withheld)
+		if (table === characterTag) return sql`${characterTag.characterId} in (select c.character_id from character_text c join text t on t.id = c.text_id where t.visibility = 'public' and t.production_status not in ('recanted', 'burned'))`;
 		return undefined;
 	}
 	return who === EVERYONE ? undefined : eq(table.userId, who);
@@ -323,6 +342,21 @@ async function personaeTagged(who, tagId) {
 		.orderBy(sql`lower(${persona.name})`);
 }
 
+/**
+ * The characters a user has put each of their tags on, by name (for everyone: every tagged character, each once).
+ * @param {Tagger} who
+ * @param {string} [tagId] only this tag's
+ * @returns {Promise<{ tagId: string, id: string, name: string }[]>}
+ */
+async function charactersTagged(who, tagId) {
+	const rows = await db
+		.selectDistinct({ tagId: characterTag.tagId, id: character.id, name: character.name })
+		.from(characterTag)
+		.innerJoin(character, eq(character.id, characterTag.characterId))
+		.where(and(putBy(characterTag, who), tagId ? eq(characterTag.tagId, tagId) : undefined));
+	return rows.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** a condition on the `tag` table: the user has put the tag on something (for everyone: anyone has) */
 const usedBy = (/** @type {Tagger} */ who) =>
 	sql`exists (select 1 from ${textTag} where ${and(eq(textTag.tagId, tag.id), putBy(textTag, who))}
@@ -331,7 +365,9 @@ const usedBy = (/** @type {Tagger} */ who) =>
 		union all
 		select 1 from ${linkageTag} where ${and(eq(linkageTag.tagId, tag.id), putBy(linkageTag, who))}
 		union all
-		select 1 from ${sectionTag} where ${and(eq(sectionTag.tagId, tag.id), putBy(sectionTag, who))})`;
+		select 1 from ${sectionTag} where ${and(eq(sectionTag.tagId, tag.id), putBy(sectionTag, who))}
+		union all
+		select 1 from ${characterTag} where ${and(eq(characterTag.tagId, tag.id), putBy(characterTag, who))})`;
 
 /**
  * A condition on the `tag` table: the user may rename the tag. It is one of theirs, not from any global set (nor ever
@@ -353,7 +389,10 @@ const renamableBy = (userId) =>
 				where ${linkageTag.tagId} = ${tag}.id and ${linkageTag.userId} is distinct from ${userId}
 			union all
 			select 1 from ${sectionTag}
-				where ${sectionTag.tagId} = ${tag}.id and ${sectionTag.userId} is distinct from ${userId})`
+				where ${sectionTag.tagId} = ${tag}.id and ${sectionTag.userId} is distinct from ${userId}
+			union all
+			select 1 from ${characterTag}
+				where ${characterTag.tagId} = ${tag}.id and ${characterTag.userId} is distinct from ${userId})`
 	);
 
 /**
@@ -429,7 +468,7 @@ export function useInstead(userId, tagId, otherId, name) {
 			)
 			.for('key share');
 		if (!other || otherId === tagId) return 'gone';
-		for (const table of [textTag, personaTag, linkageTag, sectionTag]) {
+		for (const table of [textTag, personaTag, linkageTag, sectionTag, characterTag]) {
 			const uses = and(eq(table.tagId, tagId), eq(table.userId, userId));
 			const rows = await tx.select().from(table).where(uses);
 			if (!rows.length) continue;
@@ -492,6 +531,7 @@ async function listTags(who) {
 	const sets = Map.groupBy(listed, (row) => row.tagId);
 	const texts = Map.groupBy(await textsTagged(who), (row) => row.tagId);
 	const personae = Map.groupBy(await personaeTagged(who), (row) => row.tagId);
+	const characters = Map.groupBy(await charactersTagged(who), (row) => row.tagId);
 	/** the tag's texts that are, or aren't, commentaries */
 	const ids = (/** @type {string} */ id, /** @type {boolean} */ commentary) =>
 		texts
@@ -503,6 +543,7 @@ async function listTags(who) {
 		textIds: ids(t.id, false),
 		commentaryIds: ids(t.id, true),
 		personaIds: personae.get(t.id)?.map((row) => row.id) ?? [],
+		characterIds: characters.get(t.id)?.map((row) => row.id) ?? [],
 		sets: sets.get(t.id)?.map((row) => row.set) ?? []
 	}));
 }
@@ -520,7 +561,8 @@ async function listTags(who) {
  *     notes: string | null, records: Record<string, unknown>[] | null }[],
  *   texts: ({ id: string, title: string, productionStatus: string, visibility: string } | null)[],
  *   commentaries: ({ id: string, title: string, productionStatus: string, visibility: string } | null)[],
- *   personae: { id: string, name: string }[]
+ *   personae: { id: string, name: string }[],
+ *   characters: { id: string, name: string }[]
  * }>} null if the user has not used the tag
  */
 export function usedTag(userId, tagId) {
@@ -556,7 +598,7 @@ async function tagDetail(who, tagId) {
 		.where(and(eq(tag.id, tagId), usedBy(who)));
 	if (!row) return null;
 	const first = await Promise.all(
-		[textTag, personaTag, linkageTag, sectionTag].map(async (table) => {
+		[textTag, personaTag, linkageTag, sectionTag, characterTag].map(async (table) => {
 			const [{ at }] = await db
 				.select({ at: min(table.createdAt) })
 				.from(table)
@@ -619,7 +661,8 @@ async function tagDetail(who, tagId) {
 		sets: /** @type {any} */ (sets),
 		texts: those(false),
 		commentaries: those(true),
-		personae: (await personaeTagged(who, tagId)).map(({ id, name }) => ({ id, name }))
+		personae: (await personaeTagged(who, tagId)).map(({ id, name }) => ({ id, name })),
+		characters: (await charactersTagged(who, tagId)).map(({ id, name }) => ({ id, name }))
 	};
 }
 

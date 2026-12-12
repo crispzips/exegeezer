@@ -653,11 +653,16 @@ export const userPersona = pgTable(
       .references(() => persona.id, { onDelete: "cascade" }),
     // this is the user's default persona, "self": undeletable, and each user has exactly one
     isSelf: boolean("is_self").default(false).notNull(),
+    // this is the user's default persona: the one new texts and characters are assigned to until given to others.
+    // Each user has exactly one. It starts as their "self" and they may pick another of their personae; if that
+    // persona leaves them, it goes back to "self" (the server sees to it)
+    isDefault: boolean("is_default").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.personaId] }),
     uniqueIndex("user_persona_one_self_idx").on(table.userId).where(sql`${table.isSelf}`),
+    uniqueIndex("user_persona_one_default_idx").on(table.userId).where(sql`${table.isDefault}`),
     // which users share a given persona
     index("user_persona_personaId_idx").on(table.personaId),
   ],
@@ -668,6 +673,77 @@ export const personaRelations = relations(persona, ({ many }) => ({ userPersonae
 export const userPersonaRelations = relations(userPersona, ({ one }) => ({
   user: one(user, { fields: [userPersona.userId], references: [user.id] }),
   persona: one(persona, { fields: [userPersona.personaId], references: [persona.id] }),
+}));
+
+// ---------------------------------------------------------------------------
+// Characters. A character is made by a user, as one of their personae, and belongs to personae: to one or more,
+// across users as well (`persona_character`), and a persona can have many characters. It can appear in texts
+// (`character_text`), be played in beadworks, or be a voice in stringworks (voices are to be defined). It has no
+// picture. Its tags are in `character_tag`, further down with the other tags. A character belongs to at least one
+// persona (the server keeps this: the last persona leaving a character takes the character with it).
+// ---------------------------------------------------------------------------
+
+export const character = pgTable("character", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  // the character's own story, its biography (null = none yet)
+  story: text("story"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+export const personaCharacter = pgTable(
+  "persona_character",
+  {
+    personaId: uuid("persona_id")
+      .notNull()
+      .references(() => persona.id, { onDelete: "cascade" }),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.personaId, table.characterId] }),
+    // which personae a given character belongs to
+    index("persona_character_characterId_idx").on(table.characterId),
+  ],
+);
+
+// The texts a character appears in. Deleting either the character or the text removes the row.
+export const characterText = pgTable(
+  "character_text",
+  {
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.characterId, table.textId] }),
+    index("character_text_textId_idx").on(table.textId),
+  ],
+);
+
+export const characterRelations = relations(character, ({ many }) => ({
+  personaCharacters: many(personaCharacter),
+  texts: many(characterText),
+}));
+
+export const personaCharacterRelations = relations(personaCharacter, ({ one }) => ({
+  persona: one(persona, { fields: [personaCharacter.personaId], references: [persona.id] }),
+  character: one(character, { fields: [personaCharacter.characterId], references: [character.id] }),
+}));
+
+export const characterTextRelations = relations(characterText, ({ one }) => ({
+  character: one(character, { fields: [characterText.characterId], references: [character.id] }),
+  text: one(text_, { fields: [characterText.textId], references: [text_.id] }),
 }));
 
 // ---------------------------------------------------------------------------
@@ -928,6 +1004,25 @@ export const personaTag = pgTable(
   ],
 );
 
+export const characterTag = pgTable(
+  "character_tag",
+  {
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("character_tag_idx").on(table.characterId, table.tagId, table.userId),
+    index("character_tag_tagId_idx").on(table.tagId),
+    index("character_tag_userId_idx").on(table.userId),
+  ],
+);
+
 // A section's tags are part of its content, like its essence: whoever may change a text that holds the section tags it, and
 // any of them may take a tag off.
 export const sectionTag = pgTable(
@@ -976,6 +1071,6 @@ export const tagSetMember = pgView("tag_set_member", {
   select tag_set_id, tag_id from tag_set_tag
   union
   select s.id as tag_set_id, applied.tag_id from tag_set s
-    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag union select user_id, tag_id from section_tag) applied
+    join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag union select user_id, tag_id from section_tag union select user_id, tag_id from character_tag) applied
       on applied.user_id = s.owner_id
 `);

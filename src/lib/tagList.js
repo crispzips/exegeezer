@@ -10,22 +10,23 @@ import { cleanTagName, matchForm } from './tagNames.js';
  *   textIds: string[],
  *   commentaryIds: string[],
  *   personaIds: string[],
+ *   characterIds: string[],
  *   sets: string[]
  * }} ListedTag
  */
 
 /**
- * What the list is searched, filtered and sorted by. `kind` and `set` are '' for any; `measure` says which links `min`
+ * What the list is searched, filtered and sorted by. `scope` and `set` are '' for any; `measure` says which links `min`
  * and `max` count (null = no limit).
  *
  * @typedef {{
  *   query: string,
- *   kind: '' | 'global' | 'personal',
+ *   scope: '' | 'global' | 'local',
  *   set: string,
- *   measure: 'all' | 'texts' | 'commentaries' | 'personae',
+ *   measure: 'all' | 'texts' | 'commentaries' | 'personae' | 'characters',
  *   min: number | null,
  *   max: number | null,
- *   sort: 'name' | 'texts' | 'commentaries' | 'personae' | 'kind' | 'set',
+ *   sort: 'name' | 'texts' | 'commentaries' | 'personae' | 'characters' | 'scope' | 'set',
  *   down: boolean
  * }} TagView
  */
@@ -33,7 +34,7 @@ import { cleanTagName, matchForm } from './tagNames.js';
 /** The whole list, by name. @returns {TagView} */
 export const freshTagView = () => ({
 	query: '',
-	kind: '',
+	scope: '',
 	set: '',
 	measure: 'all',
 	min: null,
@@ -44,10 +45,11 @@ export const freshTagView = () => ({
 
 const links = {
 	all: (/** @type {ListedTag} */ t) =>
-		t.textIds.length + t.commentaryIds.length + t.personaIds.length,
+		t.textIds.length + t.commentaryIds.length + t.personaIds.length + t.characterIds.length,
 	texts: (/** @type {ListedTag} */ t) => t.textIds.length,
 	commentaries: (/** @type {ListedTag} */ t) => t.commentaryIds.length,
-	personae: (/** @type {ListedTag} */ t) => t.personaIds.length
+	personae: (/** @type {ListedTag} */ t) => t.personaIds.length,
+	characters: (/** @type {ListedTag} */ t) => t.characterIds.length
 };
 
 const byName = (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
@@ -62,7 +64,9 @@ const by = {
 		a.commentaryIds.length - b.commentaryIds.length,
 	personae: (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
 		a.personaIds.length - b.personaIds.length,
-	kind: (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
+	characters: (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
+		a.characterIds.length - b.characterIds.length,
+	scope: (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
 		Number(!a.sets.length) - Number(!b.sets.length),
 	set: (/** @type {ListedTag} */ a, /** @type {ListedTag} */ b) =>
 		Number(!a.sets.length) - Number(!b.sets.length) ||
@@ -82,7 +86,7 @@ export function filterTags(tags, view) {
 		const n = links[view.measure](t);
 		return (
 			(!query || compared(t.name).includes(query)) &&
-			(!view.kind || (view.kind === 'global') === !!t.sets.length) &&
+			(!view.scope || (view.scope === 'global') === !!t.sets.length) &&
 			(!view.set || t.sets.includes(view.set)) &&
 			(view.min === null || n >= view.min) &&
 			(view.max === null || n <= view.max)

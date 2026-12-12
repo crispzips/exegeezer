@@ -6,6 +6,8 @@ export const LIMITS = {
 	/** an account's name, and a persona's */
 	name: 100,
 	personaDescription: 2000,
+	/** a character's name is as long as a persona's; its story (biography) */
+	characterStory: 10_000,
 	/** a web address, such as a persona's picture */
 	address: 2048,
 	comment: 20_000,

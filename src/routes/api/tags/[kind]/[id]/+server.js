@@ -7,7 +7,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function work({ params, locals }) {
 	if (!locals.user) error(401, 'Sign in to use tags');
 	const { kind, id } = params;
-	if ((kind !== 'text' && kind !== 'persona' && kind !== 'linkage') || !UUID.test(id)) error(404, 'No such thing to tag');
+	if ((kind !== 'text' && kind !== 'persona' && kind !== 'linkage' && kind !== 'character') || !UUID.test(id)) error(404, 'No such thing to tag');
 	const userId = locals.user.id;
 	if (!(await placeFor(userId, kind, id))) error(404, 'No such thing to tag');
 	return /** @type {const} */ ([userId, kind, id]);

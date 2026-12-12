@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { and, asc, count, desc, eq, or, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, isNull } from 'drizzle-orm';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
-import { account, persona, text_, user, userPersona } from '#lib/server/db/schema.js';
+import { account, character, characterText, persona, personaCharacter, text_, user, userPersona } from '#lib/server/db/schema.js';
 import { authorIds, commentaryBy, commentaryOverview, loadText, namedAuthors } from '#lib/server/texts.js';
 import { globalCredits, tagsOnEach, tagsUsedBy } from '#lib/server/tags.js';
 import { changeProperties } from '#lib/server/properties.js';
@@ -12,7 +12,7 @@ import { editedBy, standing } from '#lib/server/access.js';
 import { circulatedTo, groupsOf, renunciationsOf } from '#lib/server/circulation.js';
 import { ownedBy } from '#lib/server/ownership.js';
 import { LOCKED_MESSAGE, isPermanent, isPublication } from '#lib/textStatus.js';
-import { isReservedName } from '#lib/server/personae.js';
+import { defaultPersonaId, isReservedName, setDefaultPersona } from '#lib/server/personae.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { APIError } from 'better-auth/api';
 import { heldTexts } from '#lib/server/holding.js';
@@ -67,6 +67,27 @@ export const load = async ({ locals }) => {
 	const tagHolder = new Map(await Promise.all(texts.map(async (t) => /** @type {const} */ ([t.id, owned.has(t.id) ? t.id : (await commentaryBy(db, locals.user.id, t.id))?.id]))));
 	const textTags = await tagsOnEach('text', [...tagHolder.values()].filter((id) => id !== undefined));
 	const personaTags = await tagsOnEach('persona', personae.map((pa) => pa.id));
+	// the user's characters: those of any persona they hold, each once, with their own personae it belongs to and the
+	// texts it appears in that they may see (their own, or public)
+	const characterRows = await db
+		.selectDistinct({ id: character.id, name: character.name, story: character.story, createdAt: character.createdAt })
+		.from(character)
+		.innerJoin(personaCharacter, eq(personaCharacter.characterId, character.id))
+		.innerJoin(userPersona, eq(userPersona.personaId, personaCharacter.personaId))
+		.where(eq(userPersona.userId, locals.user.id));
+	const characterIds = characterRows.map((c) => c.id);
+	const characterPersonae = characterIds.length
+		? await db.select({ characterId: personaCharacter.characterId, personaId: personaCharacter.personaId }).from(personaCharacter).where(inArray(personaCharacter.characterId, characterIds))
+		: [];
+	const characterTexts = characterIds.length
+		? await db
+				.select({ characterId: characterText.characterId, id: text_.id, title: text_.title })
+				.from(characterText)
+				.innerJoin(text_, eq(text_.id, characterText.textId))
+				.where(and(inArray(characterText.characterId, characterIds), or(ownedBy(locals.user.id), eq(text_.visibility, 'public'))))
+				.orderBy(asc(text_.title))
+		: [];
+	const characterTags = await tagsOnEach('character', characterIds);
 	// "about me": Markdown, or one of the user's own published, public texts (shown in its place)
 	const aboutChoices = used.filter((t) => isPublication(t) && !t.tessellation).map((t) => ({ id: t.id, title: t.title }));
 	const aboutText = row.aboutTextId && aboutChoices.some((t) => t.id === row.aboutTextId) ? await loadText(row.aboutTextId, locals) : null;
@@ -74,6 +95,7 @@ export const load = async ({ locals }) => {
 	const credentials = await db.select({ id: account.id }).from(account).where(and(eq(account.userId, locals.user.id), eq(account.providerId, 'credential')));
 	return {
 		hasPassword: credentials.length > 0,
+		defaultPersonaId: await defaultPersonaId(locals.user.id),
 		requests: await proposalsFor(locals.user.id),
 		// requests to correspond that are waiting (those accepted are listed on the community page)
 		correspondence: (await correspondenceOf(locals.user.id)).filter((c) => c.state !== 'accepted'),
@@ -90,6 +112,18 @@ export const load = async ({ locals }) => {
 		tagCredits: await globalCredits(),
 		usedTags: await tagsUsedBy(locals.user.id),
 		texts: texts.map((t) => ({ ...t, tags: textTags.get(tagHolder.get(t.id) ?? '') ?? [], author: named.get(t.id)?.map((a) => a.name).join(', ') || null, coAuthors: named.get(t.id)?.filter((a) => !mine.has(a.id)) ?? [], publicized: isPermanent(t), held: held.has(t.id), editorOnly: !owned.has(t.id), commented: overview.commented.has(t.id), ...overview.commentaries.get(t.id) })),
+		characters: characterRows
+			.map((c) => ({
+				id: c.id,
+				name: c.name,
+				story: c.story,
+				createdAt: c.createdAt.toISOString(),
+				tags: characterTags.get(c.id) ?? [],
+				// only the user's own personae are named
+				personae: characterPersonae.filter((r) => r.characterId === c.id && mine.has(r.personaId)).map((r) => ({ id: r.personaId, name: authorName(personae.find((pa) => pa.id === r.personaId) ?? { isSelf: false, name: '' }) })),
+				texts: characterTexts.filter((r) => r.characterId === c.id).map((r) => ({ id: r.id, title: r.title }))
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name)),
 		authorChoices: personae.map((pa) => ({ id: pa.id, name: authorName(pa) })),
 		personae: personae.map((p) => ({
 			...p,
@@ -158,6 +192,54 @@ export const actions = {
 			await db.update(user).set({ aboutTextId: null, about: markdown.trim() || null }).where(eq(user.id, locals.user.id));
 		} else return fail(400, { aboutMessage: 'Could not save.', aboutMarkdown: markdown });
 		return { aboutSaved: true };
+	},
+
+	setDefaultPersona: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const id = (await request.formData()).get('persona')?.toString() ?? '';
+		if (!UUID.test(id) || !(await setDefaultPersona(locals.user.id, id))) return fail(404, { defaultMessage: 'Persona not found.' });
+		return { defaultSaved: true };
+	},
+
+	createCharacter: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const formData = await request.formData();
+		const name = formData.get('name')?.toString().trim() ?? '';
+		const story = formData.get('story')?.toString().trim() ?? '';
+		const keep = { characterName: name, characterStory: story };
+		if (!name) return fail(400, { characterMessage: 'Enter a name for the character.', ...keep });
+		if (name.length > LIMITS.name) return fail(400, { characterMessage: `A name can be at most ${LIMITS.name} characters.`, ...keep });
+		if (story.replace(/\r\n/g, '\n').length > LIMITS.characterStory) return fail(400, { characterMessage: `A story can be at most ${LIMITS.characterStory.toLocaleString('en-US')} characters.`, ...keep });
+		// a character belongs to a persona from the start (the user's default), so it never dangles
+		const personaId = await defaultPersonaId(locals.user.id);
+		if (!personaId) return fail(400, { characterMessage: 'You have no persona to give the character to.', ...keep });
+		await db.transaction(async (tx) => {
+			const [created] = await tx.insert(character).values({ name, story: story || null }).returning({ id: character.id });
+			await tx.insert(personaCharacter).values({ personaId, characterId: created.id });
+		});
+		return { characterCreated: true };
+	},
+
+	updateCharacter: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const formData = await request.formData();
+		const id = formData.get('id')?.toString() ?? '';
+		const name = formData.get('name')?.toString().trim() ?? '';
+		const story = formData.get('story')?.toString().trim() ?? '';
+		if (!UUID.test(id)) return fail(404, { characterEditMessage: 'Character not found.' });
+		// a character may be changed by the users of its personae
+		const [mine] = await db
+			.select({ id: personaCharacter.characterId })
+			.from(personaCharacter)
+			.innerJoin(userPersona, eq(userPersona.personaId, personaCharacter.personaId))
+			.where(and(eq(personaCharacter.characterId, id), eq(userPersona.userId, locals.user.id)))
+			.limit(1);
+		if (!mine) return fail(404, { characterEditMessage: 'Character not found.' });
+		if (!name) return fail(400, { characterEditMessage: 'A character needs a name.' });
+		if (name.length > LIMITS.name) return fail(400, { characterEditMessage: `A name can be at most ${LIMITS.name} characters.` });
+		if (story.replace(/\r\n/g, '\n').length > LIMITS.characterStory) return fail(400, { characterEditMessage: `A story can be at most ${LIMITS.characterStory.toLocaleString('en-US')} characters.` });
+		await db.update(character).set({ name, story: story || null }).where(eq(character.id, id));
+		return { characterSaved: true };
 	},
 
 	createPersona: async ({ request, locals }) => {

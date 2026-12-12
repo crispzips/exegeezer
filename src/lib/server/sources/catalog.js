@@ -151,6 +151,18 @@ export const OPEN_SOURCES = [
 		docs: 'https://cite-architecture.github.io/ctsurn_spec/',
 		structured: true,
 		byLanguage: true
+	},
+	{
+		id: 'openiti',
+		name: 'OpenITI',
+		kind: 'Arabic and Persian texts, mostly premodern',
+		description: 'The Open Islamicate Texts Initiative corpus: some 14,000 versions of about 9,000 books by 3,600 authors, from the 1st to the 15th century of the Islamic calendar (history, law, hadith, poetry, theology, science), from open digital libraries. Search an author or title in Arabic script or transliteration, like “Ibn Khaldun” or “ابن خلدون”. A text is imported whole, with the sections its file marks (many have none, only paragraphs); about 1,400 are fully annotated and some are uncorrected OCR (shown with each result). Licensed CC BY-NC-SA 4.0: not for commercial use.',
+		searchHint: 'Author or title, in Arabic script or transliteration',
+		homepage: 'https://kitab-project.org/docs/openITI',
+		policy: { label: 'Licence (CC BY-NC-SA 4.0) and how to cite', url: 'https://kitab-project.org/docs/openITI' },
+		docs: 'https://github.com/OpenITI/RELEASE',
+		structured: true,
+		byLanguage: true
 	}
 ];
 

@@ -11,6 +11,7 @@ import * as devdocs from './devdocs.js';
 import * as markdownDocs from './markdownDocs.js';
 import * as cairn from './cairn.js';
 import * as datasworn from './datasworn.js';
+import * as perseus from './perseus.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
@@ -22,10 +23,10 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
  * @typedef {{ title: string, notes: string[], body: string, details: { source: string, sourceUrl: string, title: string, author?: string, published?: string, publisher?: string, citation?: string, identifier?: string, license?: string, rights?: string, language?: string } }} SourceText
  */
 
-/** @typedef {{ wholeOnly?: boolean }} SearchOptions */
+/** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus };
 
 /**
  * The sources, each with whether it can be used on this server right now.
@@ -47,8 +48,19 @@ async function adapter(source) {
 }
 
 /**
+ * The languages a source's texts can be narrowed to, with how many texts each has (empty for a source that does not say).
+ * @param {string} source
+ * @returns {Promise<{ language: string, texts: number }[]>}
+ */
+export async function sourceLanguages(source) {
+	const a = /** @type {{ languages?: () => Promise<{ language: string, texts: number }[]> }} */ (await adapter(source));
+	return a.languages ? a.languages() : [];
+}
+
+/**
  * @param {string} source @param {string} query
- * @param {SearchOptions} [options] wholeOnly: complete works only, not single chapters or parts (only sources that list parts act on it)
+ * @param {SearchOptions} [options] wholeOnly: complete works only, not single chapters or parts (only sources that list parts act on it);
+ * language: only texts in that language (only sources that know their texts' languages act on it)
  */
 export async function searchSource(source, query, options = {}) {
 	const q = query.trim().slice(0, 200);

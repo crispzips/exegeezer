@@ -11,7 +11,8 @@
  */
 
 /** @typedef {{ label: string, url: string }} Policy where a source says how its texts may be used: its terms, copyright page or licence */
-/** @typedef {{ id: string, name: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean }} OpenSource */
+/** @typedef {{ id: string, name: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
+/* `byLanguage`: results can be narrowed to one language (the search takes `language`, and `/languages` lists them) */
 /* `policy`: shown with the source and with each of its search results, so users know what they may do with a text; `policyNote`: said instead, where a source publishes none */
 /* `structured`: the text is imported with real headings (chapters, sections), not just a title and plain paragraphs */
 /** @typedef {{ id: string, name: string, kind: string, description: string, why: string, homepage: string, policy?: Policy, instructions: { label: string, url: string }[] }} HumanSource */
@@ -138,6 +139,18 @@ export const OPEN_SOURCES = [
 		policy: { label: 'Ironsworn licensing', url: 'https://tomkinpress.com/pages/licensing' },
 		docs: 'https://github.com/rsek/datasworn',
 		structured: true
+	},
+	{
+		id: 'perseus',
+		name: 'Perseus Digital Library',
+		kind: 'Greek and Latin classics, with translations',
+		description: 'Over 3,800 classical texts, mostly Greek and Latin editions and English translations, from the Perseus Digital Library and Open Greek and Latin, found by author, title or language. A text is imported whole, with a section level for each book or section, and keeps its CTS URN.',
+		searchHint: 'Author or title, like “Plato apology”',
+		homepage: 'https://scaife.perseus.org/',
+		policy: { label: 'Texts’ licence (CC BY-SA 4.0 unless a text says otherwise)', url: 'https://github.com/PerseusDL/canonical-greekLit' },
+		docs: 'https://cite-architecture.github.io/ctsurn_spec/',
+		structured: true,
+		byLanguage: true
 	}
 ];
 
@@ -185,18 +198,6 @@ export const HUMAN_SOURCES = [
 		why: 'Its API returns catalogue records (metadata) and links, not texts, and needs a personal API key.',
 		homepage: 'https://dp.la/',
 		instructions: [{ label: 'Developer information', url: 'https://pro.dp.la/developers' }]
-	},
-	{
-		id: 'perseus',
-		name: 'Perseus Digital Library / Scaife Viewer',
-		kind: 'Greek and Latin classics',
-		description: 'Classical texts and translations, mostly as TEI XML.',
-		why: 'There is no text API for the site; the texts are published as XML files in GitHub repositories, which need converting.',
-		homepage: 'https://scaife.perseus.org/',
-		instructions: [
-			{ label: 'Greek literature on GitHub', url: 'https://github.com/PerseusDL/canonical-greekLit' },
-			{ label: 'Latin literature on GitHub', url: 'https://github.com/PerseusDL/canonical-latinLit' }
-		]
 	},
 	{
 		id: 'sacred-texts',

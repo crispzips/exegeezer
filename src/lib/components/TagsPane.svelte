@@ -208,7 +208,7 @@
 				{/each}
 			</ul>
 			{#if !shown.length}
-				<p class="px-2 py-3 text-sm text-grey3">No tags match.</p>
+				<p class="px-2 py-3 text-sm text-grey3">We are sorry: no tags match.</p>
 			{/if}
 		</div>
 	</div>

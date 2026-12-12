@@ -22,13 +22,16 @@
         <Scroll class="shrink-0" />
     {/if}
     <h1 class="truncate text-lg font-semibold {doc.title ? '' : 'text-grey3'}" title={doc.title}>{doc.title || 'Untitled text'}</h1>
-    {#if monocle.authed && doc.id && doc.authors.length}
+    {#if monocle.authed && doc.id && doc.authors.length && doc.standing.productionStatus !== 'pre-import'}
         <!-- the byline: names in the sans font, the connecting words in the script font -->
         <p class="min-w-0 truncate py-1 text-lg font-semibold">
             <span class="font-script text-xs leading-none font-normal">by</span><span class="ml-2">{#each doc.authors as name, i (i)}{#if i > 0}{#if i === doc.authors.length - 1}{#if doc.authors.length > 2}<span class="font-script text-xs leading-none font-normal">,</span>{/if}<span class="font-script mx-2 text-xs leading-none font-normal">and</span>{:else}<span class="font-script mr-2 text-xs leading-none font-normal">,</span>{/if}{/if}{name}{/each}</span>
         </p>
     {/if}
-    {#if monocle.authed && doc.id}
+    {#if monocle.authed && doc.id && doc.standing.productionStatus === 'pre-import'}
+        <!-- a text found in an outside library, only being previewed: the one thing to do with it is claim it -->
+        <button onclick={whole.claim} class="shrink-0 rounded-md bg-accent px-3 py-1 text-sm font-medium text-on-accent hover:bg-accent/90">Claim text</button>
+    {:else if monocle.authed && doc.id}
         {@const { access, repressible, held, visibility } = doc.standing}
         <!-- the whole-text menu: what it offers depends on what the user is to the text, and where the text stands -->
         <span aria-hidden="true" class="shrink-0 cursor-default text-xl leading-none font-bold whitespace-pre text-taupe5 select-none">· · ·</span>

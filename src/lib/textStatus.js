@@ -13,7 +13,13 @@
  * changed. Its distillates are sealed with it (server/distillates.js): none can be added, changed or deleted, and all of
  * them are published with it. All that can become of it is publication, at its time, or deletion.
  */
-export const PRODUCTION_STATUSES = ['draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed'];
+export const PRODUCTION_STATUSES = ['draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed', 'pre-import'];
+/**
+ * A pre-import text is one found in an outside library and previewed in Superscript, saved under the user previewing
+ * it, private and unchangeable. Claiming it makes it an ordinary draft; if it is not claimed in that session, or its
+ * tab is closed, it is thrown away. It is never chosen from a list, and appears in none of the user's lists.
+ */
+export const PRE_IMPORT = 'pre-import';
 export const DEFAULT_PRODUCTION_STATUS = 'draft';
 /**
  * The statuses a text's settings can choose among. Which of "draft" and "manuscript" is one of them depends on whether
@@ -58,6 +64,9 @@ export const wasPublished = (t) => t.visibility === 'public' && (t.productionSta
 /** A publication or a palimpsest: it is kept for good, and can't be deleted. @param {Standing} t */
 export const isPermanent = (t) => isPublication(t) || isPalimpsest(t);
 
+/** A text only being previewed, not yet claimed. @param {Standing} t */
+export const isPreImport = (t) => t.productionStatus === PRE_IMPORT;
+
 /** A sealed text (a commentary on one has the status too, but isn't itself sealed). @param {Standing} t */
 export const isSealed = (t) => t.productionStatus === 'sealed' && t.type !== 'commentary';
 
@@ -67,12 +76,13 @@ export const isSealed = (t) => t.productionStatus === 'sealed' && t.type !== 'co
  * repressed). A commentary on a sealed text stays open.
  * @param {Standing} t
  */
-export const isLocked = (t) => (t.type === 'commentary' ? isPalimpsest(t) : isPermanent(t) || isSealed(t));
+export const isLocked = (t) => (t.type === 'commentary' ? isPalimpsest(t) : isPermanent(t) || isSealed(t) || isPreImport(t));
 
 export const LOCKED_MESSAGE = "A published, public text can't be altered. It can only be repressed.";
 export const SEALED_MESSAGE = "A sealed text can't be edited.";
 /** why a locked text is locked @param {Standing} t */
-export const lockedMessage = (t) => (isSealed(t) ? SEALED_MESSAGE : LOCKED_MESSAGE);
+export const lockedMessage = (t) => (isSealed(t) ? SEALED_MESSAGE : isPreImport(t) ? PRE_IMPORT_MESSAGE : LOCKED_MESSAGE);
+export const PRE_IMPORT_MESSAGE = 'A text being previewed can be changed only once you claim it.';
 export const UNSEAL_MESSAGE = "A sealed text can't be unsealed.";
 export const SEALED_TIME_MESSAGE = "A sealed text is published at the time it was sealed with. That time can't be changed.";
 export const SEALED_DISTILLATE_MESSAGE = "A sealed text's distillates are sealed with it: they can't be added, changed or deleted.";

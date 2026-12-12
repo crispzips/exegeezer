@@ -134,7 +134,7 @@ export const text_ = pgTable(
     // commentaries only: the text this is a commentary on. A commentary exists only in relation to its text: destroying
     // a text destroys its commentaries first (server/repression.js), and a publication is never destroyed.
     commentaryOn: uuid("commentary_on").references(/** @type {() => any} */ (() => text_.id), { onDelete: "no action" }),
-    // 'draft' | 'scribble' | 'manuscript' | 'under review' | 'published' | 'recanted' | 'burned' | 'sealed' (see textStatus.js);
+    // 'draft' | 'scribble' | 'manuscript' | 'under review' | 'published' | 'recanted' | 'burned' | 'sealed' | 'pre-import' (see textStatus.js);
     // new texts start as drafts. A commentary's status and visibility follow the text it is on.
     productionStatus: text("production_status").notNull().default("draft"),
     // sealed texts only: when the text is to be published, by itself (see server/sealed.js). A commentary on one is
@@ -182,7 +182,7 @@ export const text_ = pgTable(
     index("text_userId_idx").on(table.userId),
     index("text_personaId_idx").on(table.personaId),
     index("text_publishAt_idx").on(table.publishAt).where(sql`${table.publishAt} is not null`),
-    check("text_production_status_check", sql`${table.productionStatus} in ('draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed')`),
+    check("text_production_status_check", sql`${table.productionStatus} in ('draft', 'scribble', 'manuscript', 'under review', 'published', 'recanted', 'burned', 'sealed', 'pre-import')`),
     check(
       "text_publish_at_check",
       sql`(${table.publishAt} is not null) = (${table.productionStatus} = 'sealed' and ${table.type} <> 'commentary')`,

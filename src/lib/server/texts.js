@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
-import { PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
+import { PRE_IMPORT, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 import { defaultPersonaId, selfPersonaId } from '#lib/server/personae.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
@@ -15,6 +15,7 @@ import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
+import { destroyText } from '#lib/server/repression.js';
 import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 import { comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
@@ -160,7 +161,7 @@ export async function listTexts(locals) {
 	const rows = await db
 		.select({ id: text_.id, title: text_.title, type: text_.type, tessellation: text_.tessellation, productionStatus: text_.productionStatus, visibility: text_.visibility, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 		.from(text_)
-		.where(uid ? or(ownedBy(uid), editedBy(uid)) : isNull(text_.userId))
+		.where(uid ? and(or(ownedBy(uid), editedBy(uid)), ne(text_.productionStatus, PRE_IMPORT)) : isNull(text_.userId))
 		.orderBy(desc(text_.updatedAt));
 	const authors = await namedAuthors(rows.map((r) => r.id));
 	return rows.map((r) => ({ ...r, author: authors.get(r.id)?.map((a) => a.name).join(', ') || null }));
@@ -431,12 +432,13 @@ async function writeItems(tx, id, items, uid) {
  * @param {string | null} [rallyStyle] the text's default rally type, when it is made by a rally
  * @param {Record<string, string>[]} [importedDetails] where the text was imported from, and its rights (from parseImportedDetails)
  * @param {string | null} [tessellation] makes it a beadwork of that tessellation, which starts with no content
+ * @param {boolean} [preImport] a text found in an outside library, only being previewed (see PRE_IMPORT): private, and not yet claimed
  * @returns {Promise<{ id: string, version: number } | null>} null when an item belongs to someone else's text
  */
-export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = [], tessellation = null) {
+export async function createText(locals, title, items, visibility, rallyStyle = null, importedDetails = [], tessellation = null, preImport = false) {
 	const uid = /** @type {string} */ (owner(locals));
 	const personaId = await defaultPersonaId(uid);
-	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, tessellation, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null }).returning({ id: text_.id });
+	const [row] = await db.insert(text_).values({ userId: uid, personaId, visibility, rallyStyle, tessellation, title: title ?? 'Untitled', importedDetails: importedDetails.length ? importedDetails : null, ...(preImport ? { productionStatus: PRE_IMPORT } : {}) }).returning({ id: text_.id });
 	if (personaId) await setAuthors(db, row.id, [personaId]);
 	const version = await db.transaction((tx) => writeItems(tx, row.id, items, uid));
 	if (version === null) {
@@ -444,6 +446,50 @@ export async function createText(locals, title, items, visibility, rallyStyle = 
 		return null;
 	}
 	return { id: row.id, version };
+}
+
+/**
+ * Claim a text being previewed (see PRE_IMPORT): it becomes an ordinary draft of its owner, who is the one previewing it.
+ * @param {string} id
+ * @param {App.Locals} locals
+ * @returns {Promise<boolean>} false when there is no such text of the requester's, or it is not being previewed
+ */
+export async function claimText(id, locals) {
+	const uid = owner(locals);
+	if (!uid) return false;
+	const claimed = await db
+		.update(text_)
+		.set({ productionStatus: 'draft' })
+		.where(and(eq(text_.id, id), eq(text_.userId, uid), eq(text_.productionStatus, PRE_IMPORT)))
+		.returning({ id: text_.id });
+	return claimed.length > 0;
+}
+
+/**
+ * Throw away a text being previewed that was not claimed. Anything else is left alone.
+ * @param {string} id
+ * @param {App.Locals} locals
+ * @returns {Promise<boolean>} whether one was thrown away
+ */
+export async function discardPreImport(id, locals) {
+	const uid = owner(locals);
+	if (!uid || !UUID.test(id)) return false;
+	return db.transaction(async (tx) => {
+		const [row] = await tx.select({ id: text_.id }).from(text_).where(and(eq(text_.id, id), eq(text_.userId, uid), eq(text_.productionStatus, PRE_IMPORT))).for('update');
+		if (!row) return false;
+		await destroyText(tx, id);
+		return true;
+	});
+}
+
+/**
+ * Throw away every text still being previewed that is older than a while: a tab closed without a word (a crash, a
+ * lost connection) leaves one behind.
+ * @param {number} [hours]
+ */
+export async function sweepPreImports(hours = 12) {
+	const old = await db.select({ id: text_.id }).from(text_).where(and(eq(text_.productionStatus, PRE_IMPORT), lt(text_.createdAt, new Date(Date.now() - hours * 3600_000))));
+	for (const { id } of old) await db.transaction((tx) => destroyText(tx, id));
 }
 
 /**

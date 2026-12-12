@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { and, asc, count, desc, eq, inArray, or, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, or, isNull } from 'drizzle-orm';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.js';
 import { account, character, characterText, persona, personaCharacter, text_, user, userPersona } from '#lib/server/db/schema.js';
@@ -11,7 +11,7 @@ import { correspondenceOf } from '#lib/server/correspondence.js';
 import { editedBy, standing } from '#lib/server/access.js';
 import { circulatedTo, groupsOf, renunciationsOf } from '#lib/server/circulation.js';
 import { ownedBy } from '#lib/server/ownership.js';
-import { LOCKED_MESSAGE, isPermanent, isPublication } from '#lib/textStatus.js';
+import { LOCKED_MESSAGE, PRE_IMPORT, isPermanent, isPublication } from '#lib/textStatus.js';
 import { defaultPersonaId, isReservedName, setDefaultPersona } from '#lib/server/personae.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { APIError } from 'better-auth/api';
@@ -29,13 +29,13 @@ const personaTooLong = (/** @type {string} */ name, /** @type {string} */ descri
 
 export const load = async ({ locals }) => {
 	if (!locals.user) redirect(302, '/login');
-	const [{ n }] = await db.select({ n: count() }).from(text_).where(ownedBy(locals.user.id));
+	const [{ n }] = await db.select({ n: count() }).from(text_).where(and(ownedBy(locals.user.id), ne(text_.productionStatus, PRE_IMPORT)));
 	const [row] = await db.select().from(user).where(eq(user.id, locals.user.id));
 	const texts = (
 		await db
 			.select({ id: text_.id, title: text_.title, type: text_.type, commentaryOn: text_.commentaryOn, personaId: text_.personaId, productionStatus: text_.productionStatus, visibility: text_.visibility, publishAt: text_.publishAt, circulatedAt: text_.circulatedAt, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 			.from(text_)
-			.where(or(ownedBy(locals.user.id), editedBy(locals.user.id)))
+			.where(and(or(ownedBy(locals.user.id), editedBy(locals.user.id)), ne(text_.productionStatus, PRE_IMPORT)))
 			.orderBy(desc(text_.updatedAt))
 	).map((t) => ({ ...t, publishAt: t.publishAt?.toISOString() ?? null, createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString() }));
 	const personae = (

@@ -1,3 +1,4 @@
+import { SvelteSet } from 'svelte/reactivity';
 import { onMount, untrack } from 'svelte';
 import { replaceState } from '$app/navigation';
 import { page } from '$app/state';
@@ -19,6 +20,16 @@ import { HELP_TITLE, headerPath, helpItems } from '#lib/docs/helpText.js';
 export const MAX_TABS = 10;
 const MAX_LOADED = 3;
 const REMEMBER_TABS = 'exegeezer.tabs';
+
+/** Whether Superscript was left with every tab taken by a text (so none is free to show a text being previewed). Read from what it remembers. */
+export function tabsFull() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(REMEMBER_TABS) ?? '{}');
+        return Array.isArray(saved.tabs) && saved.tabs.filter((/** @type {any} */ t) => t && typeof t.textId === 'string').length >= MAX_TABS;
+    } catch {
+        return false;
+    }
+}
 
 // TEMPORARY fallback: when nothing is saved yet, load Dissertation.md into the main
 // pane with an automatic Frontmatter section (the file is gitignored, so this does
@@ -57,9 +68,33 @@ export class Tabs {
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     noticeTimer;
 
+    /** the ids of the texts open in tabs that are only being previewed (pre-import, see textStatus.js): closing the tab throws them away
+     * @type {Set<string>} */
+    previews = new SvelteSet();
+
+    /** Throw away the text previewed in a tab that was closed without claiming it (the request outlives the page). @param {string} id */
+    discard = (id) => {
+        if (!this.previews.delete(id)) return;
+        void fetch(`/api/texts/${id}/discard`, { method: 'POST', keepalive: true }).catch(() => {});
+    };
+
     /** @param {import('./monocle.svelte.js').Monocle} monocle */
     constructor(monocle) {
         this.monocle = monocle;
+
+        // which open text is being previewed: loading one that is, or claiming it, is seen here
+        $effect(() => {
+            const { id, standing } = monocle.doc;
+            if (!id) return;
+            if (standing.productionStatus === 'pre-import') this.previews.add(id);
+            else this.previews.delete(id);
+        });
+        // leaving Superscript ends the session: whatever is still only previewed is thrown away
+        $effect(() => {
+            const leave = () => [...this.previews].forEach(this.discard);
+            addEventListener('pagehide', leave);
+            return () => removeEventListener('pagehide', leave);
+        });
 
         onMount(async () => {
             const { doc } = this.monocle;
@@ -148,7 +183,7 @@ export class Tabs {
         doc.save();
         await doc.queue;
         if (doc.newTextRequest) return false; // a new text waiting to be named: it is not saved yet
-        if (doc.id && doc.saved.lacks(toItems($state.snapshot(doc.items)))) return confirm('The latest changes to this text could not be saved. Leave it anyway?');
+        if (doc.id && doc.standing.productionStatus !== 'pre-import' && doc.saved.lacks(toItems($state.snapshot(doc.items)))) return confirm('The latest changes to this text could not be saved. Leave it anyway?');
         return true;
     };
 
@@ -300,6 +335,8 @@ export class Tabs {
 
     /** Take a tab out of the strip and open its neighbour (the most recently active one), or an empty tab if it was the last. @param {string} key */
     remove = async (key) => {
+        const closed = this.list.find((x) => x.key === key);
+        if (closed?.textId) this.discard(closed.textId);
         const wasActive = key === this.activeKey;
         const rest = this.list.filter((x) => x.key !== key);
         this.list = rest;
@@ -401,6 +438,9 @@ export class Tabs {
         if (open) return void (await this.activate(open.key));
         const blank = this.list.find((t) => t.key === this.activeKey && !t.textId && !doc.items.length);
         if (this.full && !blank) {
+            // (a text only being previewed has nowhere to be shown, so it is not kept)
+            this.previews.add(id);
+            this.discard(id);
             replaceState(doc.id ? `/exejeeze?text=${doc.id}` : '/exejeeze?new', {}); // the link was not followed
             return this.notify('Ten tabs are open, the most there can be. Close one to open another text.');
         }

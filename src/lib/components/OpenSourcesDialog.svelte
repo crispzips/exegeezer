@@ -1,6 +1,7 @@
 <script>
-	import { ArrowUpRightSquare } from '@boxicons/svelte';
+	import { ArrowUpRightSquare, ArrowOutDownCircleHalf, GlassesAlt, Search } from '@boxicons/svelte';
 	import RainLoader from './RainLoader.svelte';
+	import IconButton from './IconButton.svelte';
 	import { combineTexts } from '#lib/utilities/combineTexts.js';
 
 	/** a press that started on the backdrop: only then does a click on it close the dialog (a text selection dragged out past the edge must not) */
@@ -19,9 +20,15 @@
 	 * Below the search is a catalog of other places that do not welcome automated access:
 	 * each one is only described and linked to its own instructions.
 	 *
-	 * @type {{ open: boolean, onchoose?: (t: { title: string, markdown: string, details: Record<string, string>[], notes: string[] }) => void }}
+	 * With `inline` it is not a dialog but the same search laid out in the page (a tab of the Search page): always open, with no
+	 * title or close button, and it stays after a text is chosen. Each result then has a Preview button beside Import, and
+	 * `onchoose` is told which was pressed (a dialog only ever imports).
+	 *
+	 * `unready`, if given, is asked before anything is downloaded: a reason (shown instead) means nothing can be chosen now.
+	 *
+	 * @type {{ open?: boolean, inline?: boolean, unready?: () => string, onchoose?: (t: { title: string, markdown: string, details: Record<string, string>[], notes: string[] }, how: 'import' | 'preview') => void | Promise<void> }}
 	 */
-	let { open = $bindable(false), onchoose } = $props();
+	let { open = $bindable(false), inline = false, unready, onchoose } = $props();
 
 	/** @type {HTMLDialogElement | undefined} */
 	let dialogEl = $state();
@@ -48,6 +55,9 @@
 	let searching = $state(false);
 	/** the id of the result being downloaded */
 	let importing = $state('');
+	/** which button started the download in progress */
+	/** @type {'import' | 'preview'} */
+	let how = $state('import');
 	let message = $state('');
 	/** a search answer that is guidance, not a failure (the source has nothing at that address): shown calmly, not in red */
 	let notice = $state('');
@@ -72,7 +82,9 @@
 	}
 
 	$effect(() => {
-		if (open && dialogEl && !dialogEl.open) {
+		if (inline) {
+			if (!sources) loadSources();
+		} else if (open && dialogEl && !dialogEl.open) {
 			dialogEl.showModal();
 			if (!sources) loadSources();
 		}
@@ -159,10 +171,12 @@
 	}
 
 	/** Download every ticked text, one after another, and hand them over as one text. */
-	async function importPicked() {
+	async function importPicked(/** @type {'import' | 'preview'} */ mode = 'import') {
 		if (importing || batchDone !== null || !picked.length) return;
-		message = '';
+		message = unready?.() ?? '';
+		if (message) return;
 		notice = '';
+		how = mode;
 		batchDone = 0;
 		/** @type {{ title: string, markdown: string, details: Record<string, string>, notes: string[] }[]} */
 		const texts = [];
@@ -177,7 +191,7 @@
 			const notes = [...new Set(texts.flatMap((t) => t.notes ?? []))];
 			picked = [];
 			dialogEl?.close();
-			onchoose?.({ title: whole.title, markdown: whole.markdown, details: whole.details, notes });
+			await onchoose?.({ title: whole.title, markdown: whole.markdown, details: whole.details, notes }, mode);
 		} catch {
 			message = 'Could not reach the server.';
 		} finally {
@@ -185,18 +199,20 @@
 		}
 	}
 
-	/** @param {{ source: string, id: string }} r */
-	async function importText(r) {
+	/** @param {{ source: string, id: string }} r @param {'import' | 'preview'} [mode] */
+	async function importText(r, mode = 'import') {
 		if (importing) return;
+		message = unready?.() ?? '';
+		if (message) return;
 		importing = `${r.source}\u0000${r.id}`;
-		message = '';
+		how = mode;
 		notice = '';
 		try {
 			const res = await fetch(`/api/sources/${r.source}/text?id=${encodeURIComponent(r.id)}`);
 			if (!res.ok) return void (message = await failure(res));
 			const text = await res.json();
 			dialogEl?.close();
-			onchoose?.({ title: text.title, markdown: text.markdown, details: [text.details], notes: text.notes ?? [] });
+			await onchoose?.({ title: text.title, markdown: text.markdown, details: [text.details], notes: text.notes ?? [] }, mode);
 		} catch {
 			message = 'Could not reach the server.';
 		} finally {
@@ -210,20 +226,15 @@
 {#snippet policy(/** @type {{ name: string, policy?: { label: string, url: string }, policyNote?: string }} */ s)}
 	{#if s.policy}<a href={s.policy.url} target="_blank" rel="noopener noreferrer" aria-label="{s.name}: {s.policy.label} (usage policy)" class="underline">Usage policy: {s.policy.label}</a>{:else if s.policyNote}<span>{s.policyNote}</span>{/if}
 {/snippet}
-<dialog
-	bind:this={dialogEl}
-	onclose={() => (open = false)}
-	oncancel={(e) => busy && e.preventDefault()}
-	onpointerdown={(e) => (pressedOnBackdrop = e.target === dialogEl)}
-	onclick={(e) => e.target === dialogEl && pressedOnBackdrop && !busy && dialogEl?.close()}
-	class="m-auto h-[80vh] w-[min(92vw,48rem)] overflow-hidden rounded-lg border border-taupe2 bg-taupe1 p-4 text-dark backdrop:bg-black/40 open:flex open:flex-col"
->
+{#snippet panel()}
 	<!-- while a text downloads (some take many seconds) nothing else can be done: inert blocks the mouse and the keyboard, and the dialog cannot be closed -->
 	<div inert={busy} class="flex min-h-0 flex-1 flex-col">
-	<div class="flex shrink-0 items-center justify-between gap-2">
-		<h2 class="text-base font-semibold">Import from open libraries</h2>
-		<button onclick={() => dialogEl?.close()} aria-label="Close" class="rounded-md px-2 py-1 text-lg leading-none hover:bg-taupe2">×</button>
-	</div>
+	{#if !inline}
+		<div class="flex shrink-0 items-center justify-between gap-2">
+			<h2 class="text-base font-semibold">Import from open libraries</h2>
+			<button onclick={() => dialogEl?.close()} aria-label="Close" class="rounded-md px-2 py-1 text-lg leading-none hover:bg-taupe2">×</button>
+		</div>
+	{/if}
 
 	{#if sources === null}
 		<p class="mt-3 text-sm text-taupe4">Loading…</p>
@@ -274,9 +285,7 @@
 		{#if active.length}
 			<form onsubmit={search} class="mt-3 flex shrink-0 gap-2">
 				<input type="search" bind:value={query} placeholder={active.length === 1 ? active[0].searchHint : 'Title, author or topic'} aria-label="Search {active.map((a) => a.name).join(', ')}" class="min-w-0 flex-1 rounded-md px-2 py-1 text-sm" />
-				<button disabled={searching || !query.trim()} class="rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
-					{searching ? 'Searching…' : 'Search'}
-				</button>
+				<IconButton type="submit" icon={Search} variant="primary" label="Search" disabled={searching || !query.trim()} />
 			</form>
 		{/if}
 	{/if}
@@ -287,9 +296,10 @@
 				<span class="text-xs font-medium">{picked.length} selected, to be strung together in this order</span>
 				<span class="flex gap-2">
 					<button onclick={() => (picked = [])} disabled={batchDone !== null} class="rounded-md px-2 py-1 text-xs hover:bg-taupe2 disabled:opacity-50">Clear</button>
-					<button onclick={importPicked} disabled={batchDone !== null || !!importing} class="rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
-						{batchDone === null ? `Import ${picked.length} as one text` : `Importing ${Math.min(batchDone + 1, picked.length)} of ${picked.length}…`}
-					</button>
+					{#if inline}
+						<IconButton icon={GlassesAlt} variant="outline" label="Preview as one text" onclick={() => importPicked('preview')} disabled={batchDone !== null || !!importing} />
+					{/if}
+					<IconButton icon={ArrowOutDownCircleHalf} variant="outline" label="Import {picked.length} as one text" onclick={() => importPicked('import')} disabled={batchDone !== null || !!importing} />
 				</span>
 			</div>
 			<ol class="mt-1 max-h-24 list-inside list-decimal overflow-y-auto text-xs text-taupe4">
@@ -326,9 +336,10 @@
 						<a href={r.url} target="_blank" rel="noopener noreferrer" aria-label="Open {r.title} on {r.sourceName}" class="rounded-md p-1 hover:bg-taupe2"><ArrowUpRightSquare width={16} height={16} /></a>
 						<!-- while texts are ticked, the selection's own button is the only way in: a row's Import would bring just that row and drop the rest -->
 						{#if !picked.length}
-							<button onclick={() => importText(r)} disabled={!!importing || batchDone !== null || r.tooBig} class="shrink-0 rounded-md bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
-								{importing === `${r.source}\u0000${r.id}` ? 'Importing…' : 'Import'}
-							</button>
+							<IconButton icon={ArrowOutDownCircleHalf} variant="outline" label="Import" onclick={() => importText(r, 'import')} disabled={!!importing || batchDone !== null || r.tooBig} />
+							{#if inline}
+								<IconButton icon={GlassesAlt} variant="outline" label="Preview" onclick={() => importText(r, 'preview')} disabled={!!importing || batchDone !== null || r.tooBig} />
+							{/if}
 						{/if}
 					</li>
 				{/each}
@@ -364,9 +375,25 @@
 		<div role="status" aria-live="polite" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-lg bg-taupe1/85 text-center">
 			<span class="text-accent"><RainLoader size={72} /></span>
 			<p class="text-sm font-medium">
-				{batchDone !== null ? `Importing text ${Math.min(batchDone + 1, picked.length)} of ${picked.length}…` : 'Importing…'}
+				{batchDone !== null ? `${how === 'preview' ? 'Previewing' : 'Importing'} text ${Math.min(batchDone + 1, picked.length)} of ${picked.length}…` : how === 'preview' ? 'Previewing…' : 'Importing…'}
 			</p>
 			<p class="max-w-xs text-xs text-taupe4">Long works can take half a minute. Please wait.</p>
 		</div>
 	{/if}
+{/snippet}
+{#if inline}
+	<div class="relative flex min-h-[28rem] flex-col">
+		{@render panel()}
+	</div>
+{:else}
+<dialog
+	bind:this={dialogEl}
+	onclose={() => (open = false)}
+	oncancel={(e) => busy && e.preventDefault()}
+	onpointerdown={(e) => (pressedOnBackdrop = e.target === dialogEl)}
+	onclick={(e) => e.target === dialogEl && pressedOnBackdrop && !busy && dialogEl?.close()}
+	class="m-auto h-[80vh] w-[min(92vw,48rem)] overflow-hidden rounded-lg border border-taupe2 bg-taupe1 p-4 text-dark backdrop:bg-black/40 open:flex open:flex-col"
+>
+	{@render panel()}
 </dialog>
+{/if}

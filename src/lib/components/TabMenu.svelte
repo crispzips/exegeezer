@@ -1,6 +1,6 @@
 <!-- The tabs of the search, admin and profile pages: a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
 <script>
-	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn } from '@boxicons/svelte';
+	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, GlobeAlt2 } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
 	const icons = /** @type {Record<string, typeof Earth>} */ ({
@@ -13,6 +13,7 @@
 		Tags: Hashtag,
 		Requests: EnvelopeAlt,
 		Circulation: Hurricane,
+		'Outside resources': GlobeAlt2,
 		Settings: Gear
 	});
 
@@ -29,9 +30,9 @@
 		<button
 			type="button"
 			role="tab"
-			id="tab-{t}"
+			id="tab-{t.replaceAll(' ', '-')}"
 			aria-selected={tab === t}
-			aria-controls="panel-{t}"
+			aria-controls="panel-{t.replaceAll(' ', '-')}"
 			aria-label={counts[t] ? `${t} (${counts[t]})` : t}
 			use:tip={t}
 			data-tip-place="below"

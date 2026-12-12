@@ -11,10 +11,14 @@
 	import { freshTagView } from '#lib/tagList.js';
 	import { Key } from '@boxicons/svelte';
 	import TabMenu from '#lib/components/TabMenu.svelte';
+	import OpenSourcesDialog from '#lib/components/OpenSourcesDialog.svelte';
+	import { savePreview } from '#lib/previewImport.js';
+	import { goto } from '$app/navigation';
+	import { MAX_TABS, tabsFull } from '#lib/monocle/tabs.svelte.js';
 
 	let { data } = $props();
 
-	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests'];
+	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Outside resources'];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Users';
 	let tab = $state(tabFor(page.url));
@@ -36,6 +40,25 @@
 	};
 	/** @type {ReturnType<typeof AdminTextModal> | undefined} */
 	let textModal = $state();
+
+	/** what went wrong saving a chosen outside text for preview */
+	let previewProblem = $state('');
+	/** a preview needs a tab of its own to be shown in: asked before anything is downloaded */
+	const noRoom = () => (tabsFull() ? `${MAX_TABS} tabs are open in Superscript, the most there can be. Close one there, then choose the text again.` : '');
+	/** a text chosen in an outside library is saved for preview (see previewImport.js) and opens in Superscript: previewed, it waits there to be claimed; imported, it is claimed at once */
+	async function preview(/** @type {{ title: string, markdown: string, details: Record<string, string>[] }} */ t, /** @type {'import' | 'preview'} */ how) {
+		previewProblem = '';
+		try {
+			const id = await savePreview(t);
+			if (id && how === 'import') {
+				const res = await fetch(`/api/texts/${id}/claim`, { method: 'POST' });
+				if (!res.ok) throw new Error('The text was found but could not be saved as yours.');
+			}
+			if (id) await goto(`/exejeeze?text=${id}`);
+		} catch (err) {
+			previewProblem = err instanceof Error ? err.message : 'Could not save the text for preview.';
+		}
+	}
 
 	// commentaries are texts too, but are listed in their own tab only
 	const originals = $derived(data.texts.filter((t) => t.type !== 'commentary'));
@@ -80,7 +103,7 @@
 
 		<TabMenu label="Search sections" {tabs} {tab} counts={{ Requests: data.requests.length }} onchoose={choose} />
 
-		<div role="tabpanel" id="panel-{tab}" aria-labelledby="tab-{tab}">
+		<div role="tabpanel" id="panel-{tab.replaceAll(' ', '-')}" aria-labelledby="tab-{tab.replaceAll(' ', '-')}">
 			{#if tab === 'Users'}
 				<SearchUsers users={data.users} bind:view={views.users} onshow={(what, id) => show(what, 'user', id, 'Users')} />
 			{:else if tab === 'Texts'}
@@ -91,6 +114,10 @@
 				<AdminPersonae personae={data.personae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Tags'}
 				<TagsPane everyone="public" tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={(what, id) => show(what, 'tag', id, 'Tags')} />
+			{:else if tab === 'Outside resources'}
+				<p class="mb-3 text-sm text-taupe4">Find a text in an outside library. Import saves it as your own draft; Preview opens it in Superscript, and it is yours to keep only if you claim it there, otherwise it is thrown away when you close its tab.</p>
+				{#if previewProblem}<p role="alert" class="mb-3 text-sm text-red-700">{previewProblem}</p>{/if}
+				<OpenSourcesDialog inline unready={noRoom} onchoose={preview} />
 			{:else}
 				<AdminRequests requests={data.requests} renunciations={data.renunciations} bind:requestView={views.requests} bind:renunciationView={views.renunciations} />
 			{/if}

@@ -43,6 +43,21 @@ export class WholeText {
         }
     };
 
+    /** Claim the text being previewed (found in an outside library): it becomes an ordinary draft of the user's. */
+    claim = async () => {
+        const { doc } = this.monocle;
+        const id = doc.id;
+        if (!id) return;
+        try {
+            const res = await fetch(`/api/texts/${id}/claim`, { method: 'POST' });
+            if (!res.ok) throw new Error(`${res.status}`);
+            await doc.showSaved(id);
+        } catch (err) {
+            console.warn('Could not claim the text', err);
+            alert('Could not claim the text. It may have been thrown away already.');
+        }
+    };
+
     /** Fork the text (COPYOF--<name>) and show the fork in place of the original. */
     fork = async () => {
         const { doc } = this.monocle;

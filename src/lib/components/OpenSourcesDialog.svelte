@@ -69,6 +69,10 @@
 	const sourceById = $derived(new Map((sources ?? []).map((s) => [s.id, s])));
 	const pickedIndex = $derived(new Map(picked.map((p, i) => [`${p.source}\u0000${p.id}`, i])));
 	/** the sources a search goes to: ticked, shown, and switched on */
+	/** the sources the last search went to: the ticked sources filter its results, and a source ticked since has none until it is searched */
+	let searchedIds = $state(/** @type {string[]} */ ([]));
+	/** the results of the sources that are ticked and that the filter leaves shown */
+	const visible = $derived(results?.filter((r) => chosen.includes(r.source) && shown.some((s) => s.id === r.source)) ?? null);
 	const active = $derived(shown.filter((s) => s.available && chosen.includes(s.id)));
 	const unavailable = $derived(shown.filter((s) => !s.available));
 
@@ -76,7 +80,6 @@
 	function refit() {
 		chosen = chosen.filter((id) => shown.some((s) => s.id === id));
 		if (!chosen.length) chosen = shown.filter((s) => s.available).slice(0, 1).map((s) => s.id);
-		results = null;
 		message = '';
 		notice = '';
 	}
@@ -111,14 +114,12 @@
 		if (chosen.includes(id)) {
 			if (chosen.length > 1) chosen = chosen.filter((c) => c !== id);
 		} else chosen = [...chosen, id];
-		results = null;
 		message = '';
 		notice = '';
 	}
 
 	function chooseAll() {
 		chosen = shown.filter((s) => s.available).map((s) => s.id);
-		results = null;
 		message = '';
 		notice = '';
 	}
@@ -155,10 +156,11 @@
 		const merged = [];
 		for (let i = 0; answers.some((a) => i < a.list.length); i++) for (const a of answers) if (i < a.list.length) merged.push(a.list[i]);
 		results = merged;
+		searchedIds = answers.map((a) => a.src.id);
 		const word = (/** @type {{ src: { name: string }, error: string }} */ a) => `${a.src.name}: ${a.error}`;
 		const failed = answers.filter((a) => a.error && !('soft' in a && a.soft)).map(word);
 		notice = answers.filter((a) => a.error && 'soft' in a && a.soft).map(word).join(' ');
-		message = failed.length ? failed.join(' ') : merged.length || notice ? '' : 'Nothing found. Try other words.';
+		message = failed.length ? failed.join(' ') : '';
 		searching = false;
 	}
 
@@ -319,9 +321,14 @@
 	{#if message}<p role="alert" class="mt-3 shrink-0 text-sm text-taupe4">{message}</p>{/if}
 
 	<div class="mt-3 min-h-0 flex-1 overflow-y-auto">
-		{#if results?.length}
+		{#if results && active.some((a) => !searchedIds.includes(a.id))}
+			<p class="py-1 text-xs text-taupe4">{active.filter((a) => !searchedIds.includes(a.id)).map((a) => a.name).join(', ')} not searched yet: press Search to include {active.filter((a) => !searchedIds.includes(a.id)).length === 1 ? 'it' : 'them'}.</p>
+		{/if}
+		{#if visible && !visible.length && !message && !notice}
+			<p class="px-1 py-3 text-sm text-grey3">{results?.length ? 'Apologies, chosen filters winnowed results to nothing. Please change them.' : 'We are sorry: nothing was found. Please try other words.'}</p>
+		{:else if visible?.length}
 			<ul class="divide-y divide-taupe2">
-				{#each results as r (`${r.source}\u0000${r.id}`)}
+				{#each visible as r (`${r.source}\u0000${r.id}`)}
 					{@const at = pickedIndex.get(`${r.source}\u0000${r.id}`)}
 					<li class="flex items-center gap-2 py-2">
 						<input type="checkbox" checked={at !== undefined} disabled={r.tooBig} onchange={() => togglePick(r)} aria-label="Select {r.title} for a batch" />

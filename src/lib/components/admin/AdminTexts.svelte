@@ -67,7 +67,7 @@
 			{/if}
 		{/snippet}
 	</TextsBrowser>
-	{#if !shown.length}<p class="px-1 py-3 text-sm text-grey3">No {many} match.</p>{/if}
+	{#if !shown.length}<p class="px-1 py-3 text-sm text-grey3">We are sorry: no {many} match.</p>{/if}
 	<!-- the global tag sets' credit, under a list that shows any of their tags -->
 	{#if shown.some((t) => t.tags.some((x) => x.global))}<div class="my-2"><TagCredits {credits} /></div>{/if}
 {:else}

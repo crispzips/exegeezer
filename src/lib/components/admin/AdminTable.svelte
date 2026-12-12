@@ -48,7 +48,7 @@
 			</ul>
 		</div>
 	</div>
-	{#if !shown.length}<p class="px-1 py-3 text-sm text-grey3">No {many} match.</p>{/if}
+	{#if !shown.length}<p class="px-1 py-3 text-sm text-grey3">We are sorry: no {many} match.</p>{/if}
 	{@render after?.(shown)}
 {:else}
 	<p class="text-sm text-grey3">{none}</p>

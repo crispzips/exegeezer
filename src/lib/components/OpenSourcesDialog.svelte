@@ -43,6 +43,11 @@
 	let structuredOnly = $state(false);
 	/** leave out single chapters and parts of a work (for sources that list them) */
 	let wholeOnly = $state(false);
+	/** narrow the results of sources that know their texts' languages to one language ('' for any) */
+	let language = $state('');
+	/** each such source's languages, loaded when it is first ticked */
+	/** @type {Record<string, { language: string, texts: number }[]>} */
+	let languagesOf = $state({});
 	/** the ticked texts, in the order they were ticked */
 	/** @type {{ source: string, sourceName: string, id: string, title: string }[]} */
 	let picked = $state([]);
@@ -75,6 +80,27 @@
 	const visible = $derived(results?.filter((r) => chosen.includes(r.source) && shown.some((s) => s.id === r.source)) ?? null);
 	const active = $derived(shown.filter((s) => s.available && chosen.includes(s.id)));
 	const unavailable = $derived(shown.filter((s) => !s.available));
+	/** the ticked sources that can be narrowed by language, and the languages they have between them */
+	const byLanguage = $derived(active.filter((s) => s.byLanguage));
+	const languageChoices = $derived(
+		[...byLanguage.reduce((all, s) => { for (const l of languagesOf[s.id] ?? []) all.set(l.language, (all.get(l.language) ?? 0) + l.texts); return all; }, new Map())].map(([name, texts]) => ({ language: name, texts })).sort((a, b) => b.texts - a.texts)
+	);
+
+	$effect(() => {
+		for (const s of byLanguage) if (!languagesOf[s.id]) loadLanguages(s.id);
+	});
+
+	/** @param {string} id */
+	async function loadLanguages(id) {
+		languagesOf[id] = [];
+		try {
+			const res = await fetch(`/api/sources/${id}/languages`);
+			if (res.ok) languagesOf[id] = (await res.json()).languages;
+			else delete languagesOf[id];
+		} catch {
+			delete languagesOf[id];
+		}
+	}
 
 	/** After the "structured only" filter changes: ticked sources it hides are dropped; if none is left, the first one shown is ticked. */
 	function refit() {
@@ -142,7 +168,7 @@
 		const answers = await Promise.all(
 			active.map(async (src) => {
 				try {
-					const res = await fetch(`/api/sources/${src.id}/search?q=${q}${wholeOnly ? '&whole=1' : ''}`);
+					const res = await fetch(`/api/sources/${src.id}/search?q=${q}${wholeOnly ? '&whole=1' : ''}${language && src.byLanguage ? `&language=${encodeURIComponent(language)}` : ''}`);
 					if (!res.ok) return { src, error: await failure(res), soft: res.status === 404, list: [] };
 					const list = (await res.json()).results.map((/** @type {any} */ r) => ({ ...r, source: src.id, sourceName: src.name }));
 					return { src, error: '', list };
@@ -266,6 +292,15 @@
 				<input type="checkbox" bind:checked={wholeOnly} />
 				Full texts only (not single chapters or parts)
 			</label>
+			{#if byLanguage.length && languageChoices.length}
+				<label class="flex items-center gap-1.5 text-xs">
+					Language ({byLanguage.map((s) => s.name).join(', ')})
+					<select bind:value={language}>
+						<option value="">Any</option>
+						{#each languageChoices as l (l.language)}<option value={l.language}>{l.language} ({l.texts.toLocaleString('en-US')})</option>{/each}
+					</select>
+				</label>
+			{/if}
 		</div>
 
 		{#each unavailable as u (u.id)}

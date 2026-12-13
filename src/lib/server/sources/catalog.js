@@ -227,6 +227,21 @@ export const OPEN_SOURCES = [
 		},
 		docs: 'https://github.com/kanripo/KR-Catalog',
 		structured: true
+	},
+	{
+		id: 'gretil',
+		name: 'GRETIL',
+		kind: 'Sanskrit texts in transliteration: Vedas, epics, Purāṇas, kāvya, śāstra, philosophy',
+		description:
+			'The Göttingen Register of Electronic Texts in Indian Languages: about 800 Sanskrit texts in IAST transliteration (a few in Tibetan and Tamil), among them the Ṛgveda, the Upaniṣads, the Rāmāyaṇa, the Manusmṛti, the Bhagavadgītā with commentaries, Kālidāsa, Śaṅkara, Nāgārjuna and Abhinavagupta. Search a title or author without diacritics (“manu”, “kalidasa”, “upanisad”), a category (“Vedanta”, “Purana”, “Kavya”) or the person who input the text. A text is imported whole, with its headings; verses are one paragraph each, lines joined with “ / ”; page marks, notes and variant readings are left out. Non-commercial only (CC BY-NC-SA 4.0), and a few files carry further notices, which are kept with the text. Not included yet: the texts GRETIL has only as old HTML (the Mahābhārata among them).',
+		searchHint: 'A title or author without diacritics (manu, kalidasa), or a category (Vedanta, Purana)',
+		homepage: 'https://gretil.sub.uni-goettingen.de/gretil.html',
+		policy: {
+			label: 'Licence (CC BY-NC-SA 4.0, non-commercial)',
+			url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
+		},
+		docs: 'https://github.com/ambuda-org/gretil',
+		structured: true
 	}
 ];
 

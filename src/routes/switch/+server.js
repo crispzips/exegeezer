@@ -15,7 +15,8 @@ export const POST = async ({ request, locals }) => {
 		else if (typeof body?.userId === 'string') await auth.api.impersonateUser({ body: { userId: body.userId }, headers: request.headers });
 		else error(400, 'Nothing to do.');
 	} catch (e) {
-		if (e && typeof e === 'object' && 'status' in e && 'body' in e && typeof e.status === 'number' && e.status < 500) {
+		// (better-auth's `status` is a name such as "FORBIDDEN"; the number is `statusCode`)
+		if (e && typeof e === 'object' && 'statusCode' in e && 'body' in e && typeof e.statusCode === 'number' && e.statusCode < 500) {
 			// a refusal from better-auth (not an admin, impersonating an admin, ...)
 			error(403, /** @type {any} */ (e).body?.message ?? 'Not allowed.');
 		}

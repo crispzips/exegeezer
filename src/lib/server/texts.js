@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { PRE_IMPORT, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 import { defaultPersonaId, selfPersonaId } from '#lib/server/personae.js';
-import { authorNames as importAuthorNames, authorityPersonae, exegeezerId, fromOpenSources, holdsImport, storedCopy } from '#lib/server/exegeezer.js';
+import { authors as importAuthors, authorityPersonae, exegeezerId, fromOpenSources, holdsImport, storedCopy } from '#lib/server/exegeezer.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
 import { isSectionType } from '#lib/utilities/sectionTypes.js';
@@ -103,7 +103,7 @@ export function parseSave(raw) {
 }
 
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
-const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
+const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'authorYears', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
 const MAX_DETAILS = 100;
 
 /**
@@ -461,8 +461,8 @@ export async function createText(locals, title, items, visibility, rallyStyle = 
 async function finishImport(id, uid, allDetails) {
 	const details = fromOpenSources(allDetails);
 	if (!details.length) return;
-	const names = importAuthorNames(details);
-	const authors = names.length ? await authorityPersonae(db, names) : [];
+	const named = importAuthors(details);
+	const authors = named.length ? await authorityPersonae(db, named) : [];
 	const exegeezer = await exegeezerId(db);
 	// a copy for The Exegeezer, unless it holds this one already (an import by The Exegeezer is its own copy)
 	if (exegeezer && uid !== exegeezer && !(await holdsImport(db, exegeezer, details))) await depositImport(id, exegeezer, authors);

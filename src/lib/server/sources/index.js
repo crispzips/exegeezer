@@ -14,6 +14,7 @@ import * as datasworn from './datasworn.js';
 import * as perseus from './perseus.js';
 import * as openiti from './openiti.js';
 import * as suttacentral from './suttacentral.js';
+import * as kanripo from './kanripo.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
@@ -22,13 +23,13 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 /**
  * What an adapter gives back for one text. `details` is the rights and publication information that came with it
  * (stored with the text as imported details); all its values are plain strings and any may be empty.
- * @typedef {{ title: string, notes: string[], body: string, details: { source: string, sourceUrl: string, title: string, author?: string, published?: string, publisher?: string, citation?: string, identifier?: string, license?: string, rights?: string, language?: string } }} SourceText
+ * @typedef {{ title: string, notes: string[], body: string, details: { source: string, sourceUrl: string, title: string, author?: string, authorYears?: string, published?: string, publisher?: string, citation?: string, identifier?: string, license?: string, rights?: string, language?: string } }} SourceText
  */
 
 /** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo };
 
 /**
  * The sources, each with whether it can be used on this server right now.

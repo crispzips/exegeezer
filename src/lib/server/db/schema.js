@@ -637,14 +637,18 @@ export const persona = pgTable("persona", {
   pseudonymous: boolean("pseudonymous").default(true).notNull(),
   // an authority persona is a real author (Plato, John Grisham) that belongs to The Exegeezer, the app's own account
   // (server/exegeezer.js), not to any user: it has no `user_persona` row, so it never makes The Exegeezer an owner of
-  // the texts it is an author of. Its name is its author's exact name, and no two share one.
+  // the texts it is an author of. Its name is its author's exact name; names are not unique (see yearRanges).
   authority: boolean("authority").default(false).notNull(),
+  // the years it is known by: lived, flourished, reigned, any number of each (`[{ kind, from, to }]`, years as in
+  // personaYears.js: four digits or "?", a minus before the common era). Nothing makes names or years unique: two authors
+  // can share both, and an authority persona is found by its name together with these.
+  yearRanges: jsonb("year_ranges").$type(/** @type {{ kind: string, from: string, to: string }[]} */ ([])).default(sql`'[]'::jsonb`).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-}, (table) => [uniqueIndex("persona_authority_name_idx").on(table.name).where(sql`${table.authority}`)]);
+}, (table) => [index("persona_authority_name_idx").on(table.name).where(sql`${table.authority}`)]);
 
 export const userPersona = pgTable(
   "user_persona",

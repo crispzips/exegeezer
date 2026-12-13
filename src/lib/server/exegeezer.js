@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { persona, text_, user } from '#lib/server/db/schema.js';
-export { authorNames, fromOpenSources } from '#lib/server/importAuthors.js';
+import { formatRanges } from '#lib/personaYears.js';
+export { authorNames, authors, fromOpenSources } from '#lib/server/importAuthors.js';
 
 /**
  * The Exegeezer: a superuser account the app's owner controls, the app's official repository of texts. (Whenever the
@@ -27,16 +28,23 @@ export async function exegeezerId(conn) {
 }
 
 /**
- * The authority persona for each name (in order), made when The Exegeezer has none yet.
- * @param {Conn} conn @param {string[]} names @returns {Promise<string[]>}
+ * The authority persona for each author (in order): the one with that exact name and those years, made when The Exegeezer has
+ * none yet. Names are not unique, so an author who shares a name with another is told apart by years alone, and two with both
+ * the same (inevitable, some day) are one persona until someone separates them.
+ * @param {Conn} conn @param {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]} authors @returns {Promise<string[]>}
  */
-export async function authorityPersonae(conn, names) {
+export async function authorityPersonae(conn, authors) {
 	/** @type {string[]} */
 	const ids = [];
-	for (const name of names) {
-		await conn.insert(persona).values({ name, authority: true, pseudonymous: false }).onConflictDoNothing();
-		const [row] = await conn.select({ id: persona.id }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name)));
-		if (row) ids.push(row.id);
+	for (const { name, years } of authors) {
+		const want = formatRanges(years);
+		const rows = await conn.select({ id: persona.id, yearRanges: persona.yearRanges }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name))).orderBy(persona.createdAt);
+		let found = rows.find((r) => formatRanges(/** @type {any} */ (r.yearRanges)) === want)?.id;
+		if (!found) {
+			const [made] = await conn.insert(persona).values({ name, authority: true, pseudonymous: false, yearRanges: years }).returning({ id: persona.id });
+			found = made?.id;
+		}
+		if (found && !ids.includes(found)) ids.push(found);
 	}
 	return ids;
 }

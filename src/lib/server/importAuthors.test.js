@@ -22,3 +22,24 @@ test('a name too long for a persona, and more than ten authors, are dropped', ()
 	const many = Array.from({ length: 15 }, (_, i) => `Author ${i}`).join(';');
 	assert.equal(authorNames([{ source: 'OpenITI', author: many }]).length, 10);
 });
+
+test('each author has the years the details give it, in order', async () => {
+	const { authors } = await import('./importAuthors.js');
+	const found = authors([{ source: 'Kanripo', author: '元帝;歐陽詢', authorYears: 'lived:0508..0555,reigned:0552..0555;lived:0557..0641' }]);
+	assert.deepEqual(found.map((a) => a.name), ['元帝', '歐陽詢']);
+	assert.equal(found[0].years.length, 2);
+	assert.deepEqual(found[1].years, [{ kind: 'lived', from: '0557', to: '0641' }]);
+});
+
+test('an author with no years, or years that are wrong, has none', async () => {
+	const { authors } = await import('./importAuthors.js');
+	assert.deepEqual(authors([{ source: 'Kanripo', author: 'A;B', authorYears: ';lived:12..34' }]).map((a) => a.years), [[], []]);
+	assert.deepEqual(authors([{ source: 'Kanripo', author: 'A' }])[0].years, []);
+});
+
+test('one name with different years is two authors; with the same years, one', async () => {
+	const { authors } = await import('./importAuthors.js');
+	const a = authors([{ source: 'Kanripo', author: '元帝;元帝;元帝', authorYears: 'reigned:0552..0555;reigned:-0049..-0033;reigned:0552..0555' }]);
+	assert.equal(a.length, 2);
+	assert.deepEqual(authorNames([{ source: 'Kanripo', author: '元帝;元帝', authorYears: 'reigned:0552..0555;reigned:-0049..-0033' }]), ['元帝']);
+});

@@ -1,5 +1,6 @@
 import { OPEN_SOURCES } from '#lib/server/sources/catalog.js';
 import { LIMITS } from '#lib/limits.js';
+import { formatRanges, parseRanges } from '#lib/personaYears.js';
 
 /** Who an import's details name as authors (see exegeezer.js, which makes their personae). Pure, so it is tested alone. */
 
@@ -17,19 +18,34 @@ export function fromOpenSources(details) {
 }
 
 /**
- * The authors a set of imported details names, exactly as written; several authors are separated by a semicolon.
+ * The authors a set of imported details names, exactly as written; several authors are separated by a semicolon. Each has the
+ * years the details give for it (`authorYears`: one entry per author, in order, separated by semicolons, each entry ranges as
+ * `lived:0509..0555,reigned:0552..0555`, see personaYears.js; an author with none has an empty entry).
+ * @param {Record<string, string>[] | null | undefined} details
+ * @returns {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]}
+ */
+export function authors(details) {
+	/** @type {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]} */
+	const out = [];
+	for (const d of fromOpenSources(details)) {
+		const years = String(d.authorYears ?? '').split(';');
+		String(d.author ?? '')
+			.split(';')
+			.forEach((part, i) => {
+				const name = part.trim();
+				const ranges = parseRanges(years[i] ?? '');
+				// the same name with the same years is one author; the same name with other years is another
+				if (name && name.length <= LIMITS.name && !out.some((a) => a.name === name && formatRanges(a.years) === formatRanges(ranges))) out.push({ name, years: ranges });
+			});
+	}
+	return out.slice(0, MAX_AUTHORS);
+}
+
+/**
+ * Just the names of those authors (a name given twice with different years counts once).
  * @param {Record<string, string>[] | null | undefined} details
  * @returns {string[]}
  */
 export function authorNames(details) {
-	/** @type {string[]} */
-	const names = [];
-	for (const d of fromOpenSources(details)) {
-		for (const part of String(d.author ?? '').split(';')) {
-			const name = part.trim();
-			if (name && name.length <= LIMITS.name && !names.includes(name)) names.push(name);
-		}
-	}
-	return names.slice(0, MAX_AUTHORS);
+	return [...new Set(authors(details).map((a) => a.name))];
 }
-

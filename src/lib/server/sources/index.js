@@ -13,6 +13,7 @@ import * as cairn from './cairn.js';
 import * as datasworn from './datasworn.js';
 import * as perseus from './perseus.js';
 import * as openiti from './openiti.js';
+import * as suttacentral from './suttacentral.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
@@ -27,7 +28,7 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 /** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral };
 
 /**
  * The sources, each with whether it can be used on this server right now.
@@ -69,6 +70,9 @@ export async function searchSource(source, query, options = {}) {
 	return (await adapter(source)).search(q, options);
 }
 
+/** the name a source's texts carry in their details @param {string} source */
+export const sourceName = (source) => OPEN_SOURCES.find((s) => s.id === source)?.name ?? null;
+
 /**
  * A whole text as Markdown for the Load Text preview. Its own sections are the top-level headers: the title is
  * not one (it is returned apart, to name the text), and neither is a line crediting the source (that is in `details`).
@@ -79,7 +83,7 @@ export async function fetchSourceText(source, id) {
 	const t = await (await adapter(source)).text(id);
 	if (!t.body.trim()) throw new SourceError(422, 'That text came back empty.');
 	/** @type {Record<string, string>} */
-	const details = { importedAt: new Date().toISOString().slice(0, 10) };
+	const details = { importedAt: new Date().toISOString().slice(0, 10), sourceId: id };
 	for (const [k, v] of Object.entries(t.details)) if (v) details[k] = v;
 	return {
 		title: t.title.replace(/\s+/g, ' ').trim(),

@@ -1,8 +1,9 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { follow, persona, personaFollow, user, userPersona } from '#lib/server/db/schema.js';
 import { listedActions, publicAbout } from '#lib/server/texts.js';
 import { CREDITED, OWNERS } from '#lib/server/ownership.js';
+import { exegeezerId } from '#lib/server/exegeezer.js';
 
 /**
  * What a user card shows about another user, and how they relate to the viewer.
@@ -186,6 +187,12 @@ export async function personaPage(id, me) {
 		.innerJoin(persona, eq(persona.id, userPersona.personaId))
 		.where(eq(userPersona.personaId, id))
 		.orderBy(asc(userPersona.createdAt));
+	// an authority persona has no user: it belongs to The Exegeezer (see exegeezer.js)
+	if (!holders.length) {
+		const [authority] = await db.select({ authority: persona.authority }).from(persona).where(eq(persona.id, id));
+		const exegeezer = authority?.authority ? await exegeezerId(db) : null;
+		if (exegeezer) holders.push({ userId: exegeezer, isSelf: false, pseudonymous: false });
+	}
 	const self = holders.find((h) => h.isSelf);
 	if (self) return { selfOf: self.userId };
 	const pseudonymous = holders.some((h) => h.pseudonymous);
@@ -205,11 +212,14 @@ export async function userPage(id, me) {
 	const [card] = await cardsFor([id], me);
 	if (!card) return null;
 	const [row] = await db.select({ about: user.about, aboutTextId: user.aboutTextId }).from(user).where(eq(user.id, id));
+	const own = and(eq(userPersona.userId, id), eq(userPersona.isSelf, false), eq(persona.pseudonymous, false));
+	// on The Exegeezer's page, also the authority personae: the real authors it owns
+	const authors = (await exegeezerId(db)) === id ? eq(persona.authority, true) : undefined;
 	const shown = await db
 		.select({ id: persona.id })
-		.from(userPersona)
-		.innerJoin(persona, eq(persona.id, userPersona.personaId))
-		.where(and(eq(userPersona.userId, id), eq(userPersona.isSelf, false), eq(persona.pseudonymous, false)))
+		.from(persona)
+		.leftJoin(userPersona, eq(persona.id, userPersona.personaId))
+		.where(or(own, authors))
 		.orderBy(asc(persona.createdAt));
 	return {
 		user: card,

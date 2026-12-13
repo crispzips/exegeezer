@@ -250,6 +250,10 @@ A change to a persona needs the agreement of all its users. A persona can't be d
 
 The model allows a persona to be shared by several users, but the interface has no way yet to share one.
 
+#### Authority personae
+
+A real author (Plato, John Grisham, Bhikkhu Sujato) is an **authority persona**: its name is that author's exact name, and no two share one. Authority personae belong to **The Exegeezer**, the app's own superuser account (`execgeezer+the@gmail.com`), which is the app's official repository of texts. They have no user among their owners, so being an author of a text makes The Exegeezer neither its owner nor a party to what waits for its owners' agreement. They are made when a text with that author is first imported. On The Exegeezer's page they are listed with its other personae, and each one's own page names The Exegeezer as its user. Duplicates and ambiguity (two authors with one name, one author spelled two ways) are not yet handled.
+
 ### Users
 
 A **user** is an account, signed into with an email address and password or with Google.
@@ -544,6 +548,10 @@ Before importing you see a **preview**, where you can:
 - **inject** the text: **Prepend**, **Append** or **Replace**. Replacing with a file or library text starts a new text.
 
 Where an imported text came from, and its rights, are saved with it and shown under **About this text**.
+
+#### Authors of imported texts
+
+A text imported from an open library starts with the [authority personae](#authority-personae) of the authors its source names (exactly as the source writes them; several are separated by a semicolon) as its authors, in place of your "self". They can be removed in the text's settings, and your own personae added. The text is still yours. The first time anyone imports a text (the same source and identifier), a copy of it, by the same authority personae, is also saved under **The Exegeezer**, published and public, credited to it wherever texts are listed with their users; later imports of it leave that copy alone. A previewed text gets both when it is claimed. Once The Exegeezer holds a copy of a text, anyone who later imports or previews it is **served that copy** (and told so) and it is not fetched from the source again; a copy of several texts strung together serves none of them singly. Searching a library still asks the library. A text whose source names no author keeps your own persona.
 
 #### ShareAlike licences
 

@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { PRE_IMPORT, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 import { defaultPersonaId, selfPersonaId } from '#lib/server/personae.js';
+import { authorNames as importAuthorNames, authorityPersonae, exegeezerId, fromOpenSources, holdsImport, storedCopy } from '#lib/server/exegeezer.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
 import { isSectionType } from '#lib/utilities/sectionTypes.js';
@@ -102,7 +103,7 @@ export function parseSave(raw) {
 }
 
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
-const DETAIL_FIELDS = ['source', 'sourceUrl', 'title', 'author', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
+const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
 const MAX_DETAILS = 100;
 
 /**
@@ -445,7 +446,65 @@ export async function createText(locals, title, items, visibility, rallyStyle = 
 		await db.delete(text_).where(eq(text_.id, row.id));
 		return null;
 	}
+	if (!preImport) await finishImport(row.id, uid, importedDetails);
 	return { id: row.id, version };
+}
+
+/**
+ * What an import from an outside library brings with it (see exegeezer.js): the text's authors become The Exegeezer's
+ * authority personae for the authors its details name (replacing the importer's own persona, which they may add back),
+ * and, if no one has imported it before, a copy goes to The Exegeezer. A text with no author named keeps its owner's persona.
+ * @param {string} id the importer's text
+ * @param {string} uid the importer
+ * @param {Record<string, string>[]} allDetails
+ */
+async function finishImport(id, uid, allDetails) {
+	const details = fromOpenSources(allDetails);
+	if (!details.length) return;
+	const names = importAuthorNames(details);
+	const authors = names.length ? await authorityPersonae(db, names) : [];
+	const exegeezer = await exegeezerId(db);
+	// a copy for The Exegeezer, unless it holds this one already (an import by The Exegeezer is its own copy)
+	if (exegeezer && uid !== exegeezer && !(await holdsImport(db, exegeezer, details))) await depositImport(id, exegeezer, authors);
+	if (authors.length) await setAuthors(db, id, authors);
+}
+
+/**
+ * A text from an outside library that The Exegeezer already stores, served from there instead of being fetched again, in
+ * the shape the adapters answer with (see sources/index.js `fetchSourceText`). Null when it holds no copy of it.
+ * @param {string} sourceName the source's name @param {string} sourceId the id the source gave the text
+ */
+export async function storedSourceText(sourceName, sourceId) {
+	const held = await storedCopy(db, sourceName, sourceId);
+	if (!held) return null;
+	const [row] = await db.select({ title: text_.title, importedDetails: text_.importedDetails }).from(text_).where(eq(text_.id, held.id));
+	const details = /** @type {Record<string, string>[]} */ (row?.importedDetails ?? [])[0];
+	const items = await itemsOf(held.id);
+	if (!details || !items.length) return null;
+	return {
+		title: row.title,
+		sourceName,
+		notes: [`This text was already stored here, so it was not fetched again from ${sourceName}${details.importedAt ? ` (it was fetched on ${details.importedAt})` : ''}.`],
+		details,
+		markdown: items.map((i) => i.text).join('\n\n')
+	};
+}
+
+/**
+ * Save a copy of an imported text under The Exegeezer, by the authority personae of its authors: published and public,
+ * since it is the app's own library.
+ * @param {string} id the text copied @param {string} exegeezer The Exegeezer's account @param {string[]} authors
+ */
+async function depositImport(id, exegeezer, authors) {
+	const [row] = await db.select().from(text_).where(eq(text_.id, id));
+	if (!row) return;
+	const items = (await itemsOf(id)).map((i) => ({ ...i, id: crypto.randomUUID() }));
+	const [copy] = await db
+		.insert(text_)
+		.values({ userId: exegeezer, personaId: authors[0] ?? null, visibility: 'public', productionStatus: 'published', publishedAt: new Date(), title: row.title, importedDetails: row.importedDetails })
+		.returning({ id: text_.id });
+	await setAuthors(db, copy.id, authors);
+	await db.transaction((tx) => writeItems(tx, copy.id, items, exegeezer));
 }
 
 /**
@@ -461,8 +520,10 @@ export async function claimText(id, locals) {
 		.update(text_)
 		.set({ productionStatus: 'draft' })
 		.where(and(eq(text_.id, id), eq(text_.userId, uid), eq(text_.productionStatus, PRE_IMPORT)))
-		.returning({ id: text_.id });
-	return claimed.length > 0;
+		.returning({ id: text_.id, importedDetails: text_.importedDetails });
+	if (!claimed.length) return false;
+	await finishImport(id, uid, /** @type {Record<string, string>[]} */ (claimed[0].importedDetails ?? []));
+	return true;
 }
 
 /**

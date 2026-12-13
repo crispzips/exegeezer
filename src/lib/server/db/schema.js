@@ -129,6 +129,10 @@ export const text_ = pgTable(
     // the persona the text is written as (new texts get their owner's "self")
     personaId: uuid("persona_id").references(() => persona.id, { onDelete: "set null" }),
     title: text("title").notNull().default("Untitled"),
+    // an imported text's title in English (null = none, or it is English already), kept beside the title, which stays in the
+    // original language; and where the English came from (see server/english.js: 'provided' | 'wikidata' | 'translation' | 'romanization')
+    titleEnglish: text("title_english"),
+    titleEnglishFrom: text("title_english_from"),
     // 'original' or 'commentary'
     type: text("type").notNull().default("original"),
     // commentaries only: the text this is a commentary on. A commentary exists only in relation to its text: destroying
@@ -639,6 +643,10 @@ export const persona = pgTable("persona", {
   // (server/exegeezer.js), not to any user: it has no `user_persona` row, so it never makes The Exegeezer an owner of
   // the texts it is an author of. Its name is its author's exact name; names are not unique (see yearRanges).
   authority: boolean("authority").default(false).notNull(),
+  // an authority persona's name in English (null = none, or it is English already), beside its name, which stays as the
+  // author is named in the original; and where the English came from (see server/english.js)
+  nameEnglish: text("name_english"),
+  nameEnglishFrom: text("name_english_from"),
   // the years it is known by: lived, flourished, reigned, any number of each (`[{ kind, from, to }]`, years as in
   // personaYears.js: four digits or "?", a minus before the common era). Nothing makes names or years unique: two authors
   // can share both, and an authority persona is found by its name together with these.

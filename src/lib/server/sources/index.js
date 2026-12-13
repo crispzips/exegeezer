@@ -16,6 +16,7 @@ import * as openiti from './openiti.js';
 import * as suttacentral from './suttacentral.js';
 import * as kanripo from './kanripo.js';
 import * as gretil from './gretil.js';
+import { englishFields } from '../english.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
@@ -87,6 +88,8 @@ export async function fetchSourceText(source, id) {
 	/** @type {Record<string, string>} */
 	const details = { importedAt: new Date().toISOString().slice(0, 10), sourceId: id };
 	for (const [k, v] of Object.entries(t.details)) if (v) details[k] = v;
+	// the English versions of the title and authors, beside the originals (a failure only leaves them out)
+	Object.assign(details, await englishFields(details).catch(() => ({})));
 	return {
 		title: t.title.replace(/\s+/g, ' ').trim(),
 		sourceName: t.details.source,

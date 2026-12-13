@@ -163,6 +163,18 @@ export const OPEN_SOURCES = [
 		docs: 'https://github.com/OpenITI/RELEASE',
 		structured: true,
 		byLanguage: true
+	},
+	{
+		id: 'suttacentral',
+		name: 'SuttaCentral',
+		kind: 'Early Buddhist texts (suttas, vinaya), in many languages',
+		description: 'SuttaCentral’s translations of the early Buddhist discourses and monastic rules, mostly from Pāli (also Chinese): about 14,000 translations in over thirty languages, chiefly by Bhikkhu Sujato (English), with the Dīgha, Majjhima, Saṁyutta and Aṅguttara Nikāyas, the Dhammapada, Sutta Nipāta and many more. Search a number like “mn 1” or “sn 12.2”, a title like “mindfulness”, or a translator. A text (one discourse, or a range of verses) is imported whole, with its headings. Translations are dedicated to the public domain (CC0). The Pāli and Chinese originals are not included yet.',
+		searchHint: 'A number like “mn 1”, or a title, collection or translator',
+		homepage: 'https://suttacentral.net/',
+		policy: { label: 'Licence (CC0, public domain)', url: 'https://github.com/suttacentral/bilara-data/blob/published/LICENSE.md' },
+		docs: 'https://github.com/suttacentral/bilara-data',
+		structured: true,
+		byLanguage: true
 	}
 ];
 

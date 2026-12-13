@@ -635,12 +635,16 @@ export const persona = pgTable("persona", {
   // a pseudonymous persona doesn't say whose it is: nothing shown to other users ties it to its users. A "self" is
   // its user, so it never is (readers also treat any self as not pseudonymous, whatever this says)
   pseudonymous: boolean("pseudonymous").default(true).notNull(),
+  // an authority persona is a real author (Plato, John Grisham) that belongs to The Exegeezer, the app's own account
+  // (server/exegeezer.js), not to any user: it has no `user_persona` row, so it never makes The Exegeezer an owner of
+  // the texts it is an author of. Its name is its author's exact name, and no two share one.
+  authority: boolean("authority").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-});
+}, (table) => [uniqueIndex("persona_authority_name_idx").on(table.name).where(sql`${table.authority}`)]);
 
 export const userPersona = pgTable(
   "user_persona",

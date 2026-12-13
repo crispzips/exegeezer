@@ -35,11 +35,12 @@ export const OWNERS = sql`(
 /**
  * Who a text may be shown to others as belonging to: like `OWNERS`, but leaving out every tie that would say whose a
  * pseudonymous persona is. Use it for anything one user is told about another; `OWNERS` is for what a user may do.
- * A text with no authors is credited to the account it is saved under.
+ * A text with no authors is credited to the account it is saved under, and so is one whose only authors are authority
+ * personae (real authors, who belong to no user: see exegeezer.js).
  */
 export const CREDITED = sql`(
 	select t.id as text_id, t.user_id from text t
-		where t.user_id is not null and not exists (select 1 from text_author a where a.text_id = t.id)
+		where t.user_id is not null and not exists (select 1 from text_author a join persona ap on ap.id = a.persona_id where a.text_id = t.id and not ap.authority)
 	union
 	select a.text_id, up.user_id from text_author a
 		join persona p on p.id = a.persona_id

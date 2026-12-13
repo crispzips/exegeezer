@@ -1,0 +1,94 @@
+import { and, eq, sql } from 'drizzle-orm';
+import { persona, text_, user } from '#lib/server/db/schema.js';
+export { authorNames, fromOpenSources } from '#lib/server/importAuthors.js';
+
+/**
+ * The Exegeezer: a superuser account the app's owner controls, the app's official repository of texts. (Whenever the
+ * owner says "the exegeezer" he means this user.) It owns the **authority personae**: real authors, named exactly as
+ * their texts name them. A text imported from an outside library
+ *  - starts, in the importer's copy, with those personae as its authors (they may be removed, and the importer's own
+ *    personae added), and
+ *  - the first time it is imported by anyone, also gets a copy saved under The Exegeezer (`texts.depositImport`).
+ *
+ * An authority persona has no `user_persona` row (see the schema), so it never makes The Exegeezer an owner of, or a
+ * party to the consent for, a user's copy. Duplicates and ambiguity (two authors, one name; one author, two spellings)
+ * are for later: the persona is the one with exactly that name.
+ *
+ * Every function takes the database or a transaction (`conn`).
+ */
+
+export const EXEGEEZER_EMAIL = 'execgeezer+the@gmail.com';
+/** @typedef {Pick<typeof import('#lib/server/db/index.js').db, 'select' | 'insert' | 'execute'>} Conn */
+
+/** @param {Conn} conn @returns {Promise<string | null>} the id of The Exegeezer's account (null until it is made) */
+export async function exegeezerId(conn) {
+	const [row] = await conn.select({ id: user.id }).from(user).where(eq(user.email, EXEGEEZER_EMAIL));
+	return row?.id ?? null;
+}
+
+/**
+ * The authority persona for each name (in order), made when The Exegeezer has none yet.
+ * @param {Conn} conn @param {string[]} names @returns {Promise<string[]>}
+ */
+export async function authorityPersonae(conn, names) {
+	/** @type {string[]} */
+	const ids = [];
+	for (const name of names) {
+		await conn.insert(persona).values({ name, authority: true, pseudonymous: false }).onConflictDoNothing();
+		const [row] = await conn.select({ id: persona.id }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name)));
+		if (row) ids.push(row.id);
+	}
+	return ids;
+}
+
+/**
+ * What identifies an imported text: its source and the id the source gave it (`sourceId`, set when it was fetched), or
+ * failing that its own identifier or web address.
+ * @param {Record<string, string>} d
+ * @returns {Record<string, string> | null}
+ */
+function keyOf(d) {
+	if (!d?.source) return null;
+	if (d.sourceId) return { source: d.source, sourceId: d.sourceId };
+	if (d.identifier) return { source: d.source, identifier: d.identifier };
+	return d.sourceUrl ? { source: d.source, sourceUrl: d.sourceUrl } : null;
+}
+
+/**
+ * Whether The Exegeezer already holds a copy of an import: a text of its own (not one only being previewed, nor one
+ * whose words are gone) made from exactly these source texts, no more. A copy that several were strung together in
+ * holds none of them on its own.
+ * @param {Conn} conn @param {string} exegeezer @param {Record<string, string>[]} details
+ */
+export async function holdsImport(conn, exegeezer, details) {
+	const keys = details.map(keyOf).filter((k) => k !== null);
+	if (!keys.length) return true; // nothing to tell it by: not worth a copy
+	return !!(await heldCopy(conn, exegeezer, keys));
+}
+
+/**
+ * The id of The Exegeezer's text made from exactly these source texts (null if none).
+ * @param {Conn} conn @param {string} exegeezer @param {Record<string, string>[]} keys
+ * @returns {Promise<string | null>}
+ */
+async function heldCopy(conn, exegeezer, keys) {
+	const rows = await conn.execute(
+		sql`select ${text_.id} as id from ${text_}
+			where ${text_.userId} = ${exegeezer} and ${text_.productionStatus} not in ('pre-import', 'recanted', 'burned')
+				and jsonb_array_length(${text_.importedDetails}) = ${keys.length} and ${text_.importedDetails} @> ${JSON.stringify(keys)}::jsonb
+			order by ${text_.createdAt} limit 1`
+	);
+	return /** @type {{ id: string }[]} */ ([...rows])[0]?.id ?? null;
+}
+
+/**
+ * The Exegeezer's stored copy of one text from a source, if it has one: its id and the details saved with it.
+ * @param {Conn} conn @param {string} sourceName the source's name as its texts' details give it @param {string} sourceId the id the source gave the text
+ * @returns {Promise<{ id: string } | null>}
+ */
+export async function storedCopy(conn, sourceName, sourceId) {
+	const exegeezer = await exegeezerId(conn);
+	if (!exegeezer) return null;
+	const id = await heldCopy(conn, exegeezer, [{ source: sourceName, sourceId }]);
+	return id ? { id } : null;
+}

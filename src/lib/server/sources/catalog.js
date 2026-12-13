@@ -23,7 +23,8 @@ export const OPEN_SOURCES = [
 		id: 'internet-archive',
 		name: 'Internet Archive',
 		kind: 'Books and documents',
-		description: 'Millions of scanned books, pamphlets and periodicals. Only openly downloadable items are offered (lending-library scans are left out). Text is machine-scanned, so expect some errors.',
+		description:
+			'Millions of scanned books, pamphlets and periodicals. Only openly downloadable items are offered (lending-library scans are left out). Text is machine-scanned, so expect some errors.',
 		searchHint: 'Title or author',
 		homepage: 'https://archive.org/',
 		policy: { label: 'Terms of use', url: 'https://archive.org/about/terms.php' },
@@ -33,10 +34,14 @@ export const OPEN_SOURCES = [
 		id: 'wikisource',
 		name: 'Wikisource',
 		kind: 'Literature, poems, speeches, documents',
-		description: 'Volunteer-proofread public-domain texts (English edition). A work made of many chapter pages is imported whole, chapter by chapter.',
+		description:
+			'Volunteer-proofread public-domain texts (English edition). A work made of many chapter pages is imported whole, chapter by chapter.',
 		searchHint: 'Title of a work',
 		homepage: 'https://en.wikisource.org/',
-		policy: { label: 'Copyright policy', url: 'https://en.wikisource.org/wiki/Wikisource:Copyright_policy' },
+		policy: {
+			label: 'Copyright policy',
+			url: 'https://en.wikisource.org/wiki/Wikisource:Copyright_policy'
+		},
 		docs: 'https://www.mediawiki.org/wiki/API:Etiquette',
 		structured: true,
 		needsContact: true // Wikimedia throttles automated clients that give no contact in their User-Agent
@@ -55,7 +60,8 @@ export const OPEN_SOURCES = [
 		id: 'wikibooks',
 		name: 'Wikibooks',
 		kind: 'Open textbooks and manuals',
-		description: 'Free, collaboratively written textbooks (English edition). A book is imported whole, chapter by chapter, up to 100 chapters.',
+		description:
+			'Free, collaboratively written textbooks (English edition). A book is imported whole, chapter by chapter, up to 100 chapters.',
 		searchHint: 'Title of a book or subject',
 		homepage: 'https://en.wikibooks.org/',
 		policy: { label: 'Copyrights', url: 'https://en.wikibooks.org/wiki/Wikibooks:Copyrights' },
@@ -67,10 +73,14 @@ export const OPEN_SOURCES = [
 		id: 'federal-register',
 		name: 'Federal Register',
 		kind: 'US rules, notices and presidential documents',
-		description: 'The daily journal of the US government: proposed and final rules, agency notices, executive orders. Government works are in the public domain.',
+		description:
+			'The daily journal of the US government: proposed and final rules, agency notices, executive orders. Government works are in the public domain.',
 		searchHint: 'Topic, agency or title',
 		homepage: 'https://www.federalregister.gov/',
-		policy: { label: 'About this site (copyright)', url: 'https://www.federalregister.gov/reader-aids/government-policy-and-ofr-procedures/about-this-site' },
+		policy: {
+			label: 'About this site (copyright)',
+			url: 'https://www.federalregister.gov/reader-aids/government-policy-and-ofr-procedures/about-this-site'
+		},
 		docs: 'https://www.federalregister.gov/developers/documentation/api/v1',
 		structured: true
 	},
@@ -78,10 +88,14 @@ export const OPEN_SOURCES = [
 		id: 'ecfr',
 		name: 'eCFR',
 		kind: 'US federal regulations (Code of Federal Regulations)',
-		description: 'The current text of US federal regulations, section by section. Tick several sections to string them together in order. An unofficial, continuously updated edition.',
+		description:
+			'The current text of US federal regulations, section by section. Tick several sections to string them together in order. An unofficial, continuously updated edition.',
 		searchHint: 'Words in a regulation',
 		homepage: 'https://www.ecfr.gov/',
-		policy: { label: 'Legal status', url: 'https://www.ecfr.gov/reader-aids/understanding-the-ecfr/what-is-the-ecfr' },
+		policy: {
+			label: 'Legal status',
+			url: 'https://www.ecfr.gov/reader-aids/understanding-the-ecfr/what-is-the-ecfr'
+		},
 		docs: 'https://www.ecfr.gov/developers/documentation/api/v1',
 		structured: true
 	},
@@ -89,7 +103,8 @@ export const OPEN_SOURCES = [
 		id: 'pubmed',
 		name: 'PubMed',
 		kind: 'Open-access medical and life-science articles',
-		description: 'Full-text research articles from PubMed Central’s open-access subset (PubMed itself holds only abstracts, which are not included). Each keeps its own license, shown in the imported details, and some forbid commercial reuse.',
+		description:
+			'Full-text research articles from PubMed Central’s open-access subset (PubMed itself holds only abstracts, which are not included). Each keeps its own license, shown in the imported details, and some forbid commercial reuse.',
 		searchHint: 'Topic, title or author',
 		homepage: 'https://pmc.ncbi.nlm.nih.gov/',
 		policy: { label: 'Copyright notice', url: 'https://pmc.ncbi.nlm.nih.gov/about/copyright/' },
@@ -100,10 +115,14 @@ export const OPEN_SOURCES = [
 		id: 'devdocs',
 		name: 'DevDocs',
 		kind: 'Programming documentation',
-		description: 'The documentation of a few hundred languages, libraries and tools in one place (JavaScript, Python, Svelte, CSS, Node and more). Search a name for its whole documentation or a section of it, or a name and a topic (like "react hooks") for single pages. Code stays as code. Each project’s own license applies.',
+		description:
+			'The documentation of a few hundred languages, libraries and tools in one place (JavaScript, Python, Svelte, CSS, Node and more). Search a name for its whole documentation or a section of it, or a name and a topic (like "react hooks") for single pages. Code stays as code. Each project’s own license applies.',
 		searchHint: 'A language or library, then optionally a topic',
 		homepage: 'https://devdocs.io/',
-		policy: { label: 'Each documentation set’s licence', url: 'https://github.com/freeCodeCamp/devdocs/blob/main/COPYRIGHT' },
+		policy: {
+			label: 'Each documentation set’s licence',
+			url: 'https://github.com/freeCodeCamp/devdocs/blob/main/COPYRIGHT'
+		},
 		docs: 'https://github.com/freeCodeCamp/devdocs#readme',
 		structured: true
 	},
@@ -111,7 +130,8 @@ export const OPEN_SOURCES = [
 		id: 'markdown-docs',
 		name: 'Markdown docs',
 		kind: 'Programming documentation, as the sites publish it',
-		description: 'Documentation sites that publish their docs as plain Markdown: a guide listing the pages (at /llms.txt on the site) and sometimes everything in one file. Search a site’s name (Svelte, Stripe, Vite…) or its address (svelte.dev). Only sites that have published a guide work.',
+		description:
+			'Documentation sites that publish their docs as plain Markdown: a guide listing the pages (at /llms.txt on the site) and sometimes everything in one file. Search a site’s name (Svelte, Stripe, Vite…) or its address (svelte.dev). Only sites that have published a guide work.',
 		searchHint: 'A documentation site’s name or address',
 		homepage: 'https://llmstxt.org/',
 		policyNote: 'Each documentation site’s own terms apply.',
@@ -122,10 +142,14 @@ export const OPEN_SOURCES = [
 		id: 'cairn',
 		name: 'Cairn',
 		kind: 'Tabletop role-playing game: adventures, setting and rules',
-		description: 'An open fantasy role-playing game by Yochai Gal: its adventures (the Cairn Adventure Series), the Warden’s Guide of setting seeds, dungeons, factions and monsters, and the rules. All CC BY-SA 4.0, so a text they go into takes that licence. Search “cairn” for everything.',
+		description:
+			'An open fantasy role-playing game by Yochai Gal: its adventures (the Cairn Adventure Series), the Warden’s Guide of setting seeds, dungeons, factions and monsters, and the rules. All CC BY-SA 4.0, so a text they go into takes that licence. Search “cairn” for everything.',
 		searchHint: 'A page, like “dungeon seeds”, or “cairn” for all',
 		homepage: 'https://cairnrpg.com/',
-		policy: { label: 'Licensing FAQ', url: 'https://cairnrpg.com/third-party/third-party-content/' },
+		policy: {
+			label: 'Licensing FAQ',
+			url: 'https://cairnrpg.com/third-party/third-party-content/'
+		},
 		docs: 'https://github.com/yochaigal/cairn',
 		structured: true
 	},
@@ -133,7 +157,8 @@ export const OPEN_SOURCES = [
 		id: 'datasworn',
 		name: 'Ironsworn (Datasworn)',
 		kind: 'Tabletop role-playing game: settings, oracles and moves',
-		description: 'Shawn Tomkin’s Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time: atlases, truths, folk, delve sites, oracle tables, moves. Each part keeps its own licence: the rules and oracles are mostly CC BY 4.0, Ironsworn’s setting and most of Sundered Isles CC BY-NC-SA 4.0 (shown with each result).',
+		description:
+			'Shawn Tomkin’s Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time: atlases, truths, folk, delve sites, oracle tables, moves. Each part keeps its own licence: the rules and oracles are mostly CC BY 4.0, Ironsworn’s setting and most of Sundered Isles CC BY-NC-SA 4.0 (shown with each result).',
 		searchHint: 'A collection, like “truths” or “ironlands”',
 		homepage: 'https://ironswornrpg.com/',
 		policy: { label: 'Ironsworn licensing', url: 'https://tomkinpress.com/pages/licensing' },
@@ -144,10 +169,14 @@ export const OPEN_SOURCES = [
 		id: 'perseus',
 		name: 'Perseus Digital Library',
 		kind: 'Greek and Latin classics, with translations',
-		description: 'Over 3,800 classical texts, mostly Greek and Latin editions and English translations, from the Perseus Digital Library and Open Greek and Latin, found by author, title or language. A text is imported whole, with a section level for each book or section, and keeps its CTS URN.',
+		description:
+			'Over 3,800 classical texts, mostly Greek and Latin editions and English translations, from the Perseus Digital Library and Open Greek and Latin, found by author, title or language. A text is imported whole, with a section level for each book or section, and keeps its CTS URN.',
 		searchHint: 'Author or title, like “Plato apology”',
 		homepage: 'https://scaife.perseus.org/',
-		policy: { label: 'Texts’ licence (CC BY-SA 4.0 unless a text says otherwise)', url: 'https://github.com/PerseusDL/canonical-greekLit' },
+		policy: {
+			label: 'Texts’ licence (CC BY-SA 4.0 unless a text says otherwise)',
+			url: 'https://github.com/PerseusDL/canonical-greekLit'
+		},
 		docs: 'https://cite-architecture.github.io/ctsurn_spec/',
 		structured: true,
 		byLanguage: true
@@ -156,10 +185,14 @@ export const OPEN_SOURCES = [
 		id: 'openiti',
 		name: 'OpenITI',
 		kind: 'Arabic and Persian texts, mostly premodern',
-		description: 'The Open Islamicate Texts Initiative corpus: some 14,000 versions of about 9,000 books by 3,600 authors, from the 1st to the 15th century of the Islamic calendar (history, law, hadith, poetry, theology, science), from open digital libraries. Search an author or title in Arabic script or transliteration, like “Ibn Khaldun” or “ابن خلدون”. A text is imported whole, with the sections its file marks (many have none, only paragraphs); about 1,400 are fully annotated and some are uncorrected OCR (shown with each result). Licensed CC BY-NC-SA 4.0: not for commercial use.',
+		description:
+			'The Open Islamicate Texts Initiative corpus: some 14,000 versions of about 9,000 books by 3,600 authors, from the 1st to the 15th century of the Islamic calendar (history, law, hadith, poetry, theology, science), from open digital libraries. Search an author or title in Arabic script or transliteration, like “Ibn Khaldun” or “ابن خلدون”. A text is imported whole, with the sections its file marks (many have none, only paragraphs); about 1,400 are fully annotated and some are uncorrected OCR (shown with each result). Licensed CC BY-NC-SA 4.0: not for commercial use.',
 		searchHint: 'Author or title, in Arabic script or transliteration',
 		homepage: 'https://kitab-project.org/docs/openITI',
-		policy: { label: 'Licence (CC BY-NC-SA 4.0) and how to cite', url: 'https://kitab-project.org/docs/openITI' },
+		policy: {
+			label: 'Licence (CC BY-NC-SA 4.0) and how to cite',
+			url: 'https://kitab-project.org/docs/openITI'
+		},
 		docs: 'https://github.com/OpenITI/RELEASE',
 		structured: true,
 		byLanguage: true
@@ -168,13 +201,32 @@ export const OPEN_SOURCES = [
 		id: 'suttacentral',
 		name: 'SuttaCentral',
 		kind: 'Early Buddhist texts (suttas, vinaya), in many languages',
-		description: 'SuttaCentral’s translations of the early Buddhist discourses and monastic rules, mostly from Pāli (also Chinese): about 14,000 translations in over thirty languages, chiefly by Bhikkhu Sujato (English), with the Dīgha, Majjhima, Saṁyutta and Aṅguttara Nikāyas, the Dhammapada, Sutta Nipāta and many more. Search a number like “mn 1” or “sn 12.2”, a title like “mindfulness”, or a translator. A text (one discourse, or a range of verses) is imported whole, with its headings. Translations are dedicated to the public domain (CC0). The Pāli and Chinese originals are not included yet.',
+		description:
+			'SuttaCentral’s translations of the early Buddhist discourses and monastic rules, mostly from Pāli (also Chinese): about 14,000 translations in over thirty languages, chiefly by Bhikkhu Sujato (English), with the Dīgha, Majjhima, Saṁyutta and Aṅguttara Nikāyas, the Dhammapada, Sutta Nipāta and many more. Search a number like “mn 1” or “sn 12.2”, a title like “mindfulness”, or a translator. A text (one discourse, or a range of verses) is imported whole, with its headings. Translations are dedicated to the public domain (CC0). The Pāli and Chinese originals are not included yet.',
 		searchHint: 'A number like “mn 1”, or a title, collection or translator',
 		homepage: 'https://suttacentral.net/',
-		policy: { label: 'Licence (CC0, public domain)', url: 'https://github.com/suttacentral/bilara-data/blob/published/LICENSE.md' },
+		policy: {
+			label: 'Licence (CC0, public domain)',
+			url: 'https://github.com/suttacentral/bilara-data/blob/published/LICENSE.md'
+		},
 		docs: 'https://github.com/suttacentral/bilara-data',
 		structured: true,
 		byLanguage: true
+	},
+	{
+		id: 'kanripo',
+		name: 'Kanripo',
+		kind: 'Chinese texts in the original: classics, histories, philosophy, literature, the Daoist and Buddhist canons',
+		description:
+			'The Kanseki Repository (漢籍リポジトリ): about 10,000 Chinese texts in the original, from the Five Classics and the standard histories to the Daoist canon (Laozi, Zhuangzi) and the Buddhist canon (Taishō and others), one repository for each. Search a title or author in Chinese (老子, 莊子), a dynasty, or a category in English (“Daoist”, “medicine”, “Chan”), or an id like KR5c0057. A text is imported whole, chapter by chapter, with its headings; page marks and editors’ comments are left out. Kanripo states CC BY-SA 4.0 (credit Kanripo, share alike), but the Buddhist texts taken from CBETA are non-commercial only (CC BY-NC-SA 4.0) and are marked as such. About 70 vast compendia (encyclopedias, gazetteers, sūtra collections) are too large to import whole; for nine of the great encyclopedias (御定佩文韻府, 太平御覽, 册府元龜, 玉海 and five more) search a Chinese word (雨, 太子) to import one passage, headed by that word.',
+		searchHint: 'A title or author in Chinese (老子), a category (Daoist), or an id (KR5c0057)',
+		homepage: 'https://www.kanripo.org/',
+		policy: {
+			label: 'Licences (Kanripo CC BY-SA 4.0; CBETA texts CC BY-NC-SA 4.0)',
+			url: 'https://cbeta.org/en/copyright'
+		},
+		docs: 'https://github.com/kanripo/KR-Catalog',
+		structured: true
 	}
 ];
 
@@ -184,13 +236,17 @@ export const HUMAN_SOURCES = [
 		id: 'gutenberg',
 		name: 'Project Gutenberg',
 		kind: 'Literature and non-fiction',
-		description: 'Over 70,000 public-domain books, many as plain text, the best-known source of its kind.',
+		description:
+			'Over 70,000 public-domain books, many as plain text, the best-known source of its kind.',
 		why: 'Its terms of use say the site is intended for human users and that automated tools may get an IP address blocked. For bulk or programmatic use it points to its downloadable catalog files.',
 		homepage: 'https://www.gutenberg.org/',
 		instructions: [
 			{ label: 'Terms of use', url: 'https://www.gutenberg.org/policy/terms_of_use.html' },
 			{ label: 'Robot access policy', url: 'https://www.gutenberg.org/policy/robot_access.html' },
-			{ label: 'Offline catalogs and feeds', url: 'https://www.gutenberg.org/ebooks/offline_catalogs.html' }
+			{
+				label: 'Offline catalogs and feeds',
+				url: 'https://www.gutenberg.org/ebooks/offline_catalogs.html'
+			}
 		]
 	},
 	{
@@ -209,10 +265,13 @@ export const HUMAN_SOURCES = [
 		id: 'hathitrust',
 		name: 'HathiTrust Digital Library',
 		kind: 'Scanned library books',
-		description: 'A very large collection of digitised library books, with many public-domain volumes.',
+		description:
+			'A very large collection of digitised library books, with many public-domain volumes.',
 		why: 'The Data API that served page text was retired in 2024. Text is available as datasets for researchers, on request.',
 		homepage: 'https://www.hathitrust.org/',
-		instructions: [{ label: 'Datasets for researchers', url: 'https://www.hathitrust.org/datasets' }]
+		instructions: [
+			{ label: 'Datasets for researchers', url: 'https://www.hathitrust.org/datasets' }
+		]
 	},
 	{
 		id: 'dpla',
@@ -236,30 +295,49 @@ export const HUMAN_SOURCES = [
 		id: 'basic-fantasy',
 		name: 'Basic Fantasy RPG',
 		kind: 'Tabletop role-playing game: adventures and rules',
-		description: 'A free old-school fantasy game with dozens of adventure modules and campaigns, written by its community. Its text and maps are CC BY-SA, so a text they go into takes that licence.',
+		description:
+			'A free old-school fantasy game with dozens of adventure modules and campaigns, written by its community. Its text and maps are CC BY-SA, so a text they go into takes that licence.',
 		why: 'The site sits behind a check that turns automated clients away, and the adventures are PDF files, which can’t be uploaded yet.',
 		homepage: 'https://www.basicfantasy.org/',
-		policy: { label: 'Licence its books give (CC BY-SA 4.0)', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+		policy: {
+			label: 'Licence its books give (CC BY-SA 4.0)',
+			url: 'https://creativecommons.org/licenses/by-sa/4.0/'
+		},
 		instructions: [{ label: 'Downloads', url: 'https://www.basicfantasy.org/downloads.html' }]
 	},
 	{
 		id: 'one-page-dungeon',
 		name: 'One Page Dungeon Contest',
 		kind: 'Tabletop role-playing game: one-page adventures',
-		description: 'Hundreds of short adventures entered in a yearly contest since 2009, each released under a Creative Commons ShareAlike licence (the version differs by year).',
+		description:
+			'Hundreds of short adventures entered in a yearly contest since 2009, each released under a Creative Commons ShareAlike licence (the version differs by year).',
 		why: 'No API is published, and the entries are single-page PDFs made mostly of maps, which can’t be uploaded yet.',
 		homepage: 'https://www.dungeoncontest.com/',
-		policy: { label: 'Contest rules (entries are CC BY-SA)', url: 'https://itch.io/jam/one-page-dungeon-contest' },
-		instructions: [{ label: 'Entries on itch.io', url: 'https://itch.io/jam/one-page-dungeon-contest/entries' }]
+		policy: {
+			label: 'Contest rules (entries are CC BY-SA)',
+			url: 'https://itch.io/jam/one-page-dungeon-contest'
+		},
+		instructions: [
+			{ label: 'Entries on itch.io', url: 'https://itch.io/jam/one-page-dungeon-contest/entries' }
+		]
 	},
 	{
 		id: 'flow',
 		name: 'Free, Libre and Open Works',
 		kind: 'A catalogue of openly licensed games and settings',
-		description: 'Over a thousand works, most of them tabletop role-playing games and supplements, each listed with its licence. Check a work’s licence before using it: some listed are only partly open.',
+		description:
+			'Over a thousand works, most of them tabletop role-playing games and supplements, each listed with its licence. Check a work’s licence before using it: some listed are only partly open.',
 		why: 'It is a catalogue that links to works hosted elsewhere, in many formats, rather than a source of texts.',
 		homepage: 'https://sanglorian.github.io/flow/',
-		policy: { label: 'What it counts as free', url: 'https://sanglorian.github.io/flow/defining-freedom' },
-		instructions: [{ label: 'Tabletop role-playing works', url: 'https://sanglorian.github.io/flow/tabletop-roleplaying' }]
+		policy: {
+			label: 'What it counts as free',
+			url: 'https://sanglorian.github.io/flow/defining-freedom'
+		},
+		instructions: [
+			{
+				label: 'Tabletop role-playing works',
+				url: 'https://sanglorian.github.io/flow/tabletop-roleplaying'
+			}
+		]
 	}
 ];

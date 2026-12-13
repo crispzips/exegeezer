@@ -71,8 +71,8 @@ export const auth = betterAuth({
 		}
 	},
 	plugins: [
-		// admins (role 'admin') can switch into any other account, to test as them
-		admin({ impersonationSessionDuration: 60 * 60 * 8 }),
+		// admins (role 'admin') can switch into any other account, to test as them; admin accounts too (The Exegeezer is one)
+		admin({ impersonationSessionDuration: 60 * 60 * 8, allowImpersonatingAdmins: true }),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });

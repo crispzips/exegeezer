@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 src/lib/assets/*.docx
 src/lib/assets/*.md
 src/lib/assets/*.txt
+
+# Pre-import of authority personae: what could not be matched (scripts/preimport-authors.mjs)
+/.authority-links/

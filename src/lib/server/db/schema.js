@@ -647,6 +647,11 @@ export const persona = pgTable("persona", {
   // author is named in the original; and where the English came from (see server/english.js)
   nameEnglish: text("name_english"),
   nameEnglishFrom: text("name_english_from"),
+  // an authority persona's links to authority files, found by script/preimport-authors.mjs (null = none known): its
+  // Wikidata item (Q-number), its VIAF cluster id and its ORCID iD (both as Wikidata gives them)
+  wikidataId: text("wikidata_id"),
+  viafId: text("viaf_id"),
+  orcId: text("orc_id"),
   // the years it is known by: lived, flourished, reigned, any number of each (`[{ kind, from, to }]`, years as in
   // personaYears.js: four digits or "?", a minus before the common era). Nothing makes names or years unique: two authors
   // can share both, and an authority persona is found by its name together with these.
@@ -656,7 +661,7 @@ export const persona = pgTable("persona", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-}, (table) => [index("persona_authority_name_idx").on(table.name).where(sql`${table.authority}`)]);
+}, (table) => [index("persona_authority_name_idx").on(table.name).where(sql`${table.authority}`), index("persona_wikidata_id_idx").on(table.wikidataId).where(sql`${table.wikidataId} is not null`)]);
 
 export const userPersona = pgTable(
   "user_persona",

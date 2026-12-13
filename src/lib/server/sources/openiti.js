@@ -241,3 +241,23 @@ export async function text(id) {
 		}
 	};
 }
+
+/**
+ * The distinct authors of the whole corpus, as an import's details would name them (for pre-importing their personae).
+ * `matchYears` is the year the author died, from the Islamic year the metadata gives, for finding the right person on
+ * Wikidata; it is not kept with the persona.
+ * @returns {Promise<{ author: string, authorEnglish: string, language: string, matchYears?: string }[]>}
+ */
+export async function catalogAuthors() {
+	/** @type {Map<string, { author: string, authorEnglish: string, language: string, matchYears?: string }>} */
+	const out = new Map();
+	for (const e of await entries()) {
+		if (!e.author) continue;
+		const author = e.authorAr ? `${e.author} (${e.authorAr})` : e.author;
+		if (out.has(author)) continue;
+		// an Islamic year to a Gregorian one, to within a year
+		const ce = e.date ? Math.round(e.date * 0.970229 + 621.5744) : 0;
+		out.set(author, { author, authorEnglish: e.author, language: e.language, ...(ce ? { matchYears: `lived:????..${String(ce).padStart(4, '0')}` } : {}) });
+	}
+	return [...out.values()];
+}

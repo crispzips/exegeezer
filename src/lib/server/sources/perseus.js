@@ -263,3 +263,14 @@ export async function fromScaife(id) {
 		}
 	};
 }
+
+/**
+ * The distinct authors of the whole catalogue, as an import's details would name them (for pre-importing their personae).
+ * @returns {Promise<{ author: string, authorEnglish: string, language: string }[]>}
+ */
+export async function catalogAuthors() {
+	/** @type {Map<string, { author: string, authorEnglish: string, language: string }>} */
+	const out = new Map();
+	for (const e of await entries()) if (e.author && !out.has(e.author)) out.set(e.author, { author: e.author, authorEnglish: e.author, language: e.language });
+	return [...out.values()];
+}

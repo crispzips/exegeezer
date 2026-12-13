@@ -86,26 +86,32 @@ const WIKIDATA = 'https://www.wikidata.org/w/api.php';
 const WORK_CLASSES = new Set(['Q7725634', 'Q47461344', 'Q571', 'Q386724']);
 
 /** @param {Record<string, string>} params */
-const wikidata = (params) => fetchSource(`${WIKIDATA}?${new URLSearchParams({ format: 'json', ...params })}`, { timeoutMs: 8000, label: 'Wikidata' });
+export const wikidata = (params) => fetchSource(`${WIKIDATA}?${new URLSearchParams({ format: 'json', ...params })}`, { timeoutMs: 8000, label: 'Wikidata' });
 
 /** @param {any} claim a Wikidata time claim @returns {number | null} */
-function claimYear(claim) {
+export function claimYear(claim) {
 	const m = /^([+-])0*(\d+)-/.exec(claim?.mainsnak?.datavalue?.value?.time ?? '');
 	return m ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : null;
 }
 
-/** whether the years Wikidata gives a person fit those the source gave (a life's start or end within 60 years of the range's) */
-function yearsFit(/** @type {any} */ claims, /** @type {import('#lib/personaYears.js').YearRange[]} */ years) {
+/**
+ * Whether the years Wikidata gives a person fit those the source gave (a life's start or end within 60 years of the range's).
+ * True when the source gave no years, or Wikidata gave no dates.
+ * @param {number | null} born @param {number | null} died @param {import('#lib/personaYears.js').YearRange[]} years
+ */
+export function yearsFitLife(born, died, years) {
 	const known = years.filter((r) => /^-?\d{4}$/.test(r.from) || /^-?\d{4}$/.test(r.to));
 	if (!known.length) return true;
-	const born = claimYear(claims?.P569?.[0]);
-	const died = claimYear(claims?.P570?.[0]);
 	if (born === null && died === null) return true;
 	return known.some((r) => {
 		const from = /^-?\d{4}$/.test(r.from) ? Number(r.from) : null;
 		const to = /^-?\d{4}$/.test(r.to) ? Number(r.to) : null;
 		return (born !== null && from !== null && Math.abs(born - from) <= 60) || (died !== null && to !== null && Math.abs(died - to) <= 60) || (born !== null && to !== null && Math.abs(born - to) <= 120) || (died !== null && from !== null && Math.abs(died - from) <= 120);
 	});
+}
+
+function yearsFit(/** @type {any} */ claims, /** @type {import('#lib/personaYears.js').YearRange[]} */ years) {
+	return yearsFitLife(claimYear(claims?.P569?.[0]), claimYear(claims?.P570?.[0]), years);
 }
 
 /**

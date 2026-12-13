@@ -308,3 +308,14 @@ export async function text(id) {
 		}
 	};
 }
+
+/**
+ * The distinct translators of the whole catalogue (the authors an import's details name), for pre-importing their personae.
+ * @returns {Promise<{ author: string, language: string }[]>}
+ */
+export async function catalogAuthors() {
+	/** @type {Map<string, { author: string, language: string }>} */
+	const out = new Map();
+	for (const e of (await index()).entries) if (e.translator && !out.has(e.translator)) out.set(e.translator, { author: e.translator, language: e.language });
+	return [...out.values()];
+}

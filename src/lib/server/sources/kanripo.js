@@ -102,6 +102,14 @@ export function emperorYears(name, dynasty) {
 		: [];
 }
 
+/**
+ * The Wikidata item of an emperor `emperorYears` knows (see there), or null.
+ * @param {string} name @param {string} dynasty @returns {string | null}
+ */
+export function emperorQid(name, dynasty) {
+	return /** @type {Record<string, { qid?: string }>} */ (EMPERORS)[`${name}|${dynasty}`]?.qid ?? null;
+}
+
 /** English for the divisions and categories, so a search for “medicine” or “chan” finds them */
 export const ENGLISH = /** @type {Record<string, string>} */ ({
 	KR1: 'Classics',
@@ -811,4 +819,24 @@ async function compendiaPassage(id) {
 			language: 'Chinese'
 		}
 	};
+}
+
+/**
+ * The distinct authors of the whole catalogue, as an import's details would name them (for pre-importing their personae).
+ * `qid` is given for an emperor the table in `kanripo-emperors.json` settles.
+ * @returns {Promise<{ author: string, authorYears: string, language: string, qid?: string }[]>}
+ */
+export async function catalogAuthors() {
+	/** @type {Map<string, { author: string, authorYears: string, language: string, qid?: string }>} */
+	const out = new Map();
+	for (const e of (await index()).entries) {
+		for (const a of e.authors) {
+			const authorYears = formatRanges(a.years);
+			const key = `${a.name}|${authorYears}`;
+			if (out.has(key)) continue;
+			const qid = emperorQid(a.name, a.dynasty || e.dynasty);
+			out.set(key, { author: a.name, authorYears, language: 'Chinese', ...(qid ? { qid } : {}) });
+		}
+	}
+	return [...out.values()];
 }

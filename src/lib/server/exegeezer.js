@@ -19,7 +19,7 @@ export { authorNames, authors, fromOpenSources } from '#lib/server/importAuthors
  */
 
 export const EXEGEEZER_EMAIL = 'execgeezer+the@gmail.com';
-/** @typedef {Pick<typeof import('#lib/server/db/index.js').db, 'select' | 'insert' | 'execute'>} Conn */
+/** @typedef {Pick<typeof import('#lib/server/db/index.js').db, 'select' | 'insert' | 'update' | 'execute'>} Conn */
 
 /** @param {Conn} conn @returns {Promise<string | null>} the id of The Exegeezer's account (null until it is made) */
 export async function exegeezerId(conn) {
@@ -31,18 +31,24 @@ export async function exegeezerId(conn) {
  * The authority persona for each author (in order): the one with that exact name and those years, made when The Exegeezer has
  * none yet. Names are not unique, so an author who shares a name with another is told apart by years alone, and two with both
  * the same (inevitable, some day) are one persona until someone separates them.
- * @param {Conn} conn @param {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]} authors @returns {Promise<string[]>}
+ * A persona found or made also gets the English form of its name where it has none (and the author has one that is not just the name).
+ * @param {Conn} conn @param {{ name: string, years: import('#lib/personaYears.js').YearRange[], english?: string, englishFrom?: string }[]} authors @returns {Promise<string[]>}
  */
 export async function authorityPersonae(conn, authors) {
 	/** @type {string[]} */
 	const ids = [];
-	for (const { name, years } of authors) {
+	for (const { name, years, english, englishFrom } of authors) {
 		const want = formatRanges(years);
-		const rows = await conn.select({ id: persona.id, yearRanges: persona.yearRanges }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name))).orderBy(persona.createdAt);
-		let found = rows.find((r) => formatRanges(/** @type {any} */ (r.yearRanges)) === want)?.id;
+		const rows = await conn.select({ id: persona.id, yearRanges: persona.yearRanges, nameEnglish: persona.nameEnglish }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name))).orderBy(persona.createdAt);
+		const had = rows.find((r) => formatRanges(/** @type {any} */ (r.yearRanges)) === want);
+		let found = had?.id;
+		// an English form that is just the name is no other form (nothing to keep beside it)
+		const nameEnglish = english && english !== name ? english : null;
 		if (!found) {
-			const [made] = await conn.insert(persona).values({ name, authority: true, pseudonymous: false, yearRanges: years }).returning({ id: persona.id });
+			const [made] = await conn.insert(persona).values({ name, authority: true, pseudonymous: false, yearRanges: years, nameEnglish, nameEnglishFrom: nameEnglish ? englishFrom || null : null }).returning({ id: persona.id });
 			found = made?.id;
+		} else if (nameEnglish && !had?.nameEnglish) {
+			await conn.update(persona).set({ nameEnglish, nameEnglishFrom: englishFrom || null }).where(eq(persona.id, found));
 		}
 		if (found && !ids.includes(found)) ids.push(found);
 	}

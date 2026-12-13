@@ -22,20 +22,23 @@ export function fromOpenSources(details) {
  * years the details give for it (`authorYears`: one entry per author, in order, separated by semicolons, each entry ranges as
  * `lived:0509..0555,reigned:0552..0555`, see personaYears.js; an author with none has an empty entry).
  * @param {Record<string, string>[] | null | undefined} details
- * @returns {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]}
+ * @returns {{ name: string, years: import('#lib/personaYears.js').YearRange[], english?: string, englishFrom?: string }[]}
  */
 export function authors(details) {
-	/** @type {{ name: string, years: import('#lib/personaYears.js').YearRange[] }[]} */
+	/** @type {{ name: string, years: import('#lib/personaYears.js').YearRange[], english?: string, englishFrom?: string }[]} */
 	const out = [];
 	for (const d of fromOpenSources(details)) {
 		const years = String(d.authorYears ?? '').split(';');
+		// the English forms of the names, in the same order (see english.js)
+		const english = String(d.authorEnglish ?? '').split(';');
+		const englishFrom = String(d.authorEnglishFrom ?? '').split(';');
 		String(d.author ?? '')
 			.split(';')
 			.forEach((part, i) => {
 				const name = part.trim();
 				const ranges = parseRanges(years[i] ?? '');
 				// the same name with the same years is one author; the same name with other years is another
-				if (name && name.length <= LIMITS.name && !out.some((a) => a.name === name && formatRanges(a.years) === formatRanges(ranges))) out.push({ name, years: ranges });
+				if (name && name.length <= LIMITS.name && !out.some((a) => a.name === name && formatRanges(a.years) === formatRanges(ranges))) out.push({ name, years: ranges, ...(english[i]?.trim() ? { english: english[i].trim().slice(0, LIMITS.name), englishFrom: englishFrom[i]?.trim() ?? '' } : {}) });
 			});
 	}
 	return out.slice(0, MAX_AUTHORS);

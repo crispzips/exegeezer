@@ -43,3 +43,10 @@ test('one name with different years is two authors; with the same years, one', a
 	assert.equal(a.length, 2);
 	assert.deepEqual(authorNames([{ source: 'Kanripo', author: '元帝;元帝', authorYears: 'reigned:0552..0555;reigned:-0049..-0033' }]), ['元帝']);
 });
+
+test('an author carries the English form of its name the details give, in order', async () => {
+	const { authors } = await import('./importAuthors.js');
+	const found = authors([{ source: 'Kanripo', author: '孔子;Kalidasa', authorEnglish: 'Confucius;Kalidasa', authorEnglishFrom: 'wikidata;original' }]);
+	assert.deepEqual(found.map((a) => [a.english, a.englishFrom]), [['Confucius', 'wikidata'], ['Kalidasa', 'original']]);
+	assert.equal(authors([{ source: 'Kanripo', author: 'A' }])[0].english, undefined);
+});

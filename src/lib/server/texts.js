@@ -103,7 +103,7 @@ export function parseSave(raw) {
 }
 
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
-const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'authorYears', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt'];
+const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'authorYears', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt', 'titleEnglish', 'titleEnglishFrom', 'authorEnglish', 'authorEnglishFrom'];
 const MAX_DETAILS = 100;
 
 /**
@@ -463,6 +463,10 @@ async function finishImport(id, uid, allDetails) {
 	if (!details.length) return;
 	const named = importAuthors(details);
 	const authors = named.length ? await authorityPersonae(db, named) : [];
+	// the title's English version, when the text is made of the one import (a text strung together from several has its own title)
+	if (details.length === 1 && details[0].titleEnglish && details[0].titleEnglish !== details[0].title) {
+		await db.update(text_).set({ titleEnglish: details[0].titleEnglish.slice(0, 300), titleEnglishFrom: details[0].titleEnglishFrom || null }).where(eq(text_.id, id));
+	}
 	const exegeezer = await exegeezerId(db);
 	// a copy for The Exegeezer, unless it holds this one already (an import by The Exegeezer is its own copy)
 	if (exegeezer && uid !== exegeezer && !(await holdsImport(db, exegeezer, details))) await depositImport(id, exegeezer, authors);
@@ -501,7 +505,7 @@ async function depositImport(id, exegeezer, authors) {
 	const items = (await itemsOf(id)).map((i) => ({ ...i, id: crypto.randomUUID() }));
 	const [copy] = await db
 		.insert(text_)
-		.values({ userId: exegeezer, personaId: authors[0] ?? null, visibility: 'public', productionStatus: 'published', publishedAt: new Date(), title: row.title, importedDetails: row.importedDetails })
+		.values({ userId: exegeezer, personaId: authors[0] ?? null, visibility: 'public', productionStatus: 'published', publishedAt: new Date(), title: row.title, titleEnglish: row.titleEnglish, titleEnglishFrom: row.titleEnglishFrom, importedDetails: row.importedDetails })
 		.returning({ id: text_.id });
 	await setAuthors(db, copy.id, authors);
 	await db.transaction((tx) => writeItems(tx, copy.id, items, exegeezer));

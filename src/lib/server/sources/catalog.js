@@ -11,7 +11,8 @@
  */
 
 /** @typedef {{ label: string, url: string }} Policy where a source says how its texts may be used: its terms, copyright page or licence */
-/** @typedef {{ id: string, name: string, nickname?: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
+/** @typedef {{ id: string, name: string, nickname?: string, kind: string, description: string, brief: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
+/* `brief`: a short form of `description`, shown instead of it when several sources are chosen at once (the full description is for a single source) */
 /* `byLanguage`: results can be narrowed to one language (the search takes `language`, and `/languages` lists them) */
 /* `policy`: shown with the source and with each of its search results, so users know what they may do with a text; `policyNote`: said instead, where a source publishes none */
 /* `structured`: the text is imported with real headings (chapters, sections), not just a title and plain paragraphs */
@@ -25,6 +26,7 @@ export const OPEN_SOURCES = [
 		kind: 'Books and documents',
 		description:
 			'Millions of scanned books, pamphlets and periodicals. Only openly downloadable items are offered (lending-library scans are left out). Text is machine-scanned, so expect some errors.',
+		brief: 'Millions of scanned books; only openly downloadable ones, with machine-scan errors.',
 		searchHint: 'Title or author',
 		homepage: 'https://archive.org/',
 		policy: { label: 'Terms of use', url: 'https://archive.org/about/terms.php' },
@@ -36,6 +38,7 @@ export const OPEN_SOURCES = [
 		kind: 'Literature, poems, speeches, documents',
 		description:
 			'Volunteer-proofread public-domain texts (English edition). A work made of many chapter pages is imported whole, chapter by chapter.',
+		brief: 'Proofread public-domain texts; multi-page works imported whole.',
 		searchHint: 'Title of a work',
 		homepage: 'https://en.wikisource.org/',
 		policy: {
@@ -51,6 +54,7 @@ export const OPEN_SOURCES = [
 		name: 'PoetryDB',
 		kind: 'Poetry',
 		description: 'A free database of a few thousand English poems by classic poets.',
+		brief: 'A few thousand English poems by classic poets.',
 		searchHint: 'Poem title or poet',
 		homepage: 'https://poetrydb.org/',
 		policyNote: 'PoetryDB publishes no usage policy.',
@@ -62,6 +66,7 @@ export const OPEN_SOURCES = [
 		kind: 'Open textbooks and manuals',
 		description:
 			'Free, collaboratively written textbooks (English edition). A book is imported whole, chapter by chapter, up to 100 chapters.',
+		brief: 'Free collaborative textbooks, imported whole (up to 100 chapters).',
 		searchHint: 'Title of a book or subject',
 		homepage: 'https://en.wikibooks.org/',
 		policy: { label: 'Copyrights', url: 'https://en.wikibooks.org/wiki/Wikibooks:Copyrights' },
@@ -75,6 +80,7 @@ export const OPEN_SOURCES = [
 		kind: 'US rules, notices and presidential documents',
 		description:
 			'The daily journal of the US government: proposed and final rules, agency notices, executive orders. Government works are in the public domain.',
+		brief: 'The US government’s daily journal: rules, notices, executive orders.',
 		searchHint: 'Topic, agency or title',
 		homepage: 'https://www.federalregister.gov/',
 		policy: {
@@ -90,6 +96,7 @@ export const OPEN_SOURCES = [
 		kind: 'US federal regulations (Code of Federal Regulations)',
 		description:
 			'The current text of US federal regulations, section by section. Tick several sections to string them together in order. An unofficial, continuously updated edition.',
+		brief: 'Current US federal regulations by section; tick several to string them together.',
 		searchHint: 'Words in a regulation',
 		homepage: 'https://www.ecfr.gov/',
 		policy: {
@@ -105,6 +112,7 @@ export const OPEN_SOURCES = [
 		kind: 'Open-access medical and life-science articles',
 		description:
 			'Full-text research articles from PubMed Central’s open-access subset (PubMed itself holds only abstracts, which are not included). Each keeps its own license, shown in the imported details, and some forbid commercial reuse.',
+		brief: 'Open-access full-text research articles; each keeps its own licence.',
 		searchHint: 'Topic, title or author',
 		homepage: 'https://pmc.ncbi.nlm.nih.gov/',
 		policy: { label: 'Copyright notice', url: 'https://pmc.ncbi.nlm.nih.gov/about/copyright/' },
@@ -117,6 +125,7 @@ export const OPEN_SOURCES = [
 		kind: 'Programming documentation',
 		description:
 			'The documentation of a few hundred languages, libraries and tools in one place (JavaScript, Python, Svelte, CSS, Node and more). Search a name for its whole documentation or a section of it, or a name and a topic (like "react hooks") for single pages. Code stays as code. Each project’s own license applies.',
+		brief: 'Documentation for a few hundred languages, libraries and tools.',
 		searchHint: 'A language or library, then optionally a topic',
 		homepage: 'https://devdocs.io/',
 		policy: {
@@ -132,6 +141,7 @@ export const OPEN_SOURCES = [
 		kind: 'Programming documentation, as the sites publish it',
 		description:
 			'Documentation sites that publish their docs as plain Markdown: a guide listing the pages (at /llms.txt on the site) and sometimes everything in one file. Search a site’s name (Svelte, Stripe, Vite…) or its address (svelte.dev). Only sites that have published a guide work.',
+		brief: 'Documentation sites published as plain Markdown; search a site name or address.',
 		searchHint: 'A documentation site’s name or address',
 		homepage: 'https://llmstxt.org/',
 		policyNote: 'Each documentation site’s own terms apply.',
@@ -144,6 +154,7 @@ export const OPEN_SOURCES = [
 		kind: 'Tabletop role-playing game: adventures, setting and rules',
 		description:
 			'An open fantasy role-playing game by Yochai Gal: its adventures (the Cairn Adventure Series), the Warden’s Guide of setting seeds, dungeons, factions and monsters, and the rules. All CC BY-SA 4.0, so a text they go into takes that licence. Search “cairn” for everything.',
+		brief: 'The open fantasy role-playing game Cairn: adventures, setting and rules (CC BY-SA 4.0).',
 		searchHint: 'A page, like “dungeon seeds”, or “cairn” for all',
 		homepage: 'https://cairnrpg.com/',
 		policy: {
@@ -160,6 +171,7 @@ export const OPEN_SOURCES = [
 		kind: 'Tabletop role-playing game: settings, oracles and moves',
 		description:
 			'Shawn Tomkin’s Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time: atlases, truths, folk, delve sites, oracle tables, moves. Each part keeps its own licence: the rules and oracles are mostly CC BY 4.0, Ironsworn’s setting and most of Sundered Isles CC BY-NC-SA 4.0 (shown with each result).',
+		brief: 'Ironsworn, Delve, Starforged and Sundered Isles; each part has its own licence.',
 		searchHint: 'A collection, like “truths” or “ironlands”',
 		homepage: 'https://ironswornrpg.com/',
 		policy: { label: 'Ironsworn licensing', url: 'https://tomkinpress.com/pages/licensing' },
@@ -173,6 +185,7 @@ export const OPEN_SOURCES = [
 		kind: 'Greek and Latin classics, with translations',
 		description:
 			'Over 3,800 classical texts, mostly Greek and Latin editions and English translations, from the Perseus Digital Library and Open Greek and Latin, found by author, title or language. A text is imported whole, with a section level for each book or section, and keeps its CTS URN.',
+		brief: 'Over 3,800 Greek and Latin classics, with English translations.',
 		searchHint: 'Author or title, like “Plato apology”',
 		homepage: 'https://scaife.perseus.org/',
 		policy: {
@@ -189,6 +202,7 @@ export const OPEN_SOURCES = [
 		kind: 'Arabic and Persian texts, mostly premodern',
 		description:
 			'The Open Islamicate Texts Initiative corpus: some 14,000 versions of about 9,000 books by 3,600 authors, from the 1st to the 15th century of the Islamic calendar (history, law, hadith, poetry, theology, science), from open digital libraries. Search an author or title in Arabic script or transliteration, like “Ibn Khaldun” or “ابن خلدون”. A text is imported whole, with the sections its file marks (many have none, only paragraphs); about 1,400 are fully annotated and some are uncorrected OCR (shown with each result). Licensed CC BY-NC-SA 4.0: not for commercial use.',
+		brief: 'About 14,000 premodern Arabic and Persian texts (Islamic centuries 1–15).',
 		searchHint: 'Author or title, in Arabic script or transliteration',
 		homepage: 'https://kitab-project.org/docs/openITI',
 		policy: {
@@ -205,6 +219,7 @@ export const OPEN_SOURCES = [
 		kind: 'Early Buddhist texts (suttas, vinaya), in many languages',
 		description:
 			'SuttaCentral’s translations of the early Buddhist discourses and monastic rules, mostly from Pāli (also Chinese): about 14,000 translations in over thirty languages, chiefly by Bhikkhu Sujato (English), with the Dīgha, Majjhima, Saṁyutta and Aṅguttara Nikāyas, the Dhammapada, Sutta Nipāta and many more. Search a number like “mn 1” or “sn 12.2”, a title like “mindfulness”, or a translator. A text (one discourse, or a range of verses) is imported whole, with its headings. Translations are dedicated to the public domain (CC0). The Pāli and Chinese originals are not included yet.',
+		brief: 'Early Buddhist discourses and monastic rules, in over thirty languages.',
 		searchHint: 'A number like “mn 1”, or a title, collection or translator',
 		homepage: 'https://suttacentral.net/',
 		policy: {
@@ -221,6 +236,7 @@ export const OPEN_SOURCES = [
 		kind: 'Chinese texts in the original: classics, histories, philosophy, literature, the Daoist and Buddhist canons',
 		description:
 			'The Kanseki Repository (漢籍リポジトリ): about 10,000 Chinese texts in the original, from the Five Classics and the standard histories to the Daoist canon (Laozi, Zhuangzi) and the Buddhist canon (Taishō and others), one repository for each. Search a title or author in Chinese (老子, 莊子), a dynasty, or a category in English (“Daoist”, “medicine”, “Chan”), or an id like KR5c0057. A text is imported whole, chapter by chapter, with its headings; page marks and editors’ comments are left out. Kanripo states CC BY-SA 4.0 (credit Kanripo, share alike), but the Buddhist texts taken from CBETA are non-commercial only (CC BY-NC-SA 4.0) and are marked as such. About 70 vast compendia (encyclopedias, gazetteers, sūtra collections) are too large to import whole; for nine of the great encyclopedias (御定佩文韻府, 太平御覽, 册府元龜, 玉海 and five more) search a Chinese word (雨, 太子) to import one passage, headed by that word.',
+		brief: 'About 10,000 Chinese texts in the original, from the classics to the Daoist and Buddhist canons.',
 		searchHint: 'A title or author in Chinese (老子), a category (Daoist), or an id (KR5c0057)',
 		homepage: 'https://www.kanripo.org/',
 		policy: {
@@ -236,6 +252,7 @@ export const OPEN_SOURCES = [
 		kind: 'Sanskrit texts in transliteration: Vedas, epics, Purāṇas, kāvya, śāstra, philosophy',
 		description:
 			'The Göttingen Register of Electronic Texts in Indian Languages: about 800 Sanskrit texts in IAST transliteration (a few in Tibetan and Tamil), among them the Ṛgveda, the Upaniṣads, the Rāmāyaṇa, the Manusmṛti, the Bhagavadgītā with commentaries, Kālidāsa, Śaṅkara, Nāgārjuna and Abhinavagupta. Search a title or author without diacritics (“manu”, “kalidasa”, “upanisad”), a category (“Vedanta”, “Purana”, “Kavya”) or the person who input the text. A text is imported whole, with its headings; verses are one paragraph each, lines joined with “ / ”; page marks, notes and variant readings are left out. Non-commercial only (CC BY-NC-SA 4.0), and a few files carry further notices, which are kept with the text. Not included yet: the texts GRETIL has only as old HTML (the Mahābhārata among them).',
+		brief: 'About 800 Sanskrit texts in IAST transliteration: Vedas, epics, Purāṇas, philosophy.',
 		searchHint: 'A title or author without diacritics (manu, kalidasa), or a category (Vedanta, Purana)',
 		homepage: 'https://gretil.sub.uni-goettingen.de/gretil.html',
 		policy: {
@@ -251,6 +268,7 @@ export const OPEN_SOURCES = [
 		kind: 'Literature and non-fiction',
 		description:
 			'About 78,000 public-domain books, most in English, the best-known source of its kind. Search a title or author, or a Gutenberg number. Gutenberg bars automated clients from its website, so the search runs over its downloadable catalog and a book is read as plain text from one of Gutenberg’s listed mirrors, only when you import it. The licence header and footer are left out; chapter and part headings are recognised by their wording. Public domain in the USA, which may not be so elsewhere.',
+		brief: 'About 78,000 public-domain books, mostly English; search a title, author or number.',
 		searchHint: 'A title or author (austen, pride prejudice), or a Gutenberg number',
 		homepage: 'https://www.gutenberg.org/',
 		policy: { label: 'Permissions and terms of use', url: 'https://www.gutenberg.org/policy/permission.html' },
@@ -263,6 +281,7 @@ export const OPEN_SOURCES = [
 		kind: 'Carefully edited classics',
 		description:
 			'About 1,500 public-domain books, typeset and proofread to a high standard, most in English. Search a title or author. Standard Ebooks asks automated clients to stay away from its book pages and downloads, so the search runs over a catalogue of its public list of ebooks and a book is read from the project’s own repository on GitHub, only when you import it. Chapters keep their headings; footnote markers show as [1] with the notes at the end. Public domain in the USA, which may not be so elsewhere; the project’s own work is CC0.',
+		brief: 'About 1,500 carefully edited and proofread public-domain books.',
 		searchHint: 'A title or author (austen, moby dick)',
 		homepage: 'https://standardebooks.org/',
 		policy: { label: 'Robots rules', url: 'https://standardebooks.org/robots.txt' },

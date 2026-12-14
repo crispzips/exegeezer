@@ -14,11 +14,11 @@
 	 *     isSelf: boolean, locked: boolean, tags: { id: string, name: string, global: boolean }[],
 	 *     texts: { id: string, title: string, type: string, productionStatus: string, visibility: string, open: boolean }[]
 	 *   }[],
-	 *   view: import('#lib/listView.js').ListView, tagsOf: (id: string) => string[], tagName: (id: string) => string,
+	 *   view: import('#lib/listView.js').ListView, searchHelp?: string, tagsOf: (id: string) => string[], tagName: (id: string) => string,
 	 *   credits: { attribution: string | null, licenseUrl: string | null }[], onback: (tab: string) => void
 	 * }}
 	 */
-	let { personae, view = $bindable(), tagsOf, tagName, credits, onback } = $props();
+	let { personae, view = $bindable(), searchHelp, tagsOf, tagName, credits, onback } = $props();
 
 	/** @typedef {(typeof personae)[number]} Persona */
 	const note = (/** @type {Persona} */ pa) => (pa.isSelf ? 'default' : pa.locked ? 'in use' : '');
@@ -77,7 +77,7 @@
 	onselect={(pa) => open(pa.id)}
 	one="persona"
 	many="personae"
-	search="Search personae by name, description or tag"
+	search={searchHelp ?? 'Search personae by name, description or tag'}
 	none="There are no personae yet."
 >
 	{#snippet row(/** @type {Persona} */ pa)}

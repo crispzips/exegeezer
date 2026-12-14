@@ -16,13 +16,13 @@
 	 *   texts: { id: string, title: string, type: string, author: string | null, authors: string[], userIds: string[], productionStatus: string,
 	 *     visibility: string, createdAt: string, commented: boolean, open: boolean, tags: { id: string, name: string, global: boolean }[],
 	 *     referent?: { kind: 'text' | 'commentary', title: string | null }, comments?: number }[],
-	 *   view: import('#lib/listView.js').ListView, glosses?: boolean, tagsOf: (id: string) => string[],
+	 *   view: import('#lib/listView.js').ListView, glosses?: boolean, searchHelp?: string, tagsOf: (id: string) => string[],
 	 *   tagName: (id: string) => string, userName: (id: string) => string,
 	 *   credits: { attribution: string | null, licenseUrl: string | null }[],
 	 *   onselect: (t: { id: string }) => void, onback: (tab: string) => void
 	 * }}
 	 */
-	let { texts, view = $bindable(), glosses = false, tagsOf, tagName, userName, credits, onselect, onback } = $props();
+	let { texts, view = $bindable(), glosses = false, searchHelp, tagsOf, tagName, userName, credits, onselect, onback } = $props();
 
 	/** @typedef {(typeof texts)[number]} Text */
 	const one = $derived(glosses ? 'commentary' : 'text');
@@ -55,7 +55,7 @@
 </script>
 
 {#if texts.length}
-	<ListControls rows={texts} shown={shown.length} {spec} bind:view {one} {many} search="Search {many} by title, author or tag" {onback} />
+	<ListControls rows={texts} shown={shown.length} {spec} bind:view {one} {many} search={searchHelp ?? `Search ${many} by title, author or tag`} {onback} />
 	<TextsBrowser texts={shown} {glosses} {onselect}>
 		{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {import('#lib/components/TextsBrowser.svelte').HeadingExtras} */ extras)}
 			<SortHeading {column} {label} {...extras} {spec} bind:view />

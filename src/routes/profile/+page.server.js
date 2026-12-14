@@ -17,6 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { APIError } from 'better-auth/api';
 import { heldTexts } from '#lib/server/holding.js';
 import { LIMITS } from '#lib/limits.js';
+import { assignmentsOf, assignSet, copySet, createSet, deleteAttribute, deleteSet, saveAttribute, saveValue, setsFor, unassignSet, updateSet } from '#lib/server/attributes.js';
 
 /** Why a persona's fields are more than may be saved, if they are. */
 const personaTooLong = (/** @type {string} */ name, /** @type {string} */ description, image = '') => {
@@ -88,6 +89,7 @@ export const load = async ({ locals }) => {
 				.orderBy(asc(text_.title))
 		: [];
 	const characterTags = await tagsOnEach('character', characterIds);
+	const assignments = await assignmentsOf(characterIds);
 	// "about me": Markdown, or one of the user's own published, public texts (shown in its place)
 	const aboutChoices = used.filter((t) => isPublication(t) && !t.tessellation).map((t) => ({ id: t.id, title: t.title }));
 	const aboutText = row.aboutTextId && aboutChoices.some((t) => t.id === row.aboutTextId) ? await loadText(row.aboutTextId, locals) : null;
@@ -121,9 +123,12 @@ export const load = async ({ locals }) => {
 				tags: characterTags.get(c.id) ?? [],
 				// only the user's own personae are named
 				personae: characterPersonae.filter((r) => r.characterId === c.id && mine.has(r.personaId)).map((r) => ({ id: r.personaId, name: authorName(personae.find((pa) => pa.id === r.personaId) ?? { isSelf: false, name: '' }) })),
-				texts: characterTexts.filter((r) => r.characterId === c.id).map((r) => ({ id: r.id, title: r.title }))
+				texts: characterTexts.filter((r) => r.characterId === c.id).map((r) => ({ id: r.id, title: r.title })),
+				setIds: assignments.get(c.id)?.setIds ?? [],
+				values: assignments.get(c.id)?.values ?? {}
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name)),
+		attributeSets: await setsFor(locals.user.id),
 		authorChoices: personae.map((pa) => ({ id: pa.id, name: authorName(pa) })),
 		personae: personae.map((p) => ({
 			...p,
@@ -240,6 +245,88 @@ export const actions = {
 		if (story.replace(/\r\n/g, '\n').length > LIMITS.characterStory) return fail(400, { characterEditMessage: `A story can be at most ${LIMITS.characterStory.toLocaleString('en-US')} characters.` });
 		await db.update(character).set({ name, story: story || null }).where(eq(character.id, id));
 		return { characterSaved: true };
+	},
+
+	// attribute sets (see #lib/server/attributes.js): each answers with `attributeMessage` on a mistake
+	createAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const made = await createSet(locals.user.id, f.get('name'), f.get('description'));
+		if ('error' in made) return fail(400, { attributeMessage: made.error, setName: f.get('name')?.toString() ?? '', setDescription: f.get('description')?.toString() ?? '' });
+		return { attributeSetCreated: made.id };
+	},
+
+	updateAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const id = f.get('id')?.toString() ?? '';
+		if (!UUID.test(id)) return fail(404, { attributeMessage: 'Set not found.' });
+		const done = await updateSet(locals.user.id, id, f.get('name'), f.get('description'));
+		return 'error' in done ? fail(400, { attributeMessage: done.error }) : { attributeSaved: true };
+	},
+
+	deleteAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const id = (await request.formData()).get('id')?.toString() ?? '';
+		if (!UUID.test(id)) return fail(404, { attributeMessage: 'Set not found.' });
+		const done = await deleteSet(locals.user.id, id);
+		return 'error' in done ? fail(400, { attributeMessage: done.error }) : { attributeSetDeleted: true };
+	},
+
+	copyAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const id = (await request.formData()).get('id')?.toString() ?? '';
+		if (!UUID.test(id)) return fail(404, { attributeMessage: 'Set not found.' });
+		const done = await copySet(locals.user.id, id);
+		return 'error' in done ? fail(400, { attributeMessage: done.error }) : { attributeSetCreated: done.id };
+	},
+
+	saveAttribute: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const setId = f.get('setId')?.toString() ?? '';
+		const id = f.get('id')?.toString() ?? '';
+		if (!UUID.test(setId) || (id && !UUID.test(id))) return fail(404, { attributeMessage: 'Set not found.' });
+		const done = await saveAttribute(locals.user.id, setId, id, { name: f.get('name'), description: f.get('description'), kind: f.get('kind'), minimum: f.get('minimum'), maximum: f.get('maximum') });
+		return 'error' in done ? fail(400, { attributeMessage: done.error }) : { attributeSaved: true };
+	},
+
+	deleteAttribute: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const id = (await request.formData()).get('id')?.toString() ?? '';
+		if (!UUID.test(id)) return fail(404, { attributeMessage: 'Attribute not found.' });
+		const done = await deleteAttribute(locals.user.id, id);
+		return 'error' in done ? fail(400, { attributeMessage: done.error }) : { attributeSaved: true };
+	},
+
+	assignAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const characterId = f.get('characterId')?.toString() ?? '';
+		const setId = f.get('setId')?.toString() ?? '';
+		if (!UUID.test(characterId) || !UUID.test(setId)) return fail(404, { characterEditMessage: 'Not found.' });
+		const done = await assignSet(locals.user.id, characterId, setId);
+		return 'error' in done ? fail(400, { characterEditMessage: done.error }) : { attributeSaved: true };
+	},
+
+	unassignAttributeSet: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const characterId = f.get('characterId')?.toString() ?? '';
+		const setId = f.get('setId')?.toString() ?? '';
+		if (!UUID.test(characterId) || !UUID.test(setId)) return fail(404, { characterEditMessage: 'Not found.' });
+		const done = await unassignSet(locals.user.id, characterId, setId);
+		return 'error' in done ? fail(400, { characterEditMessage: done.error }) : { attributeSaved: true };
+	},
+
+	saveAttributeValue: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/login');
+		const f = await request.formData();
+		const characterId = f.get('characterId')?.toString() ?? '';
+		const attributeId = f.get('attributeId')?.toString() ?? '';
+		if (!UUID.test(characterId) || !UUID.test(attributeId)) return fail(404, { characterEditMessage: 'Not found.' });
+		const done = await saveValue(locals.user.id, characterId, attributeId, { number: f.get('number'), maximum: f.get('maximum'), flag: f.get('flag'), text: f.get('text') });
+		return 'error' in done ? fail(400, { characterEditMessage: done.error }) : { attributeSaved: true };
 	},
 
 	createPersona: async ({ request, locals }) => {

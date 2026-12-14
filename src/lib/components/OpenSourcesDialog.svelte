@@ -389,7 +389,7 @@
 				{@render policy(active[0])}
 			</blockquote>
 		{:else if active.length > 1}
-			<!-- every chosen source's own note, each beside its name; a result shows which source it is from -->
+			<!-- every chosen source's short note, each beside its name (the full one shows when a single source is chosen); a result shows which source it is from -->
 			<table class="mt-3 w-full shrink-0 border-separate border-spacing-y-3 text-base text-taupe4">
 				<tbody>
 					{#each active as s (s.id)}
@@ -399,7 +399,7 @@
 							</th>
 							<td class="p-0 align-top">
 								<blockquote>
-									{s.kind}. {s.description}
+									{s.brief}
 									<a href={s.homepage} target="_blank" rel="noopener noreferrer" class="underline">Visit</a>
 									·
 									<a href={s.docs} target="_blank" rel="noopener noreferrer" class="underline">How its access works</a>

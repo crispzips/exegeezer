@@ -1095,3 +1095,24 @@ export const tagSetMember = pgView("tag_set_member", {
     join (select user_id, tag_id from text_tag union select user_id, tag_id from persona_tag union select user_id, tag_id from linkage_tag union select user_id, tag_id from section_tag union select user_id, tag_id from character_tag) applied
       on applied.user_id = s.owner_id
 `);
+
+// HathiTrust's catalogue: one row for each public-domain (rights `pd`) volume of the Hathifiles, loaded by scripts/hathitrust-catalogue.mjs
+export const hathiVolume = pgTable(
+  "hathi_volume",
+  {
+    htid: text("htid").primaryKey(),
+    title: text("title").notNull(),
+    author: text("author").default("").notNull(),
+    year: integer("year"),
+    lang: text("lang").default("").notNull(),
+    // the volume's own designation within a set ("v.2"), if it has one
+    volume: text("volume").default("").notNull(),
+    bibKey: text("bib_key").default("").notNull(),
+    // what a search looks in: title, author and id, lower case and without accents
+    haystack: text("haystack").notNull(),
+  },
+  (table) => [
+    index("hathi_volume_haystack_idx").using("gin", table.haystack.op("gin_trgm_ops")),
+    index("hathi_volume_lang_idx").on(table.lang),
+  ],
+);

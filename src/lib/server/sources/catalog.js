@@ -256,23 +256,22 @@ export const OPEN_SOURCES = [
 		policy: { label: 'Permissions and terms of use', url: 'https://www.gutenberg.org/policy/permission.html' },
 		docs: 'https://www.gutenberg.org/policy/robot_access.html',
 		byLanguage: true
+	},
+	{
+		id: 'standard-ebooks',
+		name: 'Standard Ebooks',
+		kind: 'Carefully edited classics',
+		description:
+			'About 1,500 public-domain books, typeset and proofread to a high standard, most in English. Search a title or author. Standard Ebooks asks automated clients to stay away from its book pages and downloads, so the search runs over a catalogue of its public list of ebooks and a book is read from the project’s own repository on GitHub, only when you import it. Chapters keep their headings; footnote markers show as [1] with the notes at the end. Public domain in the USA, which may not be so elsewhere; the project’s own work is CC0.',
+		searchHint: 'A title or author (austen, moby dick)',
+		homepage: 'https://standardebooks.org/',
+		policy: { label: 'Robots rules', url: 'https://standardebooks.org/robots.txt' },
+		docs: 'https://github.com/standardebooks'
 	}
 ];
 
 /** @type {HumanSource[]} */
 export const HUMAN_SOURCES = [
-	{
-		id: 'standard-ebooks',
-		name: 'Standard Ebooks',
-		kind: 'Carefully edited classics',
-		description: 'Public-domain books, typeset and proofread to a high standard, free to download.',
-		why: 'Its robots.txt asks automated agents to stay away from the book text and download pages, and its OPDS catalog and bulk downloads are for Patrons. Download a book by hand, or use the project’s source repositories on GitHub.',
-		homepage: 'https://standardebooks.org/',
-		instructions: [
-			{ label: 'Robots rules', url: 'https://standardebooks.org/robots.txt' },
-			{ label: 'Source code and books on GitHub', url: 'https://github.com/standardebooks' }
-		]
-	},
 	{
 		id: 'hathitrust',
 		name: 'HathiTrust Digital Library',

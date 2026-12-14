@@ -63,6 +63,6 @@
 - [x] feature/import-authors-from-outside-sources-and-link-to-authority-files
 - [ ] feature/the-exegeezer-search-tab
 - [x] feature/project-gutenburg-catalogue
-- [ ] feature/standard-ebooks-catalogue
+- [x] feature/standard-ebooks-catalogue
 - [ ] feature/hathi-catalogue
 - [ ] feature/dpla-catalogue

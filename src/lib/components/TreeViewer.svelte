@@ -24,12 +24,13 @@
 	 *   list?: import('#lib/utilities/buildSections.js').Paragraph[],
 	 *   onedit?: (edit: { id: string, text?: string, title?: string, description?: string }) => void,
 	 *   onrename?: (change: { id: string, title: string }) => void,
-	 *   onmove?: (id: string, position: number) => void
+	 *   onmove?: (id: string, position: number) => void,
+	 *   previewing?: string
 	 * }}
-	 * `editing` (writing mode): sections are selectable too, and the viewer edits what is selected. `list` is the whole
+	 * `previewing` is the id of the text when it is only being previewed (see textStatus.js): a preview without sections, or with just one, first shows every paragraph. `editing` (writing mode): sections are selectable too, and the viewer edits what is selected. `list` is the whole
 	 * text (front and back matter included), which the position indices count in.
 	 */
-	let { paragraphs, title, layout, markdown = false, onfocusitem, empty = '', editing = false, list = paragraphs, onedit, onrename, onmove } = $props();
+	let { paragraphs, title, layout, markdown = false, onfocusitem, empty = '', editing = false, list = paragraphs, onedit, onrename, onmove, previewing = '' } = $props();
 
 	let width = $state(0);
 	let height = $state(0);
@@ -120,6 +121,18 @@
 		badIndex = {};
 		if (next !== at) onmove?.(id, next);
 	};
+
+	/** the previewed text already opened out (each is opened once, then left as the user sets it) */
+	let opened = '';
+	// a previewed text with no sections, or only one, has nothing but bundles of paragraphs to fold: they start open, so the paragraphs show
+	$effect(() => {
+		const id = previewing;
+		const d = data;
+		if (!id || id === untrack(() => opened) || !d.children) return;
+		opened = id;
+		const { sections, bundles } = foldKeys(d);
+		if (sections.length <= 1) untrack(() => bundles.forEach((k) => toggled.add(k)));
+	});
 
 	// drawn again whenever the text, the layout, the pane's size, what is open or what is selected changes;
 	// while the viewer slides out the pane resizes every frame, so drawing waits for the next frame

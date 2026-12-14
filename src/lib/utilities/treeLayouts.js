@@ -12,7 +12,9 @@ import { menuTip } from '#lib/utilities/menuTip.svelte.js';
 /** @typedef {'icicle' | 'cascaded' | 'tangled' | 'indented' | 'cluster'} TreeLayout */
 /** a node of the text: the text itself, a section, a paragraph, or a bundle (a run of sibling paragraphs, folded by default)
  * `size` is its label's font size: paragraphs (and bundles) the smallest legible, each level up a little larger.
- * @typedef {{ id: string, kind: 'text' | 'section' | 'paragraph' | 'bundle', name: string, color: string, total: number, size: number, children?: TreeDatum[] }} TreeDatum */
+ * @typedef {{ id: string, kind: 'text' | 'section' | 'paragraph' | 'bundle', name: string, color: string, total: number, size: number, full?: string, children?: TreeDatum[] }} TreeDatum */
+/** the most of a paragraph's text kept as its `full` label (for layouts that show as much of it as fits) */
+const FULL = 300;
 /** @typedef {d3.HierarchyNode<TreeDatum>} TreeNode */
 /**
  * What a layout is drawn from besides the text. `toggled` holds the keys of bundles that are open and of
@@ -73,7 +75,7 @@ export function treeOf(paragraphs, title) {
 		list.map((n) => {
 			if (n.kind === 'paragraph') {
 				const words = plain(n.paragraph.text).split(' ').filter(Boolean).length;
-				return { id: n.paragraph.id, kind: 'paragraph', name: opening(n.paragraph.text) || '(blank)', color: `color-mix(in srgb, ${color} 55%, ${BACK})`, total: Math.max(1, words), size: SMALLEST };
+				return { id: n.paragraph.id, kind: 'paragraph', name: opening(n.paragraph.text) || '(blank)', full: plain(n.paragraph.text).slice(0, FULL), color: `color-mix(in srgb, ${color} 55%, ${BACK})`, total: Math.max(1, words), size: SMALLEST };
 			}
 			const own = n.header.frontmatter || n.header.backmatter ? MATTER_COLOR : (colors.get(n.id) ?? ROOT_COLOR);
 			const children = walk(n.children, own, depth + 1);
@@ -151,6 +153,7 @@ const hoverTip = (/** @type {d3.Selection<any, any, any, any>} */ sel) =>
 			menuTip.text = titleOf(d);
 			menuTip.cx = e.clientX;
 			menuTip.bottom = e.clientY + 12;
+			menuTip.top = e.clientY - 12;
 			menuTip.place = 'below';
 		})
 		.on('pointerleave.tip', (/** @type {PointerEvent} */ e) => {
@@ -516,6 +519,23 @@ function indentedTree(el, data, f) {
 		.attr('viewBox', [-nodeSize / 2, (-nodeSize * 3) / 2, f.width, height])
 		.style('font', `${FONT}px sans-serif`)
 		.style('overflow', 'visible');
+	// the row under the pointer is lightly shaded across the whole width, so a label can be followed to its figures at the right
+	const band = svg
+		.append('rect')
+		.attr('x', -nodeSize / 2)
+		.attr('width', f.width)
+		.attr('height', nodeSize)
+		.attr('fill', `color-mix(in srgb, var(--color-accent) 12%, transparent)`)
+		.attr('pointer-events', 'none')
+		.style('display', 'none');
+	svg.on('pointermove.row', (/** @type {PointerEvent} */ e) => {
+		const ctm = el.getScreenCTM();
+		if (!ctm) return;
+		const y = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()).y;
+		const row = Math.round(y / nodeSize);
+		if (row < 0 || row >= nodes.length) return void band.style('display', 'none');
+		band.style('display', null).attr('y', row * nodeSize - nodeSize / 2);
+	}).on('pointerleave.row', () => band.style('display', 'none'));
 	svg.append('g')
 		.attr('fill', 'none')
 		.attr('stroke', LINK)
@@ -539,7 +559,25 @@ function indentedTree(el, data, f) {
 		.attr('font-size', sizeOf)
 		.attr('fill', INK)
 		.attr('font-weight', (d) => weight(d, f))
-		.text((d) => d.data.name);
+		.text((d) => d.data.full || d.data.name);
+	// a paragraph's words run on until they near the Words column (the widest figure in it, and a gap), where they are cut short with an ellipsis
+	const figures = nodes.map((d) => (d.value ?? 0).toLocaleString());
+	const widest = d3.max(figures, (t) => t.length) ?? 1;
+	const stop = columns[0].x - widest * FONT * 0.65 - 12;
+	node.selectAll('text').each(function (/** @type {any} */ d) {
+		if (!d.data.full) return;
+		const t = /** @type {SVGTextElement} */ (this);
+		const room = stop - (d.depth * nodeSize + 6);
+		if (t.getComputedTextLength() <= room) return;
+		let [lo, hi] = [0, d.data.full.length];
+		while (lo < hi) {
+			const mid = Math.ceil((lo + hi) / 2);
+			t.textContent = d.data.full.slice(0, mid).trimEnd() + '…';
+			if (t.getComputedTextLength() <= room) lo = mid;
+			else hi = mid - 1;
+		}
+		t.textContent = lo ? d.data.full.slice(0, lo).trimEnd() + '…' : '…';
+	});
 	for (const { label, value, x, share } of columns) {
 		for (const [at, heading] of /** @type {const} */ ([
 			[x, label],

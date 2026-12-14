@@ -9,6 +9,21 @@
 	const linked = $derived(segments.some((s) => s.section));
 
 	let innerWidth = $state(0);
+	let innerHeight = $state(0);
+	/** the bubble's own size (measured), to keep the whole of it inside the window */
+	let w = $state(0);
+	let h = $state(0);
+	const EDGE = 8;
+
+	/** where the bubble goes: its left and top edges, kept at least EDGE px inside the window; below its anchor, or above it when there is no room below, or left of it */
+	const at = $derived.by(() => {
+		const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+		if (menuTip.place === 'below') {
+			const room = innerHeight - EDGE - (menuTip.bottom + 8) >= h;
+			return { left: clamp(menuTip.cx - w / 2, EDGE, innerWidth - EDGE - w), top: room ? menuTip.bottom + 8 : clamp(menuTip.top - 8 - h, EDGE, innerHeight - EDGE - h) };
+		}
+		return { left: clamp(menuTip.x - 8 - w, EDGE, innerWidth - EDGE - w), top: clamp(menuTip.y - h / 2, EDGE, innerHeight - EDGE - h) };
+	});
 
 	/** a popover lives in the browser's top layer, so the tip shows above an open modal dialog too @param {HTMLElement} node */
 	function topLayer(node) {
@@ -16,7 +31,7 @@
 	}
 </script>
 
-<svelte:window bind:innerWidth />
+<svelte:window bind:innerWidth bind:innerHeight />
 
 <!-- Same bubble as the minimap tooltips (see ParagraphViewer), placed left of the hovered button, or below it for `data-tip-place="below"` (the header menu) -->
 {#if menuTip.text}
@@ -29,10 +44,10 @@
 			menuTip.overBubble = false;
 			menuTip.close();
 		}}
-		class="{linked ? 'pointer-events-auto' : 'pointer-events-none'} fixed inset-auto m-0 overflow-visible z-50 w-max max-w-64 rounded-2xl border border-taupe3 bg-taupe1 px-3 py-1.5 text-xs text-taupe5 shadow-lg {menuTip.place === 'below' ? '-translate-x-1/2' : '-translate-y-1/2'}"
-		style={menuTip.place === 'below'
-			? `left: clamp(8px, ${menuTip.cx}px, ${innerWidth - 8}px); top: ${menuTip.bottom + 8}px`
-			: `right: ${innerWidth - menuTip.x + 8}px; top: clamp(14px, ${menuTip.y}px, calc(100vh - 14px))`}
+		bind:offsetWidth={w}
+		bind:offsetHeight={h}
+		class="{linked ? 'pointer-events-auto' : 'pointer-events-none'} fixed inset-auto m-0 overflow-visible z-50 w-max max-w-64 rounded-2xl border border-taupe3 bg-taupe1 px-3 py-1.5 text-xs text-taupe5 shadow-lg"
+		style="left: {at.left}px; top: {at.top}px"
 	>
 		{#if linked}
 			<!-- keywords the documentation explains open the Help tab at their section (the bubble stays while the pointer is on it) -->

@@ -768,6 +768,107 @@ export const characterTextRelations = relations(characterText, ({ one }) => ({
 }));
 
 // ---------------------------------------------------------------------------
+// Attribute sets. A user makes sets of attributes (`attribute_set`, each holding flat `attribute`s of four kinds: a
+// fixed number, a variable number with a current value and a maximum, a yes/no, or free text). Characters and sets
+// are many to many (`character_attribute_set`), and a character has one value per attribute of each set it is in
+// (`character_attribute_value`), so a character is reused across games that need different sets. Stock sets are
+// owned by The Exegeezer, read-only, and carry the source's name, licence and credit; a user copies one to change it.
+// Taking a set off a character, or deleting an attribute, deletes the values it held (the server does the first).
+// ---------------------------------------------------------------------------
+
+export const attributeSet = pgTable(
+  "attribute_set",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    stock: boolean("stock").default(false).notNull(),
+    // for a set made from an outside resource (and the copies of it): where it is from, its licence, and the credit line
+    source: text("source"),
+    licence: text("licence"),
+    credit: text("credit"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("attribute_set_ownerId_idx").on(table.ownerId)],
+);
+
+export const attribute = pgTable(
+  "attribute",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    setId: uuid("set_id")
+      .notNull()
+      .references(() => attributeSet.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    // 'fixed' | 'variable' | 'binary' | 'text'
+    kind: text("kind").notNull(),
+    // the lowest and highest a number may be (null = no limit); a variable number's own maximum is kept per character
+    minimum: integer("minimum"),
+    maximum: integer("maximum"),
+    position: integer("position").default(0).notNull(),
+  },
+  (table) => [
+    index("attribute_setId_idx").on(table.setId),
+    check("attribute_kind_check", sql`${table.kind} in ('fixed', 'variable', 'binary', 'text')`),
+  ],
+);
+
+export const characterAttributeSet = pgTable(
+  "character_attribute_set",
+  {
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    setId: uuid("set_id")
+      .notNull()
+      .references(() => attributeSet.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.characterId, table.setId] }),
+    index("character_attribute_set_setId_idx").on(table.setId),
+  ],
+);
+
+export const characterAttributeValue = pgTable(
+  "character_attribute_value",
+  {
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    attributeId: uuid("attribute_id")
+      .notNull()
+      .references(() => attribute.id, { onDelete: "cascade" }),
+    // a fixed number, or a variable number's current value
+    number: integer("number"),
+    // a variable number's maximum for this character
+    maximum: integer("maximum"),
+    flag: boolean("flag"),
+    text: text("text"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.characterId, table.attributeId] }),
+    index("character_attribute_value_attributeId_idx").on(table.attributeId),
+  ],
+);
+
+export const attributeSetRelations = relations(attributeSet, ({ many }) => ({
+  attributes: many(attribute),
+}));
+
+export const attributeRelations = relations(attribute, ({ one }) => ({
+  set: one(attributeSet, { fields: [attribute.setId], references: [attributeSet.id] }),
+}));
+
+// ---------------------------------------------------------------------------
 // Forking history: what each forked text was forked from, so that a chain of forks can be walked back to its first
 // text. Rows are written once and never changed or deleted, and hold ids alone, with no foreign keys: a text that is
 // destroyed stays a link in the chain, with nothing else kept of it.

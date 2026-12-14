@@ -8,6 +8,11 @@ export const LIMITS = {
 	personaDescription: 2000,
 	/** a character's name is as long as a persona's; its story (biography) */
 	characterStory: 10_000,
+	/** an attribute set's description, an attribute's description, a credit line, and an attribute's free-form value */
+	setDescription: 2000,
+	attributeDescription: 1000,
+	credit: 1000,
+	attributeText: 2000,
 	/** a web address, such as a persona's picture */
 	address: 2048,
 	comment: 20_000,

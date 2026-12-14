@@ -19,6 +19,8 @@
 	import CirculationPane from '#lib/components/CirculationPane.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import TabMenu from '#lib/components/TabMenu.svelte';
+	import AttributeSetsPane from '#lib/components/AttributeSetsPane.svelte';
+	import CharacterAttributes from '#lib/components/CharacterAttributes.svelte';
 	import { caretAtEnd } from '#lib/utilities/caretAtEnd.js';
 	import { choosableStatuses, isSealed, LOCKED_MESSAGE, SEALED_MESSAGE, SEALED_TIME_MESSAGE, sealWarning, UNSEAL_MESSAGE, VISIBILITIES } from '#lib/textStatus.js';
 	import DistillateChoice from '#lib/components/DistillateChoice.svelte';
@@ -424,8 +426,10 @@
 				{/if}
 			</div>
 		{:else if tab === 'Characters'}
-			<div role="tabpanel" id="panel-Characters" aria-labelledby="tab-Characters">
-				<div class="flex justify-end">
+			<div role="tabpanel" id="panel-Characters" aria-labelledby="tab-Characters" class="grid gap-6 md:grid-cols-[3fr_2fr]">
+				<div class="min-w-0">
+				<div class="flex items-center justify-between">
+					<h2 class="px-1 text-sm font-semibold text-dark">Characters</h2>
 					<button type="button" onclick={() => characterDialog?.showModal()} aria-label="Add new character" use:tip={'Add new character'} class="rounded-md p-1 hover:bg-taupe2"><Plus width={18} height={18} /></button>
 				</div>
 				{@render tagFilter()}
@@ -440,8 +444,8 @@
 									{#if c.story}<span class="block truncate text-xs text-grey3">{c.story}</span>{/if}
 									{#if c.texts.length}<span class="block truncate text-xs text-grey3">In {c.texts.map((t) => t.title).join(', ')}</span>{/if}
 								</span>
-								<span class="hidden w-1/4 shrink-0 truncate text-xs text-grey3 sm:block">{c.personae.map((pa) => pa.name).join(', ')}</span>
-								<span class="w-2/5 shrink-0"><TagBubbles tags={c.tags} /></span>
+								<span class="hidden w-[12%] shrink-0 truncate text-xs text-grey3 sm:block">{c.personae.map((pa) => pa.name).join(', ')}</span>
+								<span class="w-1/4 shrink-0"><TagBubbles tags={c.tags} /></span>
 								<span class="shrink-0 text-xs text-grey3">{day(c.createdAt)}</span>
 								</button>
 							</li>
@@ -523,7 +527,7 @@
 								{#key openCharacter.id}<TagField kind="character" id={openCharacter.id} onchange={invalidateAll} />{/key}
 							</div>
 							<div>
-								<span class="px-2 text-grey3">Appears in ({openCharacter.texts.length})</span>
+								<span class="px-2 text-grey3">Appears in ({openCharacter.texts.length}) texts</span>
 								{#if openCharacter.texts.length}
 									<ul class="mt-1 divide-y divide-taupe3">
 										{#each openCharacter.texts as t (t.id)}
@@ -534,6 +538,7 @@
 									<p class="mt-1 px-2 text-xs text-grey3">None yet.</p>
 								{/if}
 							</div>
+							{#key openCharacter.id}<CharacterAttributes character={openCharacter} sets={data.attributeSets} />{/key}
 							<p class="px-2 text-xs text-grey3">Click a value to change it. Changes save when you leave the field; Esc cancels.</p>
 							<div class="flex justify-end">
 								<button type="button" onclick={() => characterDetailDialog?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">Close</button>
@@ -571,6 +576,10 @@
 						</div>
 					</form>
 				</dialog>
+			</div>
+				<div class="min-w-0">
+					<AttributeSetsPane sets={data.attributeSets} message={form?.attributeMessage ?? ''} />
+				</div>
 			</div>
 		{:else if tab === 'Tags'}
 			<div role="tabpanel" id="panel-Tags" aria-labelledby="tab-Tags">

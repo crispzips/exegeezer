@@ -20,7 +20,8 @@ const files = /** @type {Record<string, string>} */ ({
 	sarit: 'sarit.png',
 	gutenberg: 'gutenberg.png',
 	'standard-ebooks': 'standard-ebooks.png',
-	hathitrust: 'hathitrust.png'
+	hathitrust: 'hathitrust.png',
+	zenodo: 'zenodo.png'
 });
 
 /**

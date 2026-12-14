@@ -65,4 +65,13 @@
 - [x] feature/project-gutenburg-catalogue
 - [x] feature/standard-ebooks-catalogue
 - [x] feature/hathi-catalogue
-- [ ] feature/dpla-catalogue
+- [x] feature/dpla-catalogue
+- [x] feature/combine-several search tabs under exegeezer search
+- [ ] feature/character-diaries
+- [ ] feature/campaign-is-characters-text-and-attribute-set
+- [x] tweak/indented-tree-default-for-import-previews
+- [ ] feature/zenodo-integration
+- [x] bug/search-page-persistence-within-session
+- [x] backend/migrate-claude-to-other-macos-account
+- [ ] feature/pdf-integration
+- [ ] feature/zenodo-catalog

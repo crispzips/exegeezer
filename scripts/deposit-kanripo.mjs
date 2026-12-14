@@ -26,13 +26,14 @@ if (!targets.length) throw new Error('Say what to deposit: a category such as KR
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
 	const load = (/** @type {string} */ p) => vite.ssrLoadModule(p);
-	const [{ db }, schema, texts, exegeezer, kanripo, utilities] = await Promise.all([
+	const [{ db }, schema, texts, exegeezer, kanripo, utilities, { englishFields }] = await Promise.all([
 		load('/src/lib/server/db/index.js'),
 		load('/src/lib/server/db/schema.js'),
 		load('/src/lib/server/texts.js'),
 		load('/src/lib/server/exegeezer.js'),
 		load('/src/lib/server/sources/kanripo.js'),
-		Promise.all([load('/src/lib/utilities/cleanMarkdown.js'), load('/src/lib/utilities/splitParagraphs.js'), load('/src/lib/utilities/typedSections.js'), load('/src/lib/monocle/items.js')])
+		Promise.all([load('/src/lib/utilities/cleanMarkdown.js'), load('/src/lib/utilities/splitParagraphs.js'), load('/src/lib/utilities/typedSections.js'), load('/src/lib/monocle/items.js')]),
+		load('/src/lib/server/english.js')
 	]);
 	const [{ cleanMarkdown }, { splitParagraphs }, { bundleDangling }, { toItems, withFrontmatter }] = utilities;
 	const { eq } = await import('drizzle-orm');
@@ -67,6 +68,8 @@ try {
 			/** @type {Record<string, string>} */
 			const details = { importedAt: new Date().toISOString().slice(0, 10), sourceId: id };
 			for (const [k, v] of Object.entries(t.details)) if (v) details[k] = v;
+			// the English of the title and the authors, as an import in the app gets it (see server/english.js)
+			Object.assign(details, await englishFields(details).catch(() => ({})));
 
 			// paragraphs and sections as the Load Text dialog makes them for a new text
 			let paragraphs = splitParagraphs(cleanMarkdown(t.body), true);

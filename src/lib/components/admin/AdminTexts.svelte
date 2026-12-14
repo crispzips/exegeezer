@@ -2,8 +2,10 @@
 	import TextsBrowser from '#lib/components/TextsBrowser.svelte';
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import ListControls from './ListControls.svelte';
+	import SideFilters from './SideFilters.svelte';
 	import SortHeading from './SortHeading.svelte';
-	import { listed } from '#lib/listView.js';
+	import Pager from '#lib/components/Pager.svelte';
+	import { listed, pageRows, viewKey, filterBy } from '#lib/listView.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { Edit } from '@boxicons/svelte';
 
@@ -19,10 +21,10 @@
 	 *   view: import('#lib/listView.js').ListView, glosses?: boolean, searchHelp?: string, tagsOf: (id: string) => string[],
 	 *   tagName: (id: string) => string, userName: (id: string) => string,
 	 *   credits: { attribution: string | null, licenseUrl: string | null }[],
-	 *   onselect: (t: { id: string }) => void, onback: (tab: string) => void
+	 *   onselect: (t: { id: string }) => void, onback: (tab: string) => void, pageSize?: number, side?: boolean, narrow?: boolean
 	 * }}
 	 */
-	let { texts, view = $bindable(), glosses = false, searchHelp, tagsOf, tagName, userName, credits, onselect, onback } = $props();
+	let { texts, view = $bindable(), glosses = false, searchHelp, tagsOf, tagName, userName, credits, onselect, onback, pageSize, side = false, narrow = false } = $props();
 
 	/** @typedef {(typeof texts)[number]} Text */
 	const one = $derived(glosses ? 'commentary' : 'text');
@@ -47,16 +49,23 @@
 			{ key: 'status', label: 'Status', value: (t) => t.productionStatus },
 			{ key: 'visibility', label: 'Visibility', value: (t) => t.visibility },
 			{ key: 'tag', label: 'Tag', value: (t) => tagsOf(t.id), name: tagName },
+			{ key: 'year', label: 'Publication year', kind: 'range', value: (t) => t.year ?? NaN },
 			{ key: 'commented', label: 'Commented on', value: (t) => (t.commented ? 'Yes' : 'No') },
 			{ key: 'created', label: 'Created', kind: 'dates', value: (t) => t.createdAt }
 		]
 	});
 	const shown = $derived(listed(texts, spec, view));
+	/** with `pageSize`, the list shows a page at a time */
+	let page = $state(0);
 </script>
 
 {#if texts.length}
-	<ListControls rows={texts} shown={shown.length} {spec} bind:view {one} {many} search={searchHelp ?? `Search ${many} by title, author or tag`} {onback} />
-	<TextsBrowser texts={shown} {glosses} {onselect}>
+<!-- with `side`, the filters are a vertical menu at the left of the search box and the list -->
+<div class="flex gap-5">
+	{#if side}<SideFilters rows={texts} {spec} bind:view />{/if}
+	<div class="min-w-0 flex-1">
+	<ListControls rows={texts} shown={shown.length} {spec} bind:view {one} {many} search={searchHelp ?? `Search ${many} by title, author or tag`} {onback} {side} />
+	<TextsBrowser texts={pageRows(shown, page, pageSize)} onfilter={narrow ? (key, value) => filterBy(view, spec, key, value) : undefined} {glosses} {onselect}>
 		{#snippet heading(/** @type {string} */ column, /** @type {string} */ label, /** @type {import('#lib/components/TextsBrowser.svelte').HeadingExtras} */ extras)}
 			<SortHeading {column} {label} {...extras} {spec} bind:view />
 		{/snippet}
@@ -67,9 +76,12 @@
 			{/if}
 		{/snippet}
 	</TextsBrowser>
+	{#if pageSize}<Pager total={shown.length} size={pageSize} bind:page resetKey={viewKey(view)} />{/if}
 	{#if !shown.length}<p class="px-1 py-3 text-sm text-grey3">We are sorry: no {many} match.</p>{/if}
 	<!-- the global tag sets' credit, under a list that shows any of their tags -->
 	{#if shown.some((t) => t.tags.some((x) => x.global))}<div class="my-2"><TagCredits {credits} /></div>{/if}
+	</div>
+</div>
 {:else}
 	<p class="text-sm text-grey3">There are no {many} yet.</p>
 {/if}

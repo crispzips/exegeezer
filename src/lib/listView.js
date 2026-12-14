@@ -65,7 +65,7 @@ export const isNarrowed = (view) => !!view.query.trim() || Object.values(view.fi
 const compared = (/** @type {string} */ text) => matchForm(cleanTagName(text));
 
 /** the day (YYYY-MM-DD) a time falls on where the viewer is, as the list shows it */
-const dayOf = (/** @type {string} */ iso) => {
+export const dayOf = (/** @type {string} */ iso) => {
 	const d = new Date(iso);
 	const two = (/** @type {number} */ n) => String(n).padStart(2, '0');
 	return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -136,4 +136,36 @@ export function listed(rows, spec, view) {
 		const [x, y] = [sort.by(a), sort.by(b)];
 		return way * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)));
 	});
+}
+
+/**
+ * The rows on one page of a list (all of them with no `size`).
+ * @template Row
+ * @param {Row[]} rows
+ * @param {number} page counting from 0
+ * @param {number} [size]
+ */
+export const pageRows = (rows, page, size) => (size ? rows.slice(page * size, (page + 1) * size) : rows);
+
+/** a view's searching, filtering and sorting as one string, to tell a pager the list was set again @param {ListView} view */
+export const viewKey = (view) => JSON.stringify([view.query, view.filters, view.sort, view.down]);
+
+/**
+ * Narrows a list to one datum of a row, as when its cell is clicked: a choice filter is set to the value; a range to that number; a dates filter
+ * to the day a time falls on. Anything else the view had set stays.
+ * @param {ListView} view
+ * @param {{ filters: Filter<any>[] }} spec
+ * @param {string} key the filter's key
+ * @param {string | number} value
+ */
+export function filterBy(view, spec, key, value) {
+	const filter = spec.filters.find((f) => f.key === key);
+	if (!filter) return;
+	if (filter.kind === 'range') {
+		view.filters[`${key}.min`] = String(value);
+		view.filters[`${key}.max`] = String(value);
+	} else if (filter.kind === 'dates') {
+		view.filters[`${key}.min`] = dayOf(String(value));
+		view.filters[`${key}.max`] = dayOf(String(value));
+	} else view.filters[key] = String(value);
 }

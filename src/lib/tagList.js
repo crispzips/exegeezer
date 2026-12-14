@@ -73,6 +73,9 @@ const by = {
 		a.sets.join(', ').localeCompare(b.sets.join(', '))
 };
 
+/** how many links a tag has, of the kind `measure` names @param {ListedTag} t @param {TagView['measure']} measure */
+export const linkCount = (t, measure) => links[measure](t);
+
 /**
  * The tags to list, in order. Tags alike in the column sorted by stay in order of name.
  * @param {ListedTag[]} tags

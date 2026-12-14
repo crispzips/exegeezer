@@ -5,9 +5,11 @@
 	 * The tags on a row of a list, as tiny bubbles in at most two rows. Where they don't all fit, the last bubble counts
 	 * the rest; hovering names them all.
 	 *
-	 * @type {{ tags: { id: string, name: string }[] }}
+	 * With `onpick`, each bubble is a button that runs it with the tag's id (a list narrows to that tag).
+	 *
+	 * @type {{ tags: { id: string, name: string }[], onpick?: (id: string) => void }}
 	 */
-	let { tags } = $props();
+	let { tags, onpick } = $props();
 
 	const names = $derived(tags.map((t) => t.name).join(' · '));
 
@@ -44,13 +46,17 @@
 
 {#if tags.length}
 	<span class="block min-w-0 py-1.5" use:tip={names} data-tip-place="below">
-		<span class="sr-only">Tags: {names}</span>
+		{#if !onpick}<span class="sr-only">Tags: {names}</span>{/if}
 		<!-- (made anew when the tags change, so they are measured afresh) -->
 		{#key names}
-			<span use:twoRows class="flex flex-wrap gap-0.5" aria-hidden="true">
+			<span use:twoRows class="flex flex-wrap gap-0.5" aria-hidden={onpick ? undefined : 'true'}>
 				{#each tags as tag (tag.id)}
 					<!-- (never so wide that the count can't sit beside it) -->
-					<span data-tag class="max-w-[calc(100%-2.25rem)] truncate {bubble}">{tag.name}</span>
+					{#if onpick}
+						<button type="button" data-tag onclick={(e) => { e.stopPropagation(); onpick(tag.id); }} aria-label="Show only: tag {tag.name}" class="max-w-[calc(100%-2.25rem)] truncate hover:bg-taupe3 {bubble}">{tag.name}</button>
+					{:else}
+						<span data-tag class="max-w-[calc(100%-2.25rem)] truncate {bubble}">{tag.name}</span>
+					{/if}
 				{/each}
 				<span data-more hidden class={bubble}></span>
 			</span>

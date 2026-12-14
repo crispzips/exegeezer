@@ -749,18 +749,18 @@ export async function setAuthors(conn, textId, personaIds) {
  * @returns {Promise<Map<string, { id: string, name: string }[]>>}
  */
 export async function namedAuthors(textIds) {
-	/** @type {Map<string, { id: string, name: string }[]>} */
+	/** @type {Map<string, { id: string, name: string, nameEnglish: string | null }[]>} */
 	const out = new Map();
 	for (let k = 0; k < textIds.length; k += CHUNK) {
 		const rows = await db
-			.select({ textId: textAuthor.textId, id: persona.id, name: persona.name, userName: user.name })
+			.select({ textId: textAuthor.textId, id: persona.id, name: persona.name, nameEnglish: persona.nameEnglish, userName: user.name })
 			.from(textAuthor)
 			.innerJoin(persona, eq(persona.id, textAuthor.personaId))
 			.leftJoin(userPersona, and(eq(userPersona.personaId, persona.id), eq(userPersona.isSelf, true)))
 			.leftJoin(user, eq(user.id, userPersona.userId))
 			.where(inArray(textAuthor.textId, textIds.slice(k, k + CHUNK)))
 			.orderBy(asc(textAuthor.position));
-		for (const r of rows) out.set(r.textId, [...(out.get(r.textId) ?? []), { id: r.id, name: r.userName || r.name }]);
+		for (const r of rows) out.set(r.textId, [...(out.get(r.textId) ?? []), { id: r.id, name: r.userName || r.name, nameEnglish: r.userName ? null : r.nameEnglish }]);
 	}
 	return out;
 }

@@ -3,8 +3,13 @@
 	import TagDetailModal from '#lib/components/TagDetailModal.svelte';
 	import SortCaret from '#lib/components/admin/SortCaret.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
-	import { Hashtag, Scroll, MessageBubbleCaptions, Feather, ChessPawn, GlobeAlt2, Location, ProperSubset } from '@boxicons/svelte';
-	import { filterTags, freshTagView } from '#lib/tagList.js';
+	import { Hashtag, Scroll, MessageBubbleCaptions, Feather, ChessPawn, GlobeAlt2, Location, ProperSubset, Eraser } from '@boxicons/svelte';
+	import { filterTags, freshTagView, linkCount } from '#lib/tagList.js';
+	import IconButton from '#lib/components/IconButton.svelte';
+	import RangeSlider from '#lib/components/RangeSlider.svelte';
+	import { pageRows } from '#lib/listView.js';
+	import Pager from '#lib/components/Pager.svelte';
+	import Datum from '#lib/components/Datum.svelte';
 
 	/**
 	 * The profile's Tags tab: every tag the user has used, with the numbers of texts, commentaries and personae they have put it on,
@@ -24,15 +29,23 @@
 	 *   onshow: (what: 'texts' | 'commentaries' | 'personae' | 'characters', tagId: string) => void,
 	 *   onrename?: () => void,
 	 *   everyone?: boolean | 'public',
-	 *   characters?: boolean
+	 *   characters?: boolean,
+	 *   pageSize?: number,
+	 *   side?: boolean,
+	 *   narrow?: boolean
 	 * }}
 	 */
-	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false, characters = false } = $props();
+	let { tags, credits, view = $bindable(), onshow, onrename, everyone = false, characters = false, pageSize, side = false, narrow = false } = $props();
 
 	/** @type {ReturnType<typeof TagDetailModal> | undefined} */
 	let modal = $state();
 
 	const shown = $derived(filterTags(tags, view));
+	/** with `pageSize`, the list shows a page at a time */
+	let page = $state(0);
+	/** the filters in the side menu, apart from the search */
+	const filtersSet = $derived(!!(view.scope || view.set) || view.measure !== 'all' || view.min !== null || view.max !== null);
+	const mostLinks = $derived(Math.max(0, ...tags.map((t) => linkCount(t, view.measure))));
 	const sets = $derived([...new Set(tags.flatMap((t) => t.sets))].sort());
 	const filtered = $derived(
 		!!(view.query || view.scope || view.set) || view.min !== null || view.max !== null
@@ -112,6 +125,42 @@
 {/snippet}
 
 {#if tags.length}
+<!-- with `side`, the filters are a vertical menu at the left of the search box and the list -->
+<div class="flex gap-5">
+	{#if side}
+		<aside aria-label="Filters" class="flex w-48 shrink-0 flex-col gap-3 text-sm">
+			<div class="flex justify-end"><IconButton icon={Eraser} label="Clear filters" disabled={!filtersSet} onclick={() => { view.scope = ''; view.set = ''; view.measure = 'all'; view.min = null; view.max = null; }} /></div>
+			<label class="flex flex-col gap-1">
+				<span class="text-grey3">Scope</span>
+				<select bind:value={view.scope} class="w-full rounded-md px-2 py-1">
+					<option value="">Any</option>
+					<option value="global">Global</option>
+					<option value="local">Local</option>
+				</select>
+			</label>
+			<label class="flex flex-col gap-1">
+				<span class="text-grey3">Set</span>
+				<select bind:value={view.set} class="w-full rounded-md px-2 py-1">
+					<option value="">Any</option>
+					{#each sets as set (set)}<option value={set}>{set}</option>{/each}
+				</select>
+			</label>
+			<div class="flex flex-col gap-1" role="group" aria-label="Number of links">
+				<span class="text-grey3">Links to</span>
+				<select bind:value={view.measure} aria-label="Links to" class="w-full rounded-md px-2 py-1">
+					<option value="all">anything</option>
+					<option value="texts">texts</option>
+					<option value="commentaries">commentaries</option>
+					<option value="personae">personae</option>
+					{#if characters}<option value="characters">characters</option>{/if}
+				</select>
+				{#if mostLinks > 0}<RangeSlider min={0} max={mostLinks} lo={view.min === null ? '' : String(view.min)} hi={view.max === null ? '' : String(view.max)} label="Number of links" onchange={(a, b) => { view.min = a === '' ? null : Number(a); view.max = b === '' ? null : Number(b); }} />{/if}
+				<input type="number" min="0" bind:value={view.min} aria-label="Fewest links" placeholder="Min" class="w-full rounded-md px-2 py-1" />
+				<input type="number" min="0" bind:value={view.max} aria-label="Most links" placeholder="Max" class="w-full rounded-md px-2 py-1" />
+			</div>
+		</aside>
+	{/if}
+	<div class="min-w-0 flex-1">
 	<div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
 		<input
 			type="search"
@@ -120,6 +169,7 @@
 			placeholder="Search tags by name…"
 			class="min-w-40 flex-1 rounded-md px-2 py-1"
 		/>
+		{#if !side}
 		<select bind:value={view.scope} aria-label="Scope" class="rounded-md px-2 py-1">
 			<option value="">Any scope</option>
 			<option value="global">Global</option>
@@ -156,6 +206,7 @@
 				class="w-18 rounded-md px-2 py-1"
 			/>
 		</div>
+		{/if}
 	</div>
 	<p class="mb-2 flex min-h-6 items-center gap-2 text-xs text-grey3">
 		<span role="status"
@@ -181,7 +232,7 @@
 				{@render heading('set', 'Set', ProperSubset)}
 			</div>
 			<ul class="divide-y divide-taupe3 text-sm">
-				{#each shown as tag (tag.id)}
+				{#each pageRows(shown, page, pageSize) as tag (tag.id)}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 					<li
 						onclick={() => modal?.open(tag.id)}
@@ -200,13 +251,16 @@
 						{@render number(tag, 'commentaries', tag.commentaryIds.length)}
 						{@render number(tag, 'personae', tag.personaIds.length)}
 						{#if characters}{@render number(tag, 'characters', tag.characterIds.length)}{/if}
-						<span class="flex" role="img" aria-label={tag.sets.length ? 'Global' : 'Local'} use:tip={tag.sets.length ? 'Global' : 'Local'} data-tip-place="below">
-							{#if tag.sets.length}<GlobeAlt2 size="sm" class="text-grey3" aria-hidden="true" />{:else}<Location size="sm" class="text-grey3" aria-hidden="true" />{/if}
-						</span>
-						<span class="text-xs break-words text-grey3">{tag.sets.join(', ') || '—'}</span>
+						<Datum onfilter={narrow ? () => (view.scope = tag.sets.length ? 'global' : 'local') : undefined} label={tag.sets.length ? 'Global' : 'Local'} class="justify-self-start">
+							<span class="flex" role="img" aria-label={tag.sets.length ? 'Global' : 'Local'} use:tip={tag.sets.length ? 'Global' : 'Local'} data-tip-place="below">
+								{#if tag.sets.length}<GlobeAlt2 size="sm" class="text-grey3" aria-hidden="true" />{:else}<Location size="sm" class="text-grey3" aria-hidden="true" />{/if}
+							</span>
+						</Datum>
+						<span class="text-xs break-words text-grey3">{#if tag.sets.length}{#each tag.sets as s, i (s)}<Datum onfilter={narrow ? () => (view.set = s) : undefined} label="set {s}">{s}</Datum>{i < tag.sets.length - 1 ? ', ' : ''}{/each}{:else}—{/if}</span>
 					</li>
 				{/each}
 			</ul>
+			{#if pageSize}<Pager total={shown.length} size={pageSize} bind:page resetKey={JSON.stringify(view)} />{/if}
 			{#if !shown.length}
 				<p class="px-2 py-3 text-sm text-grey3">We are sorry: no tags match.</p>
 			{/if}
@@ -215,6 +269,8 @@
 	{#if shown.some((t) => t.sets.length)}
 		<div class="my-2"><TagCredits {credits} /></div>
 	{/if}
+	</div>
+</div>
 {:else}
 	<p class="text-sm text-grey3">{everyone ? 'No tags have been used yet.' : 'You have not used any tags yet.'}</p>
 {/if}

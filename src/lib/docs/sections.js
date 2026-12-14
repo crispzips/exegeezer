@@ -56,7 +56,7 @@ There is no chat: people communicate only through texts and commentaries.`
 		parent: 'interfaces',
 		title: 'Search',
 		terms: ['search'],
-		body: `Looks through everything that is public, in tabs: [Outside resources](#help-search-outside), [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
+		body: `Looks through everything that is public, in two tabs: [Outside resources](#help-search-outside), and Exegeezer (the logo), which holds the tabs for what is on exegeezer itself: [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
 
 Each tab's tooltip, shown when the pointer is on its icon, links to its section here.`
 	},

@@ -290,6 +290,7 @@ export const OPEN_SOURCES = [
 	{
 		id: 'hathitrust',
 		name: 'HathiTrust Digital Library',
+		nickname: 'HathiTrust',
 		kind: 'Scanned library books',
 		description:
 			'About seven million public-domain volumes scanned from the shelves of research libraries, in many languages. Search a title or author, or a HathiTrust id like “uc1.b3090”. The search runs over a catalogue built from HathiTrust’s own Hathifiles, public domain everywhere only (volumes public domain in the United States alone are left out); one result is one volume, with its volume number where it has one. Each result links to its page on HathiTrust to read there. Importing the text is not possible yet: HathiTrust retired its Data API in 2024.',

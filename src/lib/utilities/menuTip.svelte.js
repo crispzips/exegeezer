@@ -5,6 +5,8 @@
  */
 class MenuTip {
 	text = $state('');
+	/** the section of the documentation the whole tooltip links to (set with `data-tip-help`), or '' */
+	help = $state('');
 	/** pointer height (px from the top of the window) */
 	y = $state(0);
 	/** the bubble's right edge: just left of the hovered button (px from the left of the window) */
@@ -28,6 +30,7 @@ class MenuTip {
 			if (this.overBubble || (from && this.owner !== from)) return;
 			this.owner = null;
 			this.text = '';
+			this.help = '';
 		}, 200);
 	};
 }
@@ -93,6 +96,7 @@ export function tip(node, text) {
 		clearTimeout(menuTip.timer);
 		menuTip.owner = node;
 		menuTip.text = text;
+		menuTip.help = node.dataset.tipHelp ?? '';
 		menuTip.x = node.getBoundingClientRect().left;
 		menuTip.y = e.clientY;
 		const box = node.getBoundingClientRect();
@@ -104,6 +108,7 @@ export function tip(node, text) {
 		if (menuTip.owner !== node) return;
 		menuTip.owner = null;
 		menuTip.text = '';
+		menuTip.help = '';
 		menuTip.overBubble = false;
 	}
 	/** leaving the button: the bubble waits a moment, in case the pointer is going to a keyword in it */

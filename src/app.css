@@ -367,9 +367,12 @@ body {
 .md img { max-width: 100%; height: auto; }
 .md ul { list-style: disc; padding-left: 1.5rem; }
 .md ol { list-style: decimal; padding-left: 1.5rem; }
-.md blockquote { border-left: 3px solid var(--color-taupe2); padding-left: 0.75rem; }
 .md code { font-family: ui-monospace, monospace; font-size: 0.9em; background: var(--color-taupe2); border-radius: 3px; padding: 0 0.25em; }
 .md { overflow-wrap: anywhere; }
+/* every blockquote in the app: a soft rule at its left and a narrow indent (Markdown's, and the notes on the outside sources) */
+blockquote { border-left: 3px solid var(--color-taupe2); padding-left: 0.75rem; }
+/* a wisp of a horizontal rule: faint, fading out at both ends */
+.wisp { height: 1px; flex-shrink: 0; background: linear-gradient(to right, transparent, var(--color-taupe3), transparent); }
 
 /* A line being edited in the linear view looks as it will render: same sizes and weights as the .md headings above */
 .md-edit[data-h] { font-weight: 700; line-height: 1.25; }

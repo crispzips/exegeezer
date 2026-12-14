@@ -244,28 +244,23 @@ export const OPEN_SOURCES = [
 		},
 		docs: 'https://github.com/ambuda-org/gretil',
 		structured: true
-	}
-];
-
-/** @type {HumanSource[]} */
-export const HUMAN_SOURCES = [
+	},
 	{
 		id: 'gutenberg',
 		name: 'Project Gutenberg',
 		kind: 'Literature and non-fiction',
 		description:
-			'Over 70,000 public-domain books, many as plain text, the best-known source of its kind.',
-		why: 'Its terms of use say the site is intended for human users and that automated tools may get an IP address blocked. For bulk or programmatic use it points to its downloadable catalog files.',
+			'About 78,000 public-domain books, most in English, the best-known source of its kind. Search a title or author, or a Gutenberg number. Gutenberg bars automated clients from its website, so the search runs over its downloadable catalog and a book is read as plain text from one of Gutenberg’s listed mirrors, only when you import it. The licence header and footer are left out; chapter and part headings are recognised by their wording. Public domain in the USA, which may not be so elsewhere.',
+		searchHint: 'A title or author (austen, pride prejudice), or a Gutenberg number',
 		homepage: 'https://www.gutenberg.org/',
-		instructions: [
-			{ label: 'Terms of use', url: 'https://www.gutenberg.org/policy/terms_of_use.html' },
-			{ label: 'Robot access policy', url: 'https://www.gutenberg.org/policy/robot_access.html' },
-			{
-				label: 'Offline catalogs and feeds',
-				url: 'https://www.gutenberg.org/ebooks/offline_catalogs.html'
-			}
-		]
-	},
+		policy: { label: 'Permissions and terms of use', url: 'https://www.gutenberg.org/policy/permission.html' },
+		docs: 'https://www.gutenberg.org/policy/robot_access.html',
+		byLanguage: true
+	}
+];
+
+/** @type {HumanSource[]} */
+export const HUMAN_SOURCES = [
 	{
 		id: 'standard-ebooks',
 		name: 'Standard Ebooks',

@@ -11,7 +11,7 @@
  */
 
 /** @typedef {{ label: string, url: string }} Policy where a source says how its texts may be used: its terms, copyright page or licence */
-/** @typedef {{ id: string, name: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
+/** @typedef {{ id: string, name: string, nickname?: string, kind: string, description: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
 /* `byLanguage`: results can be narrowed to one language (the search takes `language`, and `/languages` lists them) */
 /* `policy`: shown with the source and with each of its search results, so users know what they may do with a text; `policyNote`: said instead, where a source publishes none */
 /* `structured`: the text is imported with real headings (chapters, sections), not just a title and plain paragraphs */
@@ -156,6 +156,7 @@ export const OPEN_SOURCES = [
 	{
 		id: 'datasworn',
 		name: 'Ironsworn (Datasworn)',
+		nickname: 'Ironsword',
 		kind: 'Tabletop role-playing game: settings, oracles and moves',
 		description:
 			'Shawn Tomkin’s Ironsworn, Delve, Starforged and Sundered Isles, one collection at a time: atlases, truths, folk, delve sites, oracle tables, moves. Each part keeps its own licence: the rules and oracles are mostly CC BY 4.0, Ironsworn’s setting and most of Sundered Isles CC BY-NC-SA 4.0 (shown with each result).',
@@ -168,6 +169,7 @@ export const OPEN_SOURCES = [
 	{
 		id: 'perseus',
 		name: 'Perseus Digital Library',
+		nickname: 'Perseus',
 		kind: 'Greek and Latin classics, with translations',
 		description:
 			'Over 3,800 classical texts, mostly Greek and Latin editions and English translations, from the Perseus Digital Library and Open Greek and Latin, found by author, title or language. A text is imported whole, with a section level for each book or section, and keeps its CTS URN.',

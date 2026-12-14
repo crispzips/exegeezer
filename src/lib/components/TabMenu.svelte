@@ -1,6 +1,6 @@
 <!-- The tabs of the search, admin and profile pages: a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
 <script>
-	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, GlobeAlt2 } from '@boxicons/svelte';
+	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, Wind } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
 	const icons = /** @type {Record<string, typeof Earth>} */ ({
@@ -13,15 +13,16 @@
 		Tags: Hashtag,
 		Requests: EnvelopeAlt,
 		Circulation: Hurricane,
-		'Outside resources': GlobeAlt2,
+		'Outside resources': Wind,
 		Settings: Gear
 	});
 
 	/**
+	 * `help` names, for each tab, the section of the documentation its tooltip links to.
 	 * `counts` puts a number beside the icon of the tab it is keyed by, when above nought.
-	 * @type {{ label: string, tabs: string[], tab: string, counts?: Record<string, number>, onchoose: (tab: string) => void }}
+	 * @type {{ label: string, tabs: string[], tab: string, counts?: Record<string, number>, help?: Record<string, string>, onchoose: (tab: string) => void }}
 	 */
-	let { label, tabs, tab, counts = {}, onchoose } = $props();
+	let { label, tabs, tab, counts = {}, help = {}, onchoose } = $props();
 </script>
 
 <div role="tablist" aria-label={label} data-menu="row" class="sunk-gutter mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-0.5">
@@ -36,6 +37,7 @@
 			aria-label={counts[t] ? `${t} (${counts[t]})` : t}
 			use:tip={t}
 			data-tip-place="below"
+			data-tip-help={help[t]}
 			onclick={() => onchoose(t)}
 			class="inline-flex items-center justify-center rounded-md p-1.5 text-dark {tab === t ? 'bg-taupe3' : ''}"
 		>

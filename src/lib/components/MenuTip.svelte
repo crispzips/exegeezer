@@ -5,7 +5,7 @@
 	import { help } from '#lib/monocle/help.svelte.js';
 
 	/** the tooltip's words, with the keywords the documentation explains picked out */
-	const segments = $derived(termSegments(menuTip.text));
+	const segments = $derived(menuTip.help ? [{ text: menuTip.text, section: menuTip.help }] : termSegments(menuTip.text));
 	const linked = $derived(segments.some((s) => s.section));
 
 	let innerWidth = $state(0);
@@ -36,7 +36,7 @@
 	>
 		{#if linked}
 			<!-- keywords the documentation explains open the Help tab at their section (the bubble stays while the pointer is on it) -->
-			<span class="font-semibold break-words">{#each segments as seg}{#if seg.section}<a href="/exejeeze?help={seg.section}" onclick={(e) => { e.preventDefault(); const id = seg.section ?? ''; menuTip.overBubble = false; menuTip.owner = null; menuTip.text = ''; help.goToSection(id); }} class="cursor-help underline decoration-dotted underline-offset-2 hover:text-accent">{seg.text}</a>{:else}{seg.text}{/if}{/each}</span>
+			<span class="font-semibold break-words">{#each segments as seg}{#if seg.section}<a href="/exejeeze?help={seg.section}" onclick={(e) => { e.preventDefault(); const id = seg.section ?? ''; menuTip.overBubble = false; menuTip.owner = null; menuTip.text = ''; menuTip.help = ''; help.goToSection(id); }} class="cursor-help underline decoration-dotted underline-offset-2 hover:text-accent">{seg.text}</a>{:else}{seg.text}{/if}{/each}</span>
 		{:else}
 			<MinimapTooltip lines={[menuTip.text]} />
 		{/if}

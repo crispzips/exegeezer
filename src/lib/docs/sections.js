@@ -56,7 +56,55 @@ There is no chat: people communicate only through texts and commentaries.`
 		parent: 'interfaces',
 		title: 'Search',
 		terms: ['search'],
-		body: `Looks through everything that is public, in tabs: Users, Texts, Commentaries, Personae, Tags and Requests. It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.`
+		body: `Looks through everything that is public, in tabs: [Outside resources](#help-search-outside), [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
+
+Each tab's tooltip, shown when the pointer is on its icon, links to its section here.`
+	},
+	{
+		id: 'search-texts',
+		parent: 'search',
+		title: 'Search: Texts',
+		terms: [],
+		body: `Every public text, as a table that can be searched, filtered and sorted. A row opens the text's details. Commentaries are texts too, but they are listed in their own tab.`
+	},
+	{
+		id: 'search-commentaries',
+		parent: 'search',
+		title: 'Search: Commentaries',
+		terms: [],
+		body: `Every public commentary, as a table that can be searched, filtered and sorted, in the same way as [Texts](#help-search-texts).`
+	},
+	{
+		id: 'search-personae',
+		parent: 'search',
+		title: 'Search: Personae',
+		terms: [],
+		body: `Every public persona, the name a user writes under, as a table that can be searched, filtered and sorted.`
+	},
+	{
+		id: 'search-characters',
+		parent: 'search',
+		title: 'Search: Characters',
+		terms: [],
+		body: `The characters that appear in public texts, as a table that can be searched, filtered and sorted. A row opens the character's story, its personae and the public texts it appears in. A character found only in private texts is not listed.`
+	},
+	{
+		id: 'search-tags',
+		parent: 'search',
+		title: 'Search: Tags',
+		terms: [],
+		body: `The tags in use on public work. Choosing one shows the texts, commentaries, personae and characters it is on.`
+	},
+	{
+		id: 'search-outside',
+		parent: 'search',
+		title: 'Search: Outside resources',
+		terms: ['outside resources', 'outside library', 'outside libraries'],
+		body: `Find a text in an outside library. Import saves it as your own draft; Preview opens it in Superscript, and it is yours to keep only if you claim it there, otherwise it is thrown away when you close its tab.
+
+The column at the left lists the libraries exegeezer can search, in groups: Misc, Classical, Literary, Government, Coding and SciTechMed. A group's name works like a library's: clicking it chooses just that group's libraries, and holding cmd (or ctrl) while clicking adds them, or takes them away when all are already chosen. Clicking one chooses it alone; holding cmd (or ctrl) while clicking adds it to the choice or takes it away, and **All** chooses every one (when every one is chosen it reads **None**, and clears the choice). With several chosen, one search goes to all of them and each result shows which it came from. Filters narrow the results: **Structured text only** keeps texts with chapters and sections, **Full text only** keeps whole texts and leaves out single chapters or parts, and for some libraries there is a language.
+
+**Other Resources**, under the column, replaces the search with the libraries exegeezer does not fetch from, because they ask for human visitors, need a key or a login, or have no public interface. Each says why, and links to how to get a text from it by hand, which can then be loaded from your computer.`
 	},
 	{
 		id: 'list-icon',

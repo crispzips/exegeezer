@@ -20,9 +20,9 @@
 - [x] bug/matter-selection-map-resizing
 - [x] bug/hierarchical-view-firs-time-section-expansion-requires-doubleclick
 - [ ] tweak/vertical-menu-reorganization
-- [ ] feature/reading-progress-meters
+- [ ] feature/reading-progress-measurement
 - [x] feature/floating table of contents
-- [ ] feature/delete texts within superscript
+- [x] feature/delete texts within superscript
 - [x] feature/raw view for stringwork
 - [x] feature/highlight interface components when help text tab is open
 - [x] bug/linear view facelift and alignment corrections
@@ -37,8 +37,32 @@
 - [x] feature/paragraph-splitting
 - [ ] feature/make map its own view
 - [ ] feature/universal tag search and select system
-- [ ] feature/in writing mode allow drag-arranging of table of contents
-- [ ] feature/select all paragraphs in map view
+- [x] feature/in writing mode allow drag-arranging of table of contents
+- [x] feature/select all paragraphs in map view
 - [ ] tweak/change autosave to timer from keystroke
-- [ ] feature/characters
+- [x] feature/characters
 - [ ] feature/character attribute sets
+- [ ] tweak/hierarchical view section bubble caret alignment
+- [ ] feature/file-explorer-vertical-menu-popout
+- [ ] feature/conversion from stringwork to beadwork
+- [x] feature/search outside resources tab of search interface
+- [x] feature/search-interface-characters-tab
+- [x] feature/perseus integration
+- [x] bug/search results no results warning
+- [ ] backend/helpdoc rewrite script to keep it up to date
+- [x] feature/add the exegeezer as an account i can spy
+- [ ] feature/google drive integration
+- [ ] feature/microsoft365 integration
+- [ ] feature/tei-integration
+- [ ] feature/browsing Perseus
+- [x] feature/islamic-buddhist-daoist-hindu-jewish texts
+- [ ] feature/idioma-integration
+- [x] feature/english-metadata-requirement
+- [ ] feature/split-paragraphs-by-delimiter
+- [ ] feature/GRETIL-htm-texts-incorporation
+- [x] feature/import-authors-from-outside-sources-and-link-to-authority-files
+- [ ] feature/the-exegeezer-search-tab
+- [x] feature/project-gutenburg-catalogue
+- [ ] feature/standard-ebooks-catalogue
+- [ ] feature/hathi-catalogue
+- [ ] feature/dpla-catalogue

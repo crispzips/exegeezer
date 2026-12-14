@@ -15,6 +15,7 @@
 	import OpenSourcesDialog from '#lib/components/OpenSourcesDialog.svelte';
 	import { savePreview } from '#lib/previewImport.js';
 	import { goto } from '$app/navigation';
+	import { searchMemory } from '#lib/searchMemory.js';
 	import { MAX_TABS, tabsFull } from '#lib/monocle/tabs.svelte.js';
 
 	let { data } = $props();
@@ -37,22 +38,30 @@
 	const tabs = ['Outside resources', ...innerTabs];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Outside resources';
-	let tab = $state(tabFor(page.url));
+	// the page remembers itself for the session: an explicit `?tab=` still wins, otherwise it opens as it was left
+	const was = searchMemory.page;
+	const asked = page.url.searchParams.has('tab');
+	let tab = $state(!asked && was ? was.tab : tabFor(page.url));
 	/** the top tab showing: every table is inside Exegeezer */
 	const top = $derived(tab === 'Outside resources' ? 'Outside resources' : 'Exegeezer');
 	/** the Exegeezer tab opens on the table last used there */
-	let lastInner = $state(tabFor(page.url) === 'Outside resources' ? 'Texts' : tabFor(page.url));
+	let lastInner = $state(tab === 'Outside resources' ? (was?.lastInner ?? 'Texts') : tab);
 	$effect(() => {
 		if (tab !== 'Outside resources') lastInner = tab;
 	});
 	/** how each table is searched, filtered and sorted; it outlasts a visit to another tab */
-	let views = $state({
-		texts: freshView(),
-		commentaries: freshView(),
-		personae: freshView(),
-		characters: freshView()
+	let views = $state(
+		was?.views ?? {
+			texts: freshView(),
+			commentaries: freshView(),
+			personae: freshView(),
+			characters: freshView()
+		}
+	);
+	let tagView = $state(was?.tagView ?? freshTagView());
+	$effect.pre(() => {
+		searchMemory.page = $state.snapshot({ tab, lastInner, views, tagView });
 	});
-	let tagView = $state(freshTagView());
 	// coming back (from a user's page, say) finds the tab and its tables as they were left
 	/** @type {import('./$types').Snapshot<{ tab: string, views: typeof views, tagView: typeof tagView }>} */
 	export const snapshot = {

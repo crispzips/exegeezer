@@ -6,6 +6,8 @@
 	import { groupSources } from '#lib/sourceGroups.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { combineTexts } from '#lib/utilities/combineTexts.js';
+	import { searchMemory } from '#lib/searchMemory.js';
+	import { onDestroy } from 'svelte';
 
 	/** a press that started on the backdrop: only then does a click on it close the dialog (a text selection dragged out past the edge must not) */
 	let pressedOnBackdrop = false;
@@ -33,33 +35,36 @@
 	 */
 	let { open = $bindable(false), inline = false, unready, onchoose } = $props();
 
+	/** the inline search is remembered when the page is left, and found again on return (see searchMemory.js) */
+	const was = inline ? searchMemory.outside : null;
+
 	/** @type {HTMLDialogElement | undefined} */
 	let dialogEl = $state();
 	/** @type {any[] | null} */
-	let sources = $state(null);
+	let sources = $state(was?.sources ?? null);
 	/** @type {any[]} */
-	let human = $state([]);
+	let human = $state(was?.human ?? []);
 	/** the ids of the sources being searched */
 	/** @type {string[]} */
-	let chosen = $state([]);
+	let chosen = $state(was?.chosen ?? []);
 	/** show only the sources whose texts come with real sections (headings), not just paragraphs */
-	let structuredOnly = $state(false);
+	let structuredOnly = $state(was?.structuredOnly ?? false);
 	/** leave out single chapters and parts of a work (for sources that list them) */
-	let wholeOnly = $state(false);
+	let wholeOnly = $state(was?.wholeOnly ?? false);
 	/** narrow the results of sources that know their texts' languages to one language ('' for any) */
-	let language = $state('');
+	let language = $state(was?.language ?? '');
 	/** each such source's languages, loaded when it is first ticked */
 	/** @type {Record<string, { language: string, texts: number }[]>} */
-	let languagesOf = $state({});
+	let languagesOf = $state(was?.languagesOf ?? {});
 	/** the ticked texts, in the order they were ticked */
 	/** @type {{ source: string, sourceName: string, id: string, title: string }[]} */
-	let picked = $state([]);
+	let picked = $state(was?.picked ?? []);
 	/** progress of a batch import: how many are done, or null when none is running */
 	/** @type {number | null} */
 	let batchDone = $state(null);
-	let query = $state('');
+	let query = $state(was?.query ?? '');
 	/** @type {{ source: string, sourceName: string, id: string, title: string, author: string | null, detail: string, url: string, tooBig?: boolean }[] | null} */
-	let results = $state(null);
+	let results = $state(was?.results ?? null);
 	let searching = $state(false);
 	/** the id of the result being downloaded */
 	let importing = $state('');
@@ -78,7 +83,7 @@
 	const pickedIndex = $derived(new Map(picked.map((p, i) => [`${p.source}\u0000${p.id}`, i])));
 	/** the sources a search goes to: ticked, shown, and switched on */
 	/** the sources the last search went to: the ticked sources filter its results, and a source ticked since has none until it is searched */
-	let searchedIds = $state(/** @type {string[]} */ ([]));
+	let searchedIds = $state(/** @type {string[]} */ (was?.searchedIds ?? []));
 	/** the results of the sources that are ticked and that the filter leaves shown */
 	const visible = $derived(results?.filter((r) => chosen.includes(r.source) && shown.some((s) => s.id === r.source)) ?? null);
 	const active = $derived(shown.filter((s) => s.available && chosen.includes(s.id)));
@@ -137,8 +142,12 @@
 		}
 	}
 
+	onDestroy(() => {
+		if (inline) searchMemory.outside = $state.snapshot({ sources, human, chosen, structuredOnly, wholeOnly, language, languagesOf, picked, query, results, searchedIds, showOthers });
+	});
+
 	/** the main pane shows the libraries exegeezer does not fetch from, in place of the search */
-	let showOthers = $state(false);
+	let showOthers = $state(was?.showOthers ?? false);
 
 	/** A plain click moves the choice to that source alone; cmd/ctrl+click adds or drops it from the choice (none is chosen to begin with, and the search waits until one is). @param {string} id @param {MouseEvent} e */
 	function toggleSource(id, e) {

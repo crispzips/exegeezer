@@ -29,8 +29,9 @@
         </p>
     {/if}
     {#if monocle.authed && doc.id && doc.standing.productionStatus === 'pre-import'}
-        <!-- a text found in an outside library, only being previewed: the one thing to do with it is claim it -->
-        <button onclick={whole.claim} class="shrink-0 rounded-md bg-accent px-3 py-1 text-sm font-medium text-on-accent hover:bg-accent/90">Claim text</button>
+        <!-- a text found in an outside library, only being previewed: claim it, or discard it and go back to the search -->
+        <button onclick={monocle.tabs.discardActive} class="shrink-0 rounded-md px-3 py-1 text-sm font-medium hover:bg-taupe2">Discard</button>
+        <button onclick={whole.claim} class="shrink-0 rounded-md bg-accent px-3 py-1 text-sm font-medium text-on-accent hover:bg-accent/90">Claim text?</button>
     {:else if monocle.authed && doc.id}
         {@const { access, repressible, held, visibility } = doc.standing}
         <!-- the whole-text menu: what it offers depends on what the user is to the text, and where the text stands -->

@@ -71,6 +71,8 @@ export class Tabs {
     /** the ids of the texts open in tabs that are only being previewed (pre-import, see textStatus.js): closing the tab throws them away
      * @type {Set<string>} */
     previews = new SvelteSet();
+    /** previews already shown once (each first opens in the tree view's indented tree, then keeps whatever view the user picks) */
+    shownPreviews = new Set();
 
     /** Throw away the text previewed in a tab that was closed without claiming it (the request outlives the page). @param {string} id */
     discard = (id) => {
@@ -256,8 +258,16 @@ export class Tabs {
             if (!closing) this.captureActive();
             this.activeKey = key;
             this.patch(key, { lastActive: ++this.clock });
-            if (saved) doc.apply(saved);
-            else {
+            if (saved) {
+                doc.apply(saved);
+                // a text being previewed first shows as the tree view's indented tree: its outline is what to judge before claiming it
+                if (saved.productionStatus === 'pre-import' && target.textId && !this.shownPreviews.has(target.textId)) {
+                    this.shownPreviews.add(target.textId);
+                    this.monocle.settings.treeLayout = 'indented';
+                    this.patch(key, { view: 'tree' });
+                    target.view = 'tree';
+                }
+            } else {
                 const items = /** @type {any[]} */ (target.items);
                 doc.id = target.textId;
                 doc.tessellation = null; // (a beadwork's tab is always read again, so never comes this way)

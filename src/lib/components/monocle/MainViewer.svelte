@@ -58,7 +58,7 @@
     {/if}
 {:else if settings.view === 'tree'}
     <!-- a picture of the text's structure: nothing in it is written or commented on; paragraphs clicked in it are read beside it -->
-    <TreeViewer paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" {editing} list={doc.items} onedit={editing ? edits.editParagraph : undefined} onrename={editing ? edits.renameSectionTitle : undefined} onmove={editing ? edits.moveTo : undefined} />
+    <TreeViewer previewing={doc.standing.productionStatus === 'pre-import' ? (doc.id ?? '') : ''} paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" {editing} list={doc.items} onedit={editing ? edits.editParagraph : undefined} onrename={editing ? edits.renameSectionTitle : undefined} onmove={editing ? edits.moveTo : undefined} />
 {:else if settings.view === 'raw'}
     <!-- the text's source, as Markdown or as JSON: to read and copy, or in writing mode to type into -->
     <RawViewer items={doc.items} format={settings.rawFormat} {editing} toc={settings.tocOpen} oncommit={editing ? doc.commit : undefined} />

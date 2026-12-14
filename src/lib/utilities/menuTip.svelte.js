@@ -14,6 +14,8 @@ class MenuTip {
 	/** the hovered button's horizontal centre and bottom edge (for tooltips placed below it) */
 	cx = $state(0);
 	bottom = $state(0);
+	/** the hovered thing's top edge (where a tooltip placed below goes instead when there is no room below it) */
+	top = $state(0);
 	/** 'left' of the button (the default, for the vertical menu) or 'below' it (set with `data-tip-place="below"`) */
 	place = $state('left');
 	/** @type {HTMLElement | null} */
@@ -102,6 +104,7 @@ export function tip(node, text) {
 		const box = node.getBoundingClientRect();
 		menuTip.cx = box.left + box.width / 2;
 		menuTip.bottom = box.bottom;
+		menuTip.top = box.top;
 		menuTip.place = node.dataset.tipPlace === 'below' ? 'below' : 'left';
 	}
 	function hide() {

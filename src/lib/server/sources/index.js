@@ -17,6 +17,7 @@ import * as suttacentral from './suttacentral.js';
 import * as kanripo from './kanripo.js';
 import * as gretil from './gretil.js';
 import * as gutenberg from './gutenberg.js';
+import * as standardEbooks from './standard-ebooks.js';
 import { englishFields } from '../english.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
@@ -32,7 +33,7 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 /** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, gutenberg };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, gutenberg, 'standard-ebooks': standardEbooks };
 
 /**
  * The sources, each with whether it can be used on this server right now.

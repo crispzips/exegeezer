@@ -7,12 +7,12 @@
 	 * @type {{
 	 *   rows: any[], shown: number, spec: import('#lib/listView.js').ListSpec<any>,
 	 *   view: import('#lib/listView.js').ListView, one: string, many: string, search: string,
-	 *   onback?: (tab: string) => void
+	 *   onback?: (tab: string) => void, side?: boolean
 	 * }}
 	 * (`one` and `many` name a row and rows; `search` says what the box looks in; `onback` leads back to the tab whose
-	 * count narrowed the list)
+	 * count narrowed the list; with `side`, the filters are left out, being in a menu at the side: see SideFilters)
 	 */
-	let { rows, shown, spec, view = $bindable(), one, many, search, onback } = $props();
+	let { rows, shown, spec, view = $bindable(), one, many, search, onback, side = false } = $props();
 
 	const narrowed = $derived(isNarrowed(view));
 	const set = (/** @type {string} */ key, /** @type {string} */ value) => (view.filters[key] = value);
@@ -25,7 +25,7 @@
 
 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
 	<input type="search" bind:value={view.query} aria-label={search} placeholder="{search}…" class="basis-full rounded-md px-2 py-1" />
-	{#each spec.filters as filter (filter.key)}
+	{#each side ? [] : spec.filters as filter (filter.key)}
 		{#if filter.kind === 'range' || filter.kind === 'dates'}
 			{@const dates = filter.kind === 'dates'}
 			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={filter.label}>

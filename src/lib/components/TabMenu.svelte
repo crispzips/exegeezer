@@ -1,6 +1,7 @@
-<!-- The tabs of the search, admin and profile pages: a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
+<!-- The tabs of the search, admin and profile pages (Exegeezer, on the search page, is the logo): a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
 <script>
 	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, Wind } from '@boxicons/svelte';
+	import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 
 	const icons = /** @type {Record<string, typeof Earth>} */ ({
@@ -14,6 +15,7 @@
 		Requests: EnvelopeAlt,
 		Circulation: Hurricane,
 		'Outside resources': Wind,
+		Exegeezer: LogoIcon,
 		Settings: Gear
 	});
 

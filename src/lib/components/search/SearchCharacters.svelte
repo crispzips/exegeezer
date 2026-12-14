@@ -2,6 +2,8 @@
 	import TagBubbles from '#lib/components/TagBubbles.svelte';
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import AdminTable from '#lib/components/admin/AdminTable.svelte';
+	import Datum from '#lib/components/Datum.svelte';
+	import { filterBy } from '#lib/listView.js';
 	import { ChessPawn, Scroll } from '@boxicons/svelte';
 
 	/**
@@ -15,10 +17,10 @@
 	 *     personae: { id: string, name: string }[], texts: { id: string, title: string }[]
 	 *   }[],
 	 *   view: import('#lib/listView.js').ListView, tagsOf: (id: string) => string[], tagName: (id: string) => string,
-	 *   credits: { attribution: string | null, licenseUrl: string | null }[], onback: (tab: string) => void
+	 *   credits: { attribution: string | null, licenseUrl: string | null }[], onback: (tab: string) => void, pageSize?: number, side?: boolean, narrow?: boolean
 	 * }}
 	 */
-	let { characters, view = $bindable(), tagsOf, tagName, credits, onback } = $props();
+	let { characters, view = $bindable(), tagsOf, tagName, credits, onback, pageSize, side = false, narrow = false } = $props();
 
 	/** @typedef {(typeof characters)[number]} Character */
 
@@ -39,6 +41,9 @@
 		]
 	});
 
+	/** with `narrow`, clicking a datum in a row narrows the table to the rows with the same */
+	const narrowBy = $derived(narrow ? (/** @type {string} */ key, /** @type {string | number} */ value) => filterBy(view, spec, key, value) : undefined);
+
 	/** @type {HTMLDialogElement | undefined} */
 	let dialog = $state();
 	let openId = $state('');
@@ -54,6 +59,8 @@
 	rows={characters}
 	{spec}
 	bind:view
+	{pageSize}
+	{side}
 	{onback}
 	columns={[
 		{ key: 'icon', label: '' },
@@ -77,9 +84,9 @@
 			<span class="block truncate font-medium text-dark">{c.name}</span>
 			{#if c.story}<span class="block truncate text-xs text-grey3">{c.story}</span>{/if}
 		</button>
-		<span class="min-w-0"><TagBubbles tags={c.tags} /></span>
-		<span class="text-right text-xs text-dark">{c.texts.length}</span>
-		<span class="text-right text-xs text-grey3">{day(c.createdAt)}</span>
+		<span class="min-w-0"><TagBubbles tags={c.tags} onpick={narrowBy && ((id) => narrowBy('tag', id))} /></span>
+		<Datum onfilter={narrowBy && (() => narrowBy('texts', c.texts.length))} label="{c.texts.length} texts appeared in" class="justify-self-end"><span class="text-right text-xs text-dark">{c.texts.length}</span></Datum>
+		<Datum onfilter={narrowBy && (() => narrowBy('created', c.createdAt))} label="created {day(c.createdAt)}" class="justify-self-end"><span class="text-right text-xs text-grey3">{day(c.createdAt)}</span></Datum>
 	{/snippet}
 	{#snippet after(/** @type {Character[]} */ shown)}
 		{#if shown.some((c) => c.tags.some((t) => t.global))}<div class="my-2"><TagCredits {credits} /></div>{/if}

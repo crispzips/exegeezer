@@ -1,3 +1,4 @@
+import { publicationYear } from '#lib/publicationYear.js';
 import { error } from '@sveltejs/kit';
 import { asc, count, desc, eq, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
@@ -35,7 +36,7 @@ export function requireAdmin(locals) {
 export async function everything(viewerId, { publicOnly = false } = {}) {
 	// every list of texts, and every count of them, comes from these rows
 	const rows = await db
-		.select({ id: text_.id, title: text_.title, type: text_.type, productionStatus: text_.productionStatus, visibility: text_.visibility, commentaryOn: text_.commentaryOn, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
+		.select({ id: text_.id, title: text_.title, titleEnglish: text_.titleEnglish, importedDetails: text_.importedDetails, type: text_.type, productionStatus: text_.productionStatus, visibility: text_.visibility, commentaryOn: text_.commentaryOn, createdAt: text_.createdAt, updatedAt: text_.updatedAt })
 		.from(text_)
 		.where(publicOnly ? eq(text_.visibility, 'public') : undefined)
 		.orderBy(desc(text_.updatedAt));
@@ -48,7 +49,7 @@ export async function everything(viewerId, { publicOnly = false } = {}) {
 	// whose each text may be said to be: never by way of a pseudonymous persona
 	const credits = /** @type {{ textId: string, userId: string }[]} */ ([...(await db.execute(sql`select c.text_id as "textId", c.user_id as "userId" from ${CREDITED} c`))]);
 	const creditedTo = Map.groupBy(credits, (c) => c.textId);
-	const texts = rows.map(({ commentaryOn, ...t }) => {
+	const texts = rows.map(({ commentaryOn, importedDetails, ...t }) => {
 		const referent = commentaryOn ? byId.get(commentaryOn) : undefined;
 		return {
 			...t,
@@ -56,13 +57,16 @@ export async function everything(viewerId, { publicOnly = false } = {}) {
 			updatedAt: t.updatedAt.toISOString(),
 			author: named.get(t.id)?.map((a) => a.name).join(', ') || null,
 			authors: named.get(t.id)?.map((a) => a.name) ?? [],
+			authorsEnglish: named.get(t.id)?.map((a) => a.nameEnglish) ?? [],
+			// the year it was published, where its import's details say (null where they do not)
+			year: publicationYear(importedDetails),
 			userIds: creditedTo.get(t.id)?.map((c) => c.userId) ?? [],
 			tags: textTags.get(t.id) ?? [],
 			commented: commented.has(t.id),
 			open: open.has(t.id),
 			...(referent
 				? {
-						referent: { kind: /** @type {'text' | 'commentary'} */ (referent.type === 'commentary' ? 'commentary' : 'text'), title: referent.title },
+						referent: { kind: /** @type {'text' | 'commentary'} */ (referent.type === 'commentary' ? 'commentary' : 'text'), title: referent.title, titleEnglish: referent.titleEnglish },
 						comments: comments.get(t.id) ?? 0
 					}
 				: {})
@@ -85,6 +89,7 @@ export async function everything(viewerId, { publicOnly = false } = {}) {
 		return {
 			id: p.id,
 			name: self?.userName || p.name,
+			nameEnglish: self ? null : p.nameEnglish,
 			description: p.description,
 			image: p.image,
 			pseudonymous: p.pseudonymous && !self,
@@ -93,7 +98,7 @@ export async function everything(viewerId, { publicOnly = false } = {}) {
 			// the author of a published, public text, so it can't be deleted
 			locked: written.some((t) => isPermanent(t)),
 			tags: personaTags.get(p.id) ?? [],
-			texts: written.map(({ id, title, type, productionStatus, visibility, open }) => ({ id, title, type, productionStatus, visibility, open }))
+			texts: written.map(({ id, title, titleEnglish, type, productionStatus, visibility, open }) => ({ id, title, titleEnglish, type, productionStatus, visibility, open }))
 		};
 	});
 

@@ -2,6 +2,8 @@
 	import TagBubbles from '#lib/components/TagBubbles.svelte';
 	import TagCredits from '#lib/components/TagCredits.svelte';
 	import AdminTable from './AdminTable.svelte';
+	import Datum from '#lib/components/Datum.svelte';
+	import { filterBy } from '#lib/listView.js';
 	import { Feather, Scroll, MessageCircleReply } from '@boxicons/svelte';
 
 	/**
@@ -15,10 +17,10 @@
 	 *     texts: { id: string, title: string, type: string, productionStatus: string, visibility: string, open: boolean }[]
 	 *   }[],
 	 *   view: import('#lib/listView.js').ListView, searchHelp?: string, tagsOf: (id: string) => string[], tagName: (id: string) => string,
-	 *   credits: { attribution: string | null, licenseUrl: string | null }[], onback: (tab: string) => void
+	 *   credits: { attribution: string | null, licenseUrl: string | null }[], onback: (tab: string) => void, pageSize?: number, side?: boolean, narrow?: boolean
 	 * }}
 	 */
-	let { personae, view = $bindable(), searchHelp, tagsOf, tagName, credits, onback } = $props();
+	let { personae, view = $bindable(), searchHelp, tagsOf, tagName, credits, onback, pageSize, side = false, narrow = false } = $props();
 
 	/** @typedef {(typeof personae)[number]} Persona */
 	const note = (/** @type {Persona} */ pa) => (pa.isSelf ? 'default' : pa.locked ? 'in use' : '');
@@ -46,6 +48,9 @@
 		]
 	});
 
+	/** with `narrow`, clicking a datum in a row narrows the table to the rows with the same */
+	const narrowBy = $derived(narrow ? (/** @type {string} */ key, /** @type {string | number} */ value) => filterBy(view, spec, key, value) : undefined);
+
 	/** @type {HTMLDialogElement | undefined} */
 	let dialog = $state();
 	let openId = $state('');
@@ -62,6 +67,8 @@
 	{spec}
 	bind:view
 	{onback}
+	{pageSize}
+	{side}
 	columns={[
 		{ key: 'icon', label: '' },
 		{ key: 'name', label: 'Name' },
@@ -87,11 +94,11 @@
 			<span class="block truncate font-medium text-dark">{pa.name}</span>
 			{#if pa.description}<span class="block truncate text-xs text-grey3">{pa.description}</span>{/if}
 		</button>
-		<span class="min-w-0"><TagBubbles tags={pa.tags} /></span>
-		<span class="text-right text-xs text-dark">{pa.texts.length}</span>
-		<span class="text-xs text-grey3">{yes(pa.pseudonymous)}</span>
-		<span class="text-right text-xs text-grey3">{day(pa.createdAt)}</span>
-		<span class="text-right text-xs text-grey3">{note(pa)}</span>
+		<span class="min-w-0"><TagBubbles tags={pa.tags} onpick={narrowBy && ((id) => narrowBy('tag', id))} /></span>
+		<Datum onfilter={narrowBy && (() => narrowBy('texts', pa.texts.length))} label="{pa.texts.length} texts authored" class="justify-self-end"><span class="text-right text-xs text-dark">{pa.texts.length}</span></Datum>
+		<Datum onfilter={narrowBy && (() => narrowBy('pseudonymous', yes(pa.pseudonymous)))} label="pseudonymous {yes(pa.pseudonymous)}" class="justify-self-start"><span class="text-xs text-grey3">{yes(pa.pseudonymous)}</span></Datum>
+		<Datum onfilter={narrowBy && (() => narrowBy('created', pa.createdAt))} label="created {day(pa.createdAt)}" class="justify-self-end"><span class="text-right text-xs text-grey3">{day(pa.createdAt)}</span></Datum>
+		<Datum onfilter={narrowBy && note(pa) ? () => narrowBy(pa.isSelf ? 'default' : 'inUse', 'Yes') : undefined} label="{note(pa)}" class="justify-self-end"><span class="text-right text-xs text-grey3">{note(pa)}</span></Datum>
 	{/snippet}
 	{#snippet after(/** @type {Persona[]} */ shown)}
 		<!-- the global tag sets' credit, under a list that shows any of their tags -->

@@ -7,6 +7,7 @@
 	import AdminPersonae from '#lib/components/admin/AdminPersonae.svelte';
 	import AdminTextModal from '#lib/components/admin/AdminTextModal.svelte';
 	import { freshView, narrowedTo } from '#lib/listView.js';
+	import { textInEnglish, personaInEnglish } from '#lib/english.js';
 	import { freshTagView } from '#lib/tagList.js';
 	import { Binocular } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -25,12 +26,25 @@
 		Personae: 'search-personae',
 		Characters: 'search-characters',
 		Tags: 'search-tags',
-		'Outside resources': 'search-outside'
+		'Outside resources': 'search-outside',
+		Exegeezer: 'search'
 	};
-	const tabs = ['Outside resources', 'Texts', 'Commentaries', 'Personae', 'Characters', 'Tags'];
+	/** the tabs along the top: outside libraries, and Exegeezer (the logo), which holds the tables of what is on exegeezer itself */
+	const topTabs = ['Outside resources', 'Exegeezer'];
+	/** the tables inside Exegeezer show this many rows to a page */
+	const PAGE = 50;
+	const innerTabs = ['Texts', 'Commentaries', 'Personae', 'Characters', 'Tags'];
+	const tabs = ['Outside resources', ...innerTabs];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Outside resources';
 	let tab = $state(tabFor(page.url));
+	/** the top tab showing: every table is inside Exegeezer */
+	const top = $derived(tab === 'Outside resources' ? 'Outside resources' : 'Exegeezer');
+	/** the Exegeezer tab opens on the table last used there */
+	let lastInner = $state(tabFor(page.url) === 'Outside resources' ? 'Texts' : tabFor(page.url));
+	$effect(() => {
+		if (tab !== 'Outside resources') lastInner = tab;
+	});
 	/** how each table is searched, filtered and sorted; it outlasts a visit to another tab */
 	let views = $state({
 		texts: freshView(),
@@ -68,8 +82,11 @@
 	}
 
 	// commentaries are texts too, but are listed in their own tab only
-	const originals = $derived(data.texts.filter((t) => t.type !== 'commentary'));
-	const commentaries = $derived(data.texts.filter((t) => t.type === 'commentary'));
+	// (a title or name in another language shows with its English after it, in parentheses)
+	const listedTexts = $derived(data.texts.map(textInEnglish));
+	const listedPersonae = $derived(data.personae.map(personaInEnglish));
+	const originals = $derived(listedTexts.filter((t) => t.type !== 'commentary'));
+	const commentaries = $derived(listedTexts.filter((t) => t.type === 'commentary'));
 	/** for each text, persona and character, the ids of the tags it is on (as the Tags tab counts them) */
 	const onWork = $derived(
 		Map.groupBy(
@@ -90,6 +107,7 @@
 	}
 	/** choosing a tab shows a table that a count had narrowed whole again, as on the profile (other tables stay as set) */
 	function choose(/** @type {string} */ next) {
+		if (next === 'Exegeezer') next = lastInner;
 		for (const what of /** @type {const} */ (['texts', 'commentaries', 'personae'])) {
 			if (views[what].from) views[what] = { ...freshView(), sort: views[what].sort, down: views[what].down };
 		}
@@ -102,28 +120,33 @@
 <main class="flex min-h-screen w-full flex-col p-3">
 	<div class="flex-1 rounded-2xl border border-taupe3 bg-taupe1 p-6 shadow-md">
 		<div class="mb-5 flex items-center gap-3">
-			<!-- the page's heading, left of the menu and larger than its icons -->
-			<h1 class="m-0 inline-flex text-dark"><span use:tip={'Search'} data-tip-place="below" class="inline-flex items-center"><Binocular width={44} height={44} aria-hidden="true" /></span></h1>
 			<div class="[&>[role=tablist]]:mb-0">
-				<TabMenu label="Search sections" {tabs} {tab} help={helpSections} onchoose={choose} />
+				<TabMenu label="Search sections" tabs={topTabs} tab={top} help={helpSections} onchoose={choose} />
 			</div>
+			<!-- the page's heading, right of the menu, at the top right and larger than its icons -->
+			<h1 class="m-0 ml-auto inline-flex text-dark"><span use:tip={'Search'} data-tip-place="below" class="inline-flex items-center"><Binocular width={44} height={44} aria-hidden="true" /></span></h1>
 		</div>
 
-		<div role="tabpanel" id="panel-{tab.replaceAll(' ', '-')}" aria-labelledby="tab-{tab.replaceAll(' ', '-')}">
+		<div role="tabpanel" id="panel-{top}" aria-labelledby="tab-{top}">
+			{#if top === 'Exegeezer'}
+				<TabMenu label="Exegeezer sections" tabs={innerTabs} {tab} help={helpSections} onchoose={choose} />
+			{/if}
+			<div role="tabpanel" id="panel-{tab.replaceAll(' ', '-')}" aria-labelledby="tab-{tab.replaceAll(' ', '-')}" class="contents">
 			{#if tab === 'Outside resources'}
 				{#if previewProblem}<p role="alert" class="mb-3 text-sm text-red-700">{previewProblem}</p>{/if}
 				<OpenSourcesDialog inline unready={noRoom} onchoose={preview} />
 			{:else if tab === 'Texts'}
-				<AdminTexts searchHelp="Search exegeezer texts by title, author, or tag" texts={originals} bind:view={views.texts} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
+				<AdminTexts pageSize={PAGE} side narrow searchHelp="Search exegeezer texts by title, author, or tag" texts={originals} bind:view={views.texts} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
 			{:else if tab === 'Commentaries'}
-				<AdminTexts glosses searchHelp="Search exegeezer commentaries by title, author, or tag" texts={commentaries} bind:view={views.commentaries} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
+				<AdminTexts glosses pageSize={PAGE} side narrow searchHelp="Search exegeezer commentaries by title, author, or tag" texts={commentaries} bind:view={views.commentaries} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
 			{:else if tab === 'Personae'}
-				<AdminPersonae searchHelp="Search exegeezer personae by name, description, or tag" personae={data.personae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
+				<AdminPersonae pageSize={PAGE} side narrow searchHelp="Search exegeezer personae by name, description, or tag" personae={listedPersonae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Characters'}
-				<SearchCharacters characters={data.characters} bind:view={views.characters} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
+				<SearchCharacters pageSize={PAGE} side narrow characters={data.characters} bind:view={views.characters} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Tags'}
-				<TagsPane everyone="public" tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={(what, id) => show(what, 'tag', id, 'Tags')} characters />
+				<TagsPane pageSize={PAGE} side narrow everyone="public" tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={(what, id) => show(what, 'tag', id, 'Tags')} characters />
 			{/if}
+			</div>
 		</div>
 	</div>
 </main>

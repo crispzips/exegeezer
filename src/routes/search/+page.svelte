@@ -8,7 +8,7 @@
 	import AdminTextModal from '#lib/components/admin/AdminTextModal.svelte';
 	import { freshView, narrowedTo } from '#lib/listView.js';
 	import { freshTagView } from '#lib/tagList.js';
-	import { Key, Binocular } from '@boxicons/svelte';
+	import { Binocular } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import TabMenu from '#lib/components/TabMenu.svelte';
 	import OpenSourcesDialog from '#lib/components/OpenSourcesDialog.svelte';
@@ -99,30 +99,26 @@
 
 <svelte:head><title>Search · Exegeezer</title></svelte:head>
 
-<main class="mx-auto w-full max-w-5xl px-6 py-10">
-	<div class="rounded-2xl border border-taupe3 bg-taupe1 p-8 shadow-md">
-		<div class="mb-6 flex items-start gap-3">
-			<!-- the header follows the menu symbolism (Settings > Appearance): its icon, its word, or both -->
-			<h1 data-menu="row" style="--label-size: var(--text-2xl)" class="min-w-0 flex-1 px-2 py-1 text-2xl font-semibold text-dark">
-				<span use:tip={'Search'} data-tip-place="below" class="inline-flex items-center"><Binocular width={28} height={28} aria-hidden="true" /></span>
-			</h1>
-			<form method="post" action="/logout" class="shrink-0">
-				<button class="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent/90"><Key width={18} height={18} class="shrink-0 text-inherit!" aria-hidden="true" />Sign out</button>
-			</form>
+<main class="flex min-h-screen w-full flex-col p-3">
+	<div class="flex-1 rounded-2xl border border-taupe3 bg-taupe1 p-6 shadow-md">
+		<div class="mb-5 flex items-center gap-3">
+			<!-- the page's heading, left of the menu and larger than its icons -->
+			<h1 class="m-0 inline-flex text-dark"><span use:tip={'Search'} data-tip-place="below" class="inline-flex items-center"><Binocular width={44} height={44} aria-hidden="true" /></span></h1>
+			<div class="[&>[role=tablist]]:mb-0">
+				<TabMenu label="Search sections" {tabs} {tab} help={helpSections} onchoose={choose} />
+			</div>
 		</div>
-
-		<TabMenu label="Search sections" {tabs} {tab} help={helpSections} onchoose={choose} />
 
 		<div role="tabpanel" id="panel-{tab.replaceAll(' ', '-')}" aria-labelledby="tab-{tab.replaceAll(' ', '-')}">
 			{#if tab === 'Outside resources'}
 				{#if previewProblem}<p role="alert" class="mb-3 text-sm text-red-700">{previewProblem}</p>{/if}
 				<OpenSourcesDialog inline unready={noRoom} onchoose={preview} />
 			{:else if tab === 'Texts'}
-				<AdminTexts texts={originals} bind:view={views.texts} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
+				<AdminTexts searchHelp="Search exegeezer texts by title, author, or tag" texts={originals} bind:view={views.texts} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
 			{:else if tab === 'Commentaries'}
-				<AdminTexts glosses texts={commentaries} bind:view={views.commentaries} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
+				<AdminTexts glosses searchHelp="Search exegeezer commentaries by title, author, or tag" texts={commentaries} bind:view={views.commentaries} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
 			{:else if tab === 'Personae'}
-				<AdminPersonae personae={data.personae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
+				<AdminPersonae searchHelp="Search exegeezer personae by name, description, or tag" personae={data.personae} bind:view={views.personae} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Characters'}
 				<SearchCharacters characters={data.characters} bind:view={views.characters} {tagsOf} {tagName} credits={data.tagCredits} onback={choose} />
 			{:else if tab === 'Tags'}

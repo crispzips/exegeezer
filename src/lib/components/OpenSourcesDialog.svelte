@@ -105,10 +105,9 @@
 		}
 	}
 
-	/** After the "structured only" filter changes: ticked sources it hides are dropped; if none is left, the first one shown is ticked. */
+	/** After the "structured only" filter changes: ticked sources it hides are dropped (none is ticked in their place). */
 	function refit() {
 		chosen = chosen.filter((id) => shown.some((s) => s.id === id));
-		if (!chosen.length) chosen = shown.filter((s) => s.available).slice(0, 1).map((s) => s.id);
 		message = '';
 		notice = '';
 	}
@@ -131,7 +130,7 @@
 			const data = await res.json();
 			sources = data.open;
 			human = data.human;
-			chosen = sources?.filter((s) => s.available).slice(0, 1).map((s) => s.id) ?? [];
+			chosen = [];
 		} catch {
 			sources = [];
 			message = 'Could not load the list of sources.';
@@ -141,12 +140,12 @@
 	/** the main pane shows the libraries exegeezer does not fetch from, in place of the search */
 	let showOthers = $state(false);
 
-	/** A plain click moves the choice to that source alone; cmd/ctrl+click adds or drops it from the choice (one always stays chosen). @param {string} id @param {MouseEvent} e */
+	/** A plain click moves the choice to that source alone; cmd/ctrl+click adds or drops it from the choice (none is chosen to begin with, and the search waits until one is). @param {string} id @param {MouseEvent} e */
 	function toggleSource(id, e) {
 		showOthers = false;
 		if (e.metaKey || e.ctrlKey) {
 			if (chosen.includes(id)) {
-				if (chosen.length > 1) chosen = chosen.filter((c) => c !== id);
+				chosen = chosen.filter((c) => c !== id);
 			} else chosen = [...chosen, id];
 		} else chosen = [id];
 		message = '';
@@ -412,13 +411,15 @@
 				</tbody>
 			</table>
 		{/if}
-		{#if active.length}
-			<div aria-hidden="true" class="wisp mt-4"></div>
-			<form onsubmit={search} class="mt-4 flex shrink-0 gap-3">
-				<input type="search" bind:value={query} placeholder={active.length === 1 ? active[0].searchHint : 'Title, author or topic'} aria-label="Search {active.map((a) => a.name).join(', ')}" class="min-w-0 flex-1 rounded-md px-3 py-2 text-base" />
-				<IconButton type="submit" icon={Search} variant="primary" label="Search" disabled={searching || !query.trim()} />
-			</form>
+		{#if !active.length}
+			<!-- no source is chosen at first: the search is there but inactive until one is -->
+			<p class="shrink-0 text-base text-taupe4">Choose a source from the list to search it. Hold cmd or ctrl to choose several.</p>
 		{/if}
+		<div aria-hidden="true" class="wisp mt-4"></div>
+		<form onsubmit={search} class="mt-4 flex shrink-0 gap-3">
+			<input type="search" bind:value={query} disabled={!active.length} placeholder={active.length === 1 ? active[0].searchHint : active.length ? 'Title, author or topic' : 'Choose a source first'} aria-label={active.length ? `Search ${active.map((a) => a.name).join(', ')}` : 'Search (choose a source first)'} class="min-w-0 flex-1 rounded-md px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50" />
+			<IconButton type="submit" icon={Search} variant="primary" label="Search" disabled={!active.length || searching || !query.trim()} />
+		</form>
 		{#if byLanguage.length && languageChoices.length}
 			<label class="mt-3 flex shrink-0 flex-wrap items-center gap-2 text-sm">
 				Language ({byLanguage.map((s) => s.name).join(', ')})
@@ -427,9 +428,6 @@
 					{#each languageChoices as l (l.language)}<option value={l.language}>{l.language} ({l.texts.toLocaleString('en-US')})</option>{/each}
 				</select>
 			</label>
-		{/if}
-		{#if !active.length}
-			<p class="mt-3 text-sm text-taupe4">Choose a source to search.</p>
 		{/if}
 	{/if}
 

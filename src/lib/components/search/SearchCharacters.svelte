@@ -68,7 +68,7 @@
 	onselect={(c) => open(c.id)}
 	one="character"
 	many="characters"
-	search="Search characters by name, story, tag or text"
+	search="Search exegeezer characters by name, story, tag, or text"
 	none="There are no characters in public texts yet."
 >
 	{#snippet row(/** @type {Character} */ c)}

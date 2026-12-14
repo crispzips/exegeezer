@@ -286,23 +286,24 @@ export const OPEN_SOURCES = [
 		homepage: 'https://standardebooks.org/',
 		policy: { label: 'Robots rules', url: 'https://standardebooks.org/robots.txt' },
 		docs: 'https://github.com/standardebooks'
-	}
-];
-
-/** @type {HumanSource[]} */
-export const HUMAN_SOURCES = [
+	},
 	{
 		id: 'hathitrust',
 		name: 'HathiTrust Digital Library',
 		kind: 'Scanned library books',
 		description:
-			'A very large collection of digitised library books, with many public-domain volumes.',
-		why: 'The Data API that served page text was retired in 2024. Text is available as datasets for researchers, on request.',
+			'About seven million public-domain volumes scanned from the shelves of research libraries, in many languages. Search a title or author, or a HathiTrust id like “uc1.b3090”. The search runs over a catalogue built from HathiTrust’s own Hathifiles, public domain everywhere only (volumes public domain in the United States alone are left out); one result is one volume, with its volume number where it has one. Each result links to its page on HathiTrust to read there. Importing the text is not possible yet: HathiTrust retired its Data API in 2024.',
+		brief: 'About seven million public-domain library volumes; search, then read on HathiTrust.',
+		searchHint: 'A title or author (austen, critique of pure reason), or an id',
 		homepage: 'https://www.hathitrust.org/',
-		instructions: [
-			{ label: 'Datasets for researchers', url: 'https://www.hathitrust.org/datasets' }
-		]
-	},
+		policy: { label: 'Copyright and access', url: 'https://www.hathitrust.org/copyright' },
+		docs: 'https://www.hathitrust.org/hathifiles',
+		byLanguage: true
+	}
+];
+
+/** @type {HumanSource[]} */
+export const HUMAN_SOURCES = [
 	{
 		id: 'dpla',
 		name: 'Digital Public Library of America',

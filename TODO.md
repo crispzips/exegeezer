@@ -64,5 +64,5 @@
 - [ ] feature/the-exegeezer-search-tab
 - [x] feature/project-gutenburg-catalogue
 - [x] feature/standard-ebooks-catalogue
-- [ ] feature/hathi-catalogue
+- [x] feature/hathi-catalogue
 - [ ] feature/dpla-catalogue

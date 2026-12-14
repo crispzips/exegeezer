@@ -1,6 +1,6 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { onMount, untrack } from 'svelte';
-import { replaceState } from '$app/navigation';
+import { goto, replaceState } from '$app/navigation';
 import { page } from '$app/state';
 import { EXAMPLE_ITEMS, EXAMPLE_TITLE } from '#lib/exampleText.js';
 import { History } from '#lib/utilities/history.svelte.js';
@@ -340,7 +340,15 @@ export class Tabs {
         if (key === this.activeKey) {
             if (!(await this.flushActive())) return;
         } else if (isDirty(t) && !confirm('This text has changes that could not be saved. Close it anyway?')) return;
-        this.remove(key);
+        // closing a preview throws the text away, and the user goes back to the search it came from
+        const previewed = !!t.textId && this.previews.has(t.textId);
+        await this.remove(key);
+        if (previewed) await goto('/search');
+    };
+
+    /** Throw away the text being previewed in the active tab and go back to the search. */
+    discardActive = async () => {
+        if (this.activeKey) await this.close(this.activeKey);
     };
 
     /** Take a tab out of the strip and open its neighbour (the most recently active one), or an empty tab if it was the last. @param {string} key */

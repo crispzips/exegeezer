@@ -34,11 +34,14 @@ export class SourceError extends Error {
 /**
  * Fetch from a source, with a time limit and a size limit.
  * @param {string} url
- * @param {{ as?: 'json' | 'text', timeoutMs?: number, maxBytes?: number, label?: string }} [options]
+ * @param {{ as?: 'json' | 'text', timeoutMs?: number, maxBytes?: number, label?: string, range?: [number, number] }} [options]
  * @returns {Promise<any>}
  */
-export async function fetchSource(url, { as = 'json', timeoutMs = 20000, maxBytes = 12_000_000, label = 'The source' } = {}) {
+export async function fetchSource(url, { as = 'json', timeoutMs = 20000, maxBytes = 12_000_000, label = 'The source', range } = {}) {
+	/** @type {Record<string, string>} */
 	const headers = { 'User-Agent': await getUserAgent(), Accept: as === 'json' ? 'application/json' : 'text/plain, text/html;q=0.8, */*;q=0.5' };
+	// a byte range of the file (first, last inclusive), for one part of a very large text
+	if (range) headers.Range = `bytes=${range[0]}-${range[1]}`;
 	let res;
 	// one polite retry when the source says to slow down, or stumbles (some answer 500 now and then)
 	for (let attempt = 0; attempt < 2; attempt++) {

@@ -14,7 +14,7 @@ import { OPEN_SOURCES } from '#lib/server/sources/catalog.js';
  */
 
 /** the corpora with a catalogue to list authors from (source id → the adapter's `catalogAuthors`) */
-export const CORPORA = /** @type {const} */ (['perseus', 'openiti', 'suttacentral', 'kanripo', 'gretil']);
+export const CORPORA = /** @type {const} */ (['perseus', 'openiti', 'suttacentral', 'kanripo', 'gretil', 'sarit']);
 
 /** @typedef {{ author: string, authorYears?: string, authorEnglish?: string, language?: string, matchYears?: string, qid?: string }} Record */
 

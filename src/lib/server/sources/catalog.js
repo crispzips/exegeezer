@@ -251,7 +251,7 @@ export const OPEN_SOURCES = [
 		name: 'GRETIL',
 		kind: 'Sanskrit texts in transliteration: Vedas, epics, Purāṇas, kāvya, śāstra, philosophy',
 		description:
-			'The Göttingen Register of Electronic Texts in Indian Languages: about 800 Sanskrit texts in IAST transliteration (a few in Tibetan and Tamil), among them the Ṛgveda, the Upaniṣads, the Rāmāyaṇa, the Manusmṛti, the Bhagavadgītā with commentaries, Kālidāsa, Śaṅkara, Nāgārjuna and Abhinavagupta. Search a title or author without diacritics (“manu”, “kalidasa”, “upanisad”), a category (“Vedanta”, “Purana”, “Kavya”) or the person who input the text. A text is imported whole, with its headings; verses are one paragraph each, lines joined with “ / ”; page marks, notes and variant readings are left out. Non-commercial only (CC BY-NC-SA 4.0), and a few files carry further notices, which are kept with the text. Not included yet: the texts GRETIL has only as old HTML (the Mahābhārata among them).',
+			'The Göttingen Register of Electronic Texts in Indian Languages: about 800 Sanskrit texts in IAST transliteration (a few in Tibetan and Tamil), among them the Ṛgveda, the Upaniṣads, the Rāmāyaṇa, the Manusmṛti, the Bhagavadgītā with commentaries, Kālidāsa, Śaṅkara, Nāgārjuna and Abhinavagupta. Search a title or author without diacritics (“manu”, “kalidasa”, “upanisad”), a category (“Vedanta”, “Purana”, “Kavya”) or the person who input the text. A text is imported whole, with its headings; verses are one paragraph each, lines joined with “ / ”; page marks, notes and variant readings are left out. Non-commercial only (CC BY-NC-SA 4.0), and a few files carry further notices, which are kept with the text. Not included: the texts GRETIL has only as old HTML (the Mahābhārata is in SARIT instead).',
 		brief: 'About 800 Sanskrit texts in IAST transliteration: Vedas, epics, Purāṇas, philosophy.',
 		searchHint: 'A title or author without diacritics (manu, kalidasa), or a category (Vedanta, Purana)',
 		homepage: 'https://gretil.sub.uni-goettingen.de/gretil.html',
@@ -260,6 +260,22 @@ export const OPEN_SOURCES = [
 			url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
 		},
 		docs: 'https://github.com/ambuda-org/gretil',
+		structured: true
+	},
+	{
+		id: 'sarit',
+		name: 'SARIT',
+		kind: 'Sanskrit texts as TEI: the Mahābhārata, Purāṇas, śāstra, Nyāya and Buddhist philosophy, Āyurveda',
+		description:
+			'Search and Retrieval of Indic Texts: about 85 Sanskrit texts prepared as TEI editions, among them the Mahābhārata (the Southern recension, in Devanagari, imported one parvan at a time), the Brahmapurāṇa and Skandapurāṇa, the Manusmṛti and Nāradasmṛti, the Arthaśāstra, the Carakasaṃhitā, Suśrutasaṃhitā and Aṣṭāṅgahṛdayasaṃhitā, and the Nyāya and Buddhist epistemology texts of Dharmakīrti, Śāntarakṣita, Jitāri and others. Some are in IAST transliteration, many in Devanagari. Search a title, author or the person who prepared the text, without diacritics (“mahabharata”, “manu”, “dharmakirti”). A text is imported whole, with its headings; verses are one paragraph each, lines joined with “ / ”; page marks, notes and variant readings are left out. Almost all files are CC BY-SA 3.0 or 4.0, which allows commercial use; a few state no licence, and say so in their rights note.',
+		brief: 'About 85 Sanskrit TEI texts, mostly CC BY-SA: the Mahābhārata, Purāṇas, śāstra.',
+		searchHint: 'A title or author without diacritics (mahabharata, manu, dharmakirti)',
+		homepage: 'https://sarit.indology.info/',
+		policy: {
+			label: 'Licence (mostly CC BY-SA 3.0 or 4.0)',
+			url: 'https://creativecommons.org/licenses/by-sa/4.0/'
+		},
+		docs: 'https://github.com/sarit/SARIT-corpus',
 		structured: true
 	},
 	{

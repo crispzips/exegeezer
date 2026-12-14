@@ -170,6 +170,59 @@ export function readHeader(xml) {
 	};
 }
 
+const KANDAS = ['', 'Bāla', 'Ayodhyā', 'Araṇya', 'Kiṣkindhā', 'Sundara', 'Yuddha', 'Uttara'];
+
+/**
+ * The Rāmāyaṇa files mark their sargas (chapters) only in the verses' ids (`R_1.001.001` is kāṇḍa 1, sarga 1, verse 1), with no
+ * division or heading, so the kāṇḍas and sargas are put in as divisions with headings of their own; any other text is left as it is.
+ * @param {string} src the text part of a file
+ */
+export function addSargas(src) {
+	const verse = /<lg xml:id="(?:R_|Ram_)(\d)[.,](\d+)\.\d+[^"]*"/;
+	if (!verse.test(src)) return src;
+	const hasKandas = /<div type="kāṇḍa"/.test(src);
+	let kanda = '';
+	let sarga = '';
+	let sargaOpen = false;
+	let kandaOpen = false;
+	const closeSarga = () => {
+		const c = sargaOpen ? '</div>' : '';
+		sargaOpen = false;
+		return c;
+	};
+	const kandaHead = (/** @type {string} */ k) => `<head>Kāṇḍa ${k}: ${KANDAS[Number(k)] ?? ''}</head>`;
+	const out = src.replace(
+		/<div type="kāṇḍa" n="(\d)">|<lg xml:id="(?:R_|Ram_)(\d)[.,](\d+)\.\d+[^"]*"|<\/div>/g,
+		(m, divKanda, k, sargaNo) => {
+			if (divKanda) {
+				const c = closeSarga();
+				sarga = '';
+				kanda = divKanda;
+				return `${c}${m}${kandaHead(divKanda)}`;
+			}
+			if (k) {
+				let pre = '';
+				if (k !== kanda && !hasKandas) {
+					pre += closeSarga() + (kandaOpen ? '</div>' : '');
+					pre += `<div type="kāṇḍa" n="${k}">${kandaHead(k)}`;
+					kandaOpen = true;
+					kanda = k;
+					sarga = '';
+				}
+				if (sargaNo !== sarga) {
+					pre += `${closeSarga()}<div type="sarga" n="${Number(sargaNo)}"><head>Sarga ${Number(sargaNo)}</head>`;
+					sargaOpen = true;
+					sarga = sargaNo;
+				}
+				return pre + m;
+			}
+			// the end of a kāṇḍa: its last sarga ends with it
+			return closeSarga() + m;
+		}
+	);
+	return out.replace(/<\/body>/, `${closeSarga()}${kandaOpen ? '</div>' : ''}</body>`);
+}
+
 /**
  * A GRETIL TEI file as Markdown: `div`s and `head`s become headings (by how deep the `div`s go), `p` paragraphs, and the lines of a
  * verse (`lg`) one paragraph, joined with " / ". Left out: the header, page and line marks and notes (`note`: page numbers, and a
@@ -181,7 +234,7 @@ export function readHeader(xml) {
  */
 export function convertTei(xml, title = '') {
 	const start = xml.search(/<text[\s>]/);
-	let src = start < 0 ? xml : xml.slice(start);
+	let src = addSargas(start < 0 ? xml : xml.slice(start));
 	// some files set a whole text as one paragraph of lines: keep the line ends to cut it at later
 	src = src.replace(/<p\b[^>]*>[\s\S]*?<\/p>/g, (p) => p.replace(/\s*\n\s*/g, LINE_BREAK));
 	const accents = /<orig\b/.test(src);

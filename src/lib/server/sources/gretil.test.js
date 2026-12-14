@@ -75,3 +75,20 @@ test('search finds a text by its title, author or category without the diacritic
 	assert.ok((await search('Ṛgveda')).some((r) => r.id === 'sa_Rgveda-edAufrecht'));
 	assert.deepEqual(await search('xyzzyqq'), []);
 });
+
+test('the Rāmāyaṇa’s sargas, marked only in the verse ids, become headings under their kāṇḍa', () => {
+	const lg = (/** @type {string} */ id) => `<lg xml:id="R_${id}"><l>a${id}</l><l>b</l></lg>`;
+	const xml = tei(
+		`<div type="kāṇḍa" n="1">${lg('1.001.001')}${lg('1.001.002')}${lg('1.002.001')}</div><div type="kāṇḍa" n="2">${lg('2.001.001')}</div>`
+	);
+	assert.equal(
+		convertTei(xml).body,
+		'# Kāṇḍa 1: Bāla\n\n## Sarga 1\n\na1.001.001 / b\n\na1.001.002 / b\n\n## Sarga 2\n\na1.002.001 / b\n\n# Kāṇḍa 2: Ayodhyā\n\n## Sarga 1\n\na2.001.001 / b'
+	);
+});
+
+test('a Rāmāyaṇa file with no kāṇḍa divisions gets them from the ids too', () => {
+	const lg = (/** @type {string} */ id) => `<lg xml:id="Ram_${id}"><l>x${id}</l></lg>`;
+	const { body } = convertTei(tei(`${lg('2,1.1')}${lg('2,1.2')}${lg('3,1.1')}`));
+	assert.equal(body, '# Kāṇḍa 2: Ayodhyā\n\n## Sarga 1\n\nx2,1.1\n\nx2,1.2\n\n# Kāṇḍa 3: Araṇya\n\n## Sarga 1\n\nx3,1.1');
+});

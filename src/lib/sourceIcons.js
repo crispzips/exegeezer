@@ -17,6 +17,7 @@ const files = /** @type {Record<string, string>} */ ({
 	suttacentral: 'suttacentral.png',
 	kanripo: 'kanripo.png',
 	gretil: 'gretil.png',
+	sarit: 'sarit.png',
 	gutenberg: 'gutenberg.png',
 	'standard-ebooks': 'standard-ebooks.png',
 	hathitrust: 'hathitrust.png'

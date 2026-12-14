@@ -316,6 +316,18 @@ export const OPEN_SOURCES = [
 		policy: { label: 'Copyright and access', url: 'https://www.hathitrust.org/copyright' },
 		docs: 'https://www.hathitrust.org/hathifiles',
 		byLanguage: true
+	},
+	{
+		id: 'zenodo',
+		name: 'Zenodo',
+		kind: 'Research deposits: editions, corpora, transcriptions, papers',
+		description:
+			'The open repository of CERN and OpenAIRE, where researchers deposit editions, transcriptions, corpora, papers and data. Most of it is PDF, which cannot be imported, so only openly accessible records that have a file in plain text, Markdown or HTML are offered; the file is read whole (a record with several such files offers one, the Markdown or plain-text one first, then the largest). Search a title, an author or a subject. Each deposit’s author chooses its licence, which is shown with it and kept with the text.',
+		brief: 'Researchers’ open deposits that have a plain-text, Markdown or HTML file; the licence varies.',
+		searchHint: 'A title, author or subject',
+		homepage: 'https://zenodo.org/',
+		policy: { label: 'Terms of use', url: 'https://about.zenodo.org/terms/' },
+		docs: 'https://developers.zenodo.org/'
 	}
 ];
 

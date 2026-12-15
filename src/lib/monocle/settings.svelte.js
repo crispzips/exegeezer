@@ -1,5 +1,6 @@
 import { onMount } from 'svelte';
 import { emphasis } from '#lib/emphasis.svelte.js';
+import { thesaurus } from '#lib/thesaurus.svelte.js';
 import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
@@ -94,7 +95,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, thesaurus: thesaurus.on };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -125,6 +126,7 @@ export class Settings {
             const found = SIZES.indexOf(saved.rallySizeRem);
             if (found >= 0) this.rallySize = found;
             if (typeof saved.emphasizeFirst === 'boolean') emphasis.first = saved.emphasizeFirst;
+            if (typeof saved.thesaurus === 'boolean') thesaurus.on = saved.thesaurus;
             if (Number.isInteger(saved.rallySpeed) && saved.rallySpeed >= 0 && saved.rallySpeed < READ_WPM.length) this.rallySpeed = saved.rallySpeed;
         } catch {
             // no saved settings (or storage is blocked): the defaults stand

@@ -302,6 +302,13 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		body: 'The two buttons under the mode button in writing mode. **Undo** takes back the last change to the text, one at a time, and **Redo** puts back what was undone. Each is greyed out when there is nothing to do.'
 	},
 	{
+		id: 'thesaurus',
+		parent: 'mode-writing',
+		title: 'Thesaurus',
+		terms: ['thesaurus', 'synonyms'],
+		body: 'A toggle under the mode button in writing mode. While it is on, a short pause in typing a word brings up to five synonyms under it, numbered; press the number\'s key to put that synonym in the word\'s place (Escape, or carrying on typing, sends them away). The synonyms come from [Datamuse](https://www.datamuse.com/api/), which is sent only the word. Left alone: words of fewer than three letters, little words such as *the* and *which*, words in italics, and capitalised words, except at the start of a sentence (so that names are not looked up). When there are no synonyms, nothing shows.'
+	},
+	{
 		id: 'mode-commenting',
 		parent: 'modes',
 		title: 'Commenting mode',

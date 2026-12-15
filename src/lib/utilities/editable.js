@@ -1,3 +1,5 @@
+import { thesaurusPicker } from './thesaurusPicker.js';
+
 /** A paragraph is one line of text: any run of line breaks becomes a single space. @param {string} s */
 export const oneLine = (s) => s.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ');
 
@@ -50,6 +52,9 @@ export function editable(node, { text, caret, onfinish, onenter, markdown = fals
 		node.addEventListener('input', format);
 	}
 
+	// thesaurus mode (if it is on): synonyms of the word being typed are offered, numbered
+	const picker = thesaurusPicker(node);
+
 	let done = false;
 	/** @param {boolean} commit */
 	function finish(commit) {
@@ -94,6 +99,7 @@ export function editable(node, { text, caret, onfinish, onenter, markdown = fals
 	node.addEventListener('blur', onblur);
 	return {
 		destroy() {
+			picker.destroy();
 			node.removeEventListener('input', format);
 			node.removeEventListener('keydown', onkeydown);
 			node.removeEventListener('paste', onpaste);

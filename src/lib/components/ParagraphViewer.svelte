@@ -563,7 +563,7 @@
 			return { ...h, parent, depth };
 		});
 	});
-	// The table of contents' width (px), dragged with the mouse (or arrow keys on the handle) and remembered
+	// The table of contents' width (px), dragged with the mouse (or arrow keys on the handle); not remembered
 	const TOC_MIN = 120;
 	const TOC_MAX = 640;
 	const TOC_WIDTH_KEY = 'exegeezer.tocWidth';
@@ -590,6 +590,31 @@
 		e.preventDefault();
 		tocWidth = clampToc(tocWidth + (e.key === 'ArrowRight' ? 16 : -16));
 		saveTocWidth();
+	}
+	// The regional minimap's width (px), dragged by its left edge (or arrow keys on the handle); not remembered
+	const MINI_MIN = 48;
+	const MINI_MAX = 480;
+	const MINI_DEFAULT = 96;
+	const clampMini = (/** @type {number} */ w) => Math.min(MINI_MAX, Math.max(MINI_MIN, w));
+	let miniWidth = $state(MINI_DEFAULT); // every text and every page load starts at the default (96px, the old fixed `w-24`)
+	let miniResizing = $state(false);
+	let miniResizeFrom = { x: 0, w: 0 };
+	function miniResizeStart(/** @type {PointerEvent} */ e) {
+		miniResizing = true;
+		miniResizeFrom = { x: e.clientX, w: miniWidth };
+		/** @type {HTMLElement} */ (e.currentTarget).setPointerCapture(e.pointerId);
+	}
+	function miniResizeMove(/** @type {PointerEvent} */ e) {
+		if (miniResizing) miniWidth = clampMini(miniResizeFrom.w - (e.clientX - miniResizeFrom.x));
+	}
+	function miniResizeEnd() {
+		if (!miniResizing) return;
+		miniResizing = false;
+	}
+	function miniResizeKey(/** @type {KeyboardEvent} */ e) {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		e.preventDefault();
+		miniWidth = clampMini(miniWidth + (e.key === 'ArrowLeft' ? 16 : -16));
 	}
 	const tocX = (/** @type {number} */ depth) => TOC_PAD + depth * TOC_ROW;
 	const tocY = (/** @type {number} */ row) => row * TOC_ROW + TOC_ROW / 2;
@@ -763,8 +788,12 @@
 		const lead = mainContent ? mainContent.getBoundingClientRect().top - mainEl.getBoundingClientRect().top + top : 0;
 		// The overview lays the text out at the main text's own width (same fonts,
 		// same line breaks) and is then scaled down by k to fit the narrow column.
-		const w = Math.max(mainContent?.offsetWidth ?? 1, 1);
-		const k = miniEl.clientWidth / w;
+		// Widening the column does not enlarge the text: the scale stays what it is at the default
+		// width (measured against the main text's width as it would be then), and the extra width
+		// lets the overview's lines run longer, so more of the text shows at once.
+		const baseW = Math.max((mainContent?.offsetWidth ?? 1) + miniWidth - MINI_DEFAULT, 1);
+		const k = MINI_DEFAULT / baseW;
+		const w = miniEl.clientWidth / k;
 		const mmH = Math.max(miniInner.offsetHeight * k, 1);
 
 		// Boundaries: each paragraph's top (the first starts at 0), then the very end
@@ -885,6 +914,7 @@
 		ro.observe(mainEl);
 		ro.observe(mainContent);
 		if (miniInner) ro.observe(miniInner);
+		if (miniEl) ro.observe(miniEl);
 		update();
 		return () => ro.disconnect();
 	});
@@ -1215,6 +1245,22 @@
 			</button>
 		{/if}
 		<div class="flex min-h-0 flex-1">
+		<div
+			role="separator"
+			aria-orientation="vertical"
+			aria-label="Resize the regional minimap"
+			aria-valuenow={miniWidth}
+			aria-valuemin={MINI_MIN}
+			aria-valuemax={MINI_MAX}
+			tabindex="0"
+			onpointerdown={miniResizeStart}
+			onpointermove={miniResizeMove}
+			onpointerup={miniResizeEnd}
+			onpointercancel={miniResizeEnd}
+			onlostpointercapture={miniResizeEnd}
+			onkeydown={miniResizeKey}
+			class="w-1 shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent {miniResizing ? 'bg-accent' : 'bg-transparent'}"
+		></div>
 		<!-- Overview column: tiny copy of the whole text, scrolls in response -->
 		<div
 			bind:this={miniEl}
@@ -1225,7 +1271,8 @@
 			onpointermove={miniMove}
 			onpointerup={() => (draggingMini = false)}
 			onpointercancel={() => (draggingMini = false)}
-			class="w-24 shrink-0 cursor-pointer touch-none select-none overflow-x-hidden overflow-y-auto border-l border-taupe2 bg-taupe1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			class="shrink-0 cursor-pointer touch-none select-none overflow-x-hidden overflow-y-auto border-l border-taupe2 bg-taupe1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			style="width: {miniWidth}px"
 		>
 			<div bind:this={miniContent} class="relative overflow-hidden" style="height: {m.mmH}px">
 				<!-- Same markup and width as the main text, so every line wraps identically,

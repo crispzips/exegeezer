@@ -29,3 +29,6 @@ src/lib/assets/*.txt
 
 # Pre-import of authority personae: what could not be matched (scripts/preimport-authors.mjs)
 /.authority-links/
+
+# Personal to-do list
+TODO.md

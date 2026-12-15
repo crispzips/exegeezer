@@ -1,6 +1,7 @@
 import { SourceError, fetchSource } from './http.js';
 import { htmlToMarkdown } from './html.js';
 import { reflow } from './reflow.js';
+import { correctOcr } from './ocrCorrect.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
 
 /**
@@ -160,12 +161,16 @@ export async function text(id) {
 	});
 	/** @type {number | undefined} */
 	let pdfPages;
+	let pdfFixed = 0;
 	let body;
 	if (isPdf) {
 		try {
 			const pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
-			body = pdf.markdown;
+			// a PDF's text layer is often machine-read (OCR) from a scan, so misreadings are mended
+			const mended = correctOcr(pdf.markdown);
+			body = mended.text;
 			pdfPages = pdf.pages;
+			pdfFixed = mended.changes.reduce((n, c) => n + c.count, 0);
 		} catch (e) {
 			if (e instanceof PdfError) throw new SourceError(e.code === 'too-long' ? 413 : 502, e.message);
 			throw e;
@@ -198,7 +203,7 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
-			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were read as text, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect` : ''}.`
+			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were read as text, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect${pdfFixed ? `; ${pdfFixed} misread words (such as “tlie” for “the”) were mended automatically, others may remain` : ''}` : ''}.`
 		],
 		body,
 		details: {

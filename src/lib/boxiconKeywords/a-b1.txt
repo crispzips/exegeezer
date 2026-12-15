@@ -1,0 +1,122 @@
+access|entry|permission|admit|enter|login
+accessibility|a11y|disability|inclusive|wheelchair|usability
+acorn|oak|nut|seed|squirrel|autumn
+activity|pulse|heartbeat|fitness|motion|exercise
+add|new|create|insert|append|more
+address|location|street|home|mailing|residence
+adjust|tune|tweak|settings|modify|calibrate
+adobe|creative cloud|photoshop|software|design|pdf
+advisor|consultant|counsel|guide|mentor|expert
+africa|continent|map|geography|world|region
+ahead|forward|front|future|onward|lead
+ai|artificial intelligence|machine learning|robot|smart|bot
+aid|help|assistance|support|relief|first aid
+air|wind|breeze|atmosphere|sky|breath
+airbnb|rental|travel|lodging|vacation|stay
+airplay|apple|stream|cast|screen|wireless
+alarm|alert|clock|wake|ring|reminder
+album|photos|record|music|collection|gallery
+alert|warning|notice|caution|alarm|attention
+algolia|search engine|software|index|developer|service
+alien|extraterrestrial|ufo|space|monster|creature
+align|arrange|straighten|layout|justify|line up
+all|everything|every|whole|total|select all
+amazon|shopping|ecommerce|retail|aws|prime
+ambulance|emergency|medical|hospital|rescue|paramedic
+americas|continent|north america|south america|map|world
+amex|american express|credit card|payment|finance|bank
+amp|amplifier|ampere|speaker|electric|volume
+ampersand|and|symbol|character|typography|punctuation
+analyze|inspect|examine|study|data|research
+anchor|ship|boat|harbour|nautical|link
+android|google|phone|mobile|robot|operating system
+angle|corner|degrees|geometry|slope|bend
+angry|mad|furious|emoji|upset|rage
+angular|google|framework|javascript|developer|web
+animation|motion|movement|cartoon|animate|video
+announcement|news|notice|bulletin|megaphone|broadcast
+antartica|antarctica|continent|polar|ice|south pole
+anthropic|ai|claude|company|artificial intelligence|brand
+antigravity|float|weightless|levitate|space|physics
+apartment|flat|building|housing|residence|rent
+app|application|program|software|mobile|tool
+apple|fruit|ios|mac|iphone|tech
+approximate|about|roughly|estimate|nearly|equals
+apps|applications|programs|grid|launcher|menu
+ar|augmented reality|virtual|headset|overlay|3d
+arc|curve|bow|arch|bend|circle segment
+arch|curve|bridge|doorway|vault|monument
+archive|store|box|records|backup|old files
+area|region|zone|surface|space|size
+arrow|pointer|direction|navigate|indicator|move
+article|story|post|news|essay|writing
+artstation|artist|portfolio|illustration|game art|brand
+asana|project management|tasks|team|software|work
+asia|continent|map|geography|world|region
+asterisk|star|footnote|wildcard|symbol|multiply
+atlassian|jira|software|team|collaboration|brand
+atom|physics|chemistry|science|particle|nucleus
+audible|audiobook|amazon|listen|books|brand
+auth|authentication|login|security|identity|password
+autodesk|cad|design|engineering|software|3d
+avocado|fruit|guacamole|green|food|toast
+aws|amazon|cloud|hosting|servers|web services
+axe|chop|lumberjack|hatchet|tool|wood
+az|alphabet|sort|ascending|order|letters
+background|backdrop|wallpaper|behind|scenery|canvas
+backpack|rucksack|bag|hiking|school|travel
+backspace|delete|erase|keyboard|remove character|key
+backward|rewind|reverse|previous|return|behind
+bacon|breakfast|pork|meat|rasher|food
+bacteria|germ|microbe|bug|infection|microorganism
+badge|emblem|insignia|tag|award|id
+bag|sack|shopping|purse|carry|luggage
+baguette|bread|french|loaf|bakery|food
+bahai|religion|faith|baha'i|symbol|nine pointed star
+baidu|chinese|search engine|china|tech|brand
+balcony|terrace|veranda|apartment|building|railing
+ball|sphere|toy|sport|round|game
+balloon|party|float|helium|birthday|air
+balls|spheres|sport|toys|round|marbles
+band|group|music|stripe|ring|strap
+bank|finance|money|savings|building|institution
+bar|pub|drinks|stripe|chart|counter
+barcode|scan|product|retail|stripes|label
+barn|farm|agriculture|rural|stable|building
+barrier|fence|block|obstacle|gate|roadblock
+baseball|sport|bat|ball|game|pitch
+bash|shell|terminal|command line|scripting|unix
+basket|container|wicker|shopping|carry|picnic
+basketball|sport|hoops|ball|game|court
+bath|bathtub|wash|soak|bathroom|clean
+battery|power|charge|energy|cell|electric
+beach|sand|seaside|coast|holiday|shore
+beaker|laboratory|chemistry|science|experiment|glassware
+beaming|smiling|happy|radiant|joyful|cheerful
+beanie|hat|cap|winter|woolly|knit
+beans|legumes|food|coffee|pulses|seeds
+bear|animal|grizzly|wildlife|teddy|forest
+bed|sleep|bedroom|rest|mattress|furniture
+beer|drink|pint|alcohol|pub|brewery
+behance|adobe|portfolio|creative|design|brand
+behind|back|rear|after|hidden|trailing
+bell|ring|alarm|notification|chime|alert
+bench|seat|park|sit|furniture|gym
+better|improved|superior|upgrade|good|best
+bible|christian|scripture|holy book|religion|gospel
+biceps|muscle|arm|strong|gym|flex
+bing|microsoft|search engine|search|web|brand
+binocular|binoculars|spy|watch|observe|vision
+bird|animal|fly|feather|wings|avian
+birthday|cake|party|celebration|anniversary|candles
+bishop|chess|piece|clergy|religion|strategy
+bitcoin|cryptocurrency|crypto|money|blockchain|digital currency
+blank|empty|void|white|clear|nothing
+blanket|cover|bed|warm|throw|cosy
+blender|kitchen|smoothie|mixer|appliance|cooking
+blob|shape|drop|splat|organic|amorphous
+block|cube|stop|barrier|brick|prevent
+blockquote|quotation|citation|text|quote|markdown
+blocks|bricks|cubes|building|toys|modules
+blogger|blog|google|writing|posts|brand
+blood|drop|red|donation|medical|bleeding

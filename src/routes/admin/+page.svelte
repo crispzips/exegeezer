@@ -7,6 +7,7 @@
 	import AdminPersonae from '#lib/components/admin/AdminPersonae.svelte';
 	import AdminRequests from '#lib/components/admin/AdminRequests.svelte';
 	import AdminCirculation from '#lib/components/admin/AdminCirculation.svelte';
+	import AdminIcons from '#lib/components/admin/AdminIcons.svelte';
 	import AdminTextModal from '#lib/components/admin/AdminTextModal.svelte';
 	import { freshView, narrowedTo } from '#lib/listView.js';
 	import { freshTagView } from '#lib/tagList.js';
@@ -15,7 +16,7 @@
 
 	let { data } = $props();
 
-	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation'];
+	const tabs = ['Users', 'Texts', 'Commentaries', 'Personae', 'Tags', 'Requests', 'Circulation', 'Icons'];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Users';
 	let tab = $state(tabFor(page.url));
@@ -90,6 +91,8 @@
 				<TagsPane everyone tags={data.usedTags} credits={data.tagCredits} bind:view={tagView} onshow={(what, id) => show(what, 'tag', id, 'Tags')} />
 			{:else if tab === 'Requests'}
 				<AdminRequests requests={data.requests} renunciations={data.renunciations} bind:requestView={views.requests} bind:renunciationView={views.renunciations} />
+			{:else if tab === 'Icons'}
+				<AdminIcons />
 			{:else}
 				<AdminCirculation circulated={data.circulated} groups={data.groups} bind:textView={views.circulated} bind:groupView={views.groups} />
 			{/if}

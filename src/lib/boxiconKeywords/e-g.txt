@@ -1,0 +1,130 @@
+ear|hearing|listen|sound|organ|audio
+earbuds|headphones|earphones|audio|music|wireless
+earth|world|globe|planet|ground|soil
+ease|simplicity|comfort|relax|animation curve|smooth
+easy|simple|effortless|straightforward|basic|beginner
+ebay|auction|marketplace|online shopping|selling|brand
+edge|border|rim|microsoft|boundary|brink
+edit|modify|change|pencil|revise|alter
+editor|writer|text editor|reviser|tool|publisher
+education|learning|school|teaching|study|university
+egg|breakfast|chicken|food|oval|yolk
+eject|remove|push out|disc|expel|release
+element|component|part|chemistry|html|item
+ember|javascript|framework|spark|glowing|brand
+empty|vacant|blank|void|nothing|hollow
+enter|go in|return|submit|key|access
+enterprise|company|business|corporation|large organisation|venture
+entry|entrance|record|item|way in|admission
+env|environment|configuration|variables|settings|deployment
+envelope|letter|mail|email|post|message
+equalizer|eq|audio|sound levels|sliders|music
+eraser|rubber|delete|remove|rub out|clear
+ethernet|network|cable|internet|lan|wired
+etsy|handmade|marketplace|crafts|shop|brand
+euro|money|currency|europe|eur|cash
+europe|continent|map|geography|world|region
+ev|electric vehicle|car|charging|green|battery
+event|occasion|happening|calendar|party|date
+exclamation|shout|surprise|alert|warning|punctuation
+exclude|omit|leave out|ban|except|remove
+exit|leave|way out|door|quit|logout
+expand|enlarge|grow|open up|widen|extend
+explorer|adventurer|files|browser|navigator|discoverer
+explosion|blast|bang|detonation|burst|boom
+expo|exhibition|fair|show|react native|trade show
+exposure|light|photography|revealing|camera|danger
+express|fast|quick|backend|node|speedy
+extension|addon|plugin|expansion|add on|browser
+extinguisher|fire|safety|put out|emergency|red
+eye|see|vision|look|view|watch
+eyedropper|colour picker|pipette|sample|dropper|picker
+eyes|vision|look|watch|see|stare
+face|head|visage|person|expression|front
+facebook|social network|meta|social media|friends|brand
+factory|industry|plant|manufacturing|production|works
+family|parents|relatives|household|kin|home
+fan|cooling|supporter|ventilation|follower|blower
+fast|quick|speedy|rapid|swift|forward
+fastapi|python|api|web framework|backend|brand
+fastify|node|web framework|backend|server|brand
+feather|plume|quill|light|bird|writing
+female|woman|girl|lady|feminine|she
+figma|design tool|interface|prototype|ui|brand
+file|document|paper|record|page|data
+files|documents|papers|records|pages|data
+film|movie|cinema|reel|video|footage
+filter|sieve|funnel|sort|narrow|screen
+finger|digit|touch|point|hand|tap
+fingerprint|biometric|identity|unlock|print|security
+fire|flame|blaze|burn|heat|hot
+firebase|google|backend|database|app|brand
+firefox|mozilla|browser|web|fox|internet
+fish|animal|sea|swim|aquatic|angling
+fiverr|freelance|gigs|marketplace|services|brand
+flag|banner|marker|country|report|signal
+flame|fire|blaze|burn|heat|hot
+flask|laboratory|chemistry|bottle|science|experiment
+flickr|photos|sharing|yahoo|gallery|brand
+flip|turn over|reverse|mirror|toss|somersault
+florist|flowers|bouquet|shop|plants|blooms
+flower|bloom|blossom|plant|petal|garden
+flutter|wave|flap|google|mobile framework|flit
+fog|mist|haze|cloud|weather|smog
+folder|directory|files|container|documents|storage
+font|typeface|text|type|lettering|typography
+food|meal|eat|nourishment|cuisine|grub
+football|soccer|sport|ball|game|american football
+footsteps|footprints|tracks|walking|steps|trail
+foreground|front|nearest|focus|in front|forefront
+fork|cutlery|branch|split|utensil|copy
+forked|branched|split|divided|diverging|git
+form|shape|document|fields|questionnaire|survey
+forwarding|redirect|passing on|send on|relay|email
+foursquare|check in|location|social|local|brand
+frame|border|picture frame|structure|skeleton|edge
+framer|design|website builder|prototype|animation|brand
+freeform|loose|unstructured|free|drawing|irregular
+freehand|sketch|drawn by hand|draw|pencil|unaided
+fridge|refrigerator|kitchen|cold|freezer|appliance
+fried|cooked|oil|crispy|egg|fast food
+front|face|forward|facade|beginning|leading
+fullscreen|maximise|expand|whole screen|enlarge|display
+function|purpose|role|math|operation|formula
+functions|purposes|roles|math|operations|formulas
+future|tomorrow|coming|next|forecast|ahead
+gallery|images|photos|exhibition|art|collection
+gaming|video games|play|console|controller|esports
+gantt|project|timeline|schedule|chart|planning
+garage|car park|workshop|vehicles|storage|shed
+gatsby|react|static site|web framework|javascript|brand
+gavel|judge|court|law|auction|hammer
+gear|cog|settings|machine|equipment|wheel
+gem|jewel|diamond|precious|stone|treasure
+gemini|google|ai|twins|zodiac|chatbot
+gestures|touch|swipe|hand movements|signals|actions
+ghost|spirit|phantom|halloween|spooky|haunt
+gift|present|surprise|reward|giving|wrapped
+git|version control|source code|repository|branches|developer
+github|code hosting|repository|developer|open source|microsoft
+gitlab|code hosting|repository|devops|developer|brand
+glass|drinking glass|window|tumbler|pane|transparent
+glasses|spectacles|eyewear|specs|eyeglasses|vision
+globe|world|earth|planet|international|map
+gmail|email|google|mail|inbox|brand
+go|golang|move|proceed|start|google language
+goggles|swimming|protective|eyewear|ski|diving
+golf|sport|club|course|ball|green
+google|search engine|web|company|alphabet|brand
+gradient|fade|colour blend|slope|transition|ombre
+grand|large|impressive|piano|majestic|big
+graphql|api|query language|data|facebook|brand
+greater|bigger|more than|larger|above|maths
+grid|lattice|layout|table|matrix|squares
+groceries|shopping|food|supermarket|provisions|goods
+grok|understand|xai|ai|chatbot|brand
+groq|ai|fast inference|chips|llm|brand
+group|collection|team|set|people|cluster
+gsap|animation|javascript|library|web|greensock
+guitar|music|instrument|strings|acoustic|rock
+gumroad|creators|selling|digital products|marketplace|brand

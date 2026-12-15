@@ -1,0 +1,127 @@
+column|pillar|vertical|table|post|newspaper
+columns|pillars|vertical|table|layout|sections
+com|dot com|website|domain|commercial|internet
+comic|cartoon|funny|strip|humour|graphic novel
+command|instruction|order|terminal|cmd|mac key
+commit|git|save changes|version control|code|snapshot
+commons|creative commons|shared|public|licence|community
+community|group|people|society|neighbourhood|forum
+compare|contrast|difference|versus|diff|side by side
+compass|direction|navigation|north|orient|explore
+component|part|module|element|piece|ui
+components|parts|modules|elements|pieces|library
+computer|pc|desktop|machine|processor|laptop
+conditioner|air conditioning|cooling|hvac|hair|climate
+cone|traffic|ice cream|shape|pylon|cone shape
+confused|puzzled|unsure|emoji|bewildered|perplexed
+connect|link|join|network|attach|plug
+connector|plug|link|joint|adapter|socket
+contact|person|reach|call|address book|touch
+container|box|vessel|holder|docker|crate
+content|material|text|substance|media|contents
+contrast|difference|light dark|accessibility|display|opposites
+convex|curved outwards|lens|bulge|rounded|shape
+cookie|biscuit|snack|web tracking|browser|sweet
+cool|cold|chilled|fresh|trendy|calm
+copilot|assistant|ai|github|microsoft|co pilot
+copy|duplicate|clone|replicate|paste|clipboard
+copyright|rights|licence|intellectual property|author|legal
+core|centre|kernel|essential|heart|nucleus
+couch|sofa|settee|furniture|lounge|living room
+covers|lids|coverings|jackets|protection|sleeves
+crater|hole|moon|volcano|impact|pit
+creative|artistic|imaginative|original|design|inventive
+credit|payment|loan|acknowledgement|card|balance
+cricket|sport|bat|wicket|game|insect
+crop|trim|cut|image|harvest|frame
+cross|x|crucifix|christian|intersect|mark
+crosshair|target|aim|reticle|sight|precision
+crown|king|royal|queen|monarch|tiara
+crunchyroll|anime|streaming|japanese|video|brand
+crypto|cryptocurrency|bitcoin|blockchain|digital money|encryption
+css|stylesheet|web design|style|front end|cascading
+cube|dice|block|3d|box|solid
+cuboid|box|brick|3d|rectangular prism|block
+cup|mug|drink|trophy|tea|beaker
+cupboard|cabinet|closet|storage|kitchen|shelf
+cupcake|cake|dessert|bakery|sweet|muffin
+curly|braces|wavy|curved|brackets|hair
+currency|money|exchange|cash|finance|coinage
+cursor|pointer|mouse|arrow|select|insertion
+cut|scissors|trim|slice|clip|snip
+cycling|bicycle|bike|riding|sport|pedal
+cylinder|tube|can|drum|3d|solid
+dailymotion|video|streaming|french|platform|brand
+dashboard|overview|control panel|stats|panel|summary
+database|data|storage|sql|records|server
+decrease|reduce|lower|fall|shrink|less
+deepmind|ai|google|research|artificial intelligence|brand
+deepseek|ai|chinese|chatbot|model|brand
+deezer|music|streaming|french|songs|brand
+delivery|shipping|courier|parcel|drop off|post
+delta|change|difference|triangle|greek letter|increment
+deno|javascript|runtime|typescript|server|brand
+department|division|section|branch|office|unit
+desert|sand|dunes|arid|dry|camel
+design|plan|create|style|layout|draw
+designs|plans|drawings|layouts|styles|patterns
+desk|table|office|workstation|work|bureau
+desktop|computer|pc|monitor|screen|workstation
+detail|information|particular|zoom|specifics|facet
+dev|developer|programming|software|code|engineering
+deviantart|art|community|gallery|artists|brand
+device|gadget|machine|equipment|hardware|appliance
+devices|gadgets|machines|equipment|hardware|multi device
+devpost|hackathon|developer|projects|community|brand
+dialpad|keypad|phone|numbers|call|dial
+diameter|width|across|circle|measurement|distance
+diamond|gem|jewel|rhombus|precious|card suit
+diamonds|gems|jewels|rhombuses|precious|card suit
+dice|game|chance|random|gambling|cube
+digg|news|aggregator|social|bookmark|brand
+digitalocean|cloud|hosting|servers|droplet|brand
+dim|dark|faint|lower light|dull|dimmer
+dining|eating|restaurant|meal|dinner|table
+dino|dinosaur|prehistoric|reptile|jurassic|extinct
+directions|route|way|navigate|map|guidance
+disc|disk|cd|dvd|record|circle
+discord|chat|gaming|community|voice|brand
+discount|sale|reduction|offer|percent|deal
+discourse|discussion|forum|conversation|talk|platform
+discover|find|explore|search|uncover|learn
+discussion|debate|talk|conversation|forum|chat
+dish|plate|food|meal|satellite|bowl
+dishwasher|kitchen|appliance|cleaning|plates|machine
+dislike|thumbs down|disapprove|negative|unlike|downvote
+distort|warp|twist|deform|bend|effect
+distribute|spread|share|allocate|hand out|even out
+diversity|variety|inclusion|difference|mixture|range
+division|split|divide|section|maths|department
+dizzy|giddy|faint|unsteady|spinning|emoji
+django|python|framework|web|backend|brand
+dna|genetics|helix|genes|biology|heredity
+dock|harbour|quay|pier|taskbar|attach
+docker|container|devops|whale|software|deployment
+dog|puppy|canine|pet|animal|hound
+dollar|money|usd|currency|cash|us
+donate|give|charity|gift|contribute|support
+donut|doughnut|ring|snack|chart|sweet
+door|entrance|entry|exit|gate|opening
+dot|point|spot|full stop|circle|period
+dots|points|spots|ellipsis|more|menu
+dotted|dashed|spotted|broken line|punctuated|stippled
+doughnut|donut|ring|snack|chart|sweet
+draft|sketch|rough copy|unfinished|outline|breeze
+draw|sketch|illustrate|pencil|pull|tie
+drawing|sketch|picture|illustration|art|diagram
+dress|gown|clothing|frock|fashion|garment
+dribbble|designers|portfolio|community|basketball|brand
+dribbling|basketball|football|bounce|ball|sport
+drive|car|disk|steer|storage|motor
+drizzle|light rain|mist|weather|shower|sprinkle
+drop|droplet|fall|water|release|decrease
+dropbox|cloud storage|files|sync|backup|brand
+dropdown|menu|select|list|options|expand
+dryer|dry|drying|laundry|hair|appliance
+duck|bird|quail|waterfowl|bend|pond
+dumbbell|weights|gym|exercise|fitness|strength

@@ -22,6 +22,7 @@ import * as standardEbooks from './standard-ebooks.js';
 import * as hathitrust from './hathitrust.js';
 import * as zenodo from './zenodo.js';
 import * as arxiv from './arxiv.js';
+import * as wellcome from './wellcome.js';
 import { englishFields } from '../english.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
@@ -37,7 +38,7 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 /** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, sarit, gutenberg, 'standard-ebooks': standardEbooks, hathitrust, zenodo, arxiv };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, sarit, gutenberg, 'standard-ebooks': standardEbooks, hathitrust, zenodo, arxiv, wellcome };
 
 /**
  * The sources, each with whether it can be used on this server right now.

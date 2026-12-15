@@ -5,7 +5,7 @@ export const SOURCE_GROUPS = [
 	{ id: 'literary', name: 'Literary', members: ['poetrydb', 'datasworn', 'cairn'] },
 	{ id: 'government', name: 'Government', members: ['federal-register', 'ecfr'] },
 	{ id: 'coding', name: 'Coding', members: ['devdocs', 'markdown-docs'] },
-	{ id: 'scitechmed', name: 'SciTechMed', members: ['pubmed', 'arxiv'] }
+	{ id: 'scitechmed', name: 'SciTechMed', members: ['pubmed', 'arxiv', 'wellcome'] }
 ];
 
 /**

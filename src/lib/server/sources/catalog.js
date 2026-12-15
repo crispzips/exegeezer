@@ -341,6 +341,18 @@ export const OPEN_SOURCES = [
 		policy: { label: 'Terms of use', url: 'https://info.arxiv.org/help/api/tou.html' },
 		docs: 'https://info.arxiv.org/help/api/user-manual.html',
 		structured: true
+	},
+	{
+		id: 'wellcome',
+		name: 'Wellcome Collection',
+		kind: 'Digitised books of medicine and health history',
+		description:
+			'The London library and museum of the history of medicine and health. Its digitised books are searched through the catalogue, and only those that are open online under a free licence (Public Domain Mark, CC0 or CC BY) are offered. A book is read whole from the text Wellcome has machine-read from its page images: paragraphs and headings are worked out from where each line sits on its page (so some are wrong), and misreadings are common, especially in old type. Illustrations are left out. Search a title, an author or a subject.',
+		brief: 'Old and modern books on medicine and health, with machine-read text; free of known copyright or CC BY.',
+		searchHint: 'A title, author or subject',
+		homepage: 'https://wellcomecollection.org/',
+		policy: { label: 'Terms of use', url: 'https://wellcomecollection.org/about-us/terms-of-use' },
+		docs: 'https://developers.wellcomecollection.org/'
 	}
 ];
 

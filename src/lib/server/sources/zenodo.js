@@ -3,6 +3,7 @@ import { htmlToMarkdown } from './html.js';
 import { reflow } from './reflow.js';
 import { correctOcr } from './ocrCorrect.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
+import { ocrPdf, OcrError } from '../ocrPdf.js';
 
 /**
  * Zenodo, the open repository of CERN and OpenAIRE: datasets, papers, editions and corpora deposited by researchers. Only records
@@ -162,10 +163,26 @@ export async function text(id) {
 	/** @type {number | undefined} */
 	let pdfPages;
 	let pdfFixed = 0;
+	let pdfOcred = false;
 	let body;
 	if (isPdf) {
 		try {
-			const pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
+			/** @type {Awaited<ReturnType<typeof pdfToMarkdown>>} */
+			let pdf;
+			try {
+				pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
+			} catch (e) {
+				if (!(e instanceof PdfError) || e.code !== 'no-text') throw e;
+				// a scan with no text layer: our own OCR gives it one
+				try {
+					const scanned = await ocrPdf(raw, { languages: [String(m.language ?? '')] });
+					pdf = await pdfToMarkdown(scanned, { maxPages: MAX_PDF_PAGES });
+					pdfOcred = true;
+				} catch (oe) {
+					if (oe instanceof OcrError && oe.code !== 'unavailable') throw new SourceError(502, oe.message);
+					throw e;
+				}
+			}
 			// a PDF's text layer is often machine-read (OCR) from a scan, so misreadings are mended
 			const mended = correctOcr(pdf.markdown);
 			body = mended.text;
@@ -203,7 +220,7 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
-			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were read as text, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect${pdfFixed ? `; ${pdfFixed} misread words (such as “tlie” for “the”) were mended automatically, others may remain` : ''}` : ''}.`
+			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were ${pdfOcred ? 'scans, read by our own OCR (so misreadings are likely), then taken as text' : 'read as text'}, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect${pdfFixed ? `; ${pdfFixed} misread words (such as “tlie” for “the”) were mended automatically, others may remain` : ''}` : ''}.`
 		],
 		body,
 		details: {

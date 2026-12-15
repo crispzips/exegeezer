@@ -21,7 +21,8 @@ const files = /** @type {Record<string, string>} */ ({
 	gutenberg: 'gutenberg.png',
 	'standard-ebooks': 'standard-ebooks.png',
 	hathitrust: 'hathitrust.png',
-	zenodo: 'zenodo.png'
+	zenodo: 'zenodo.png',
+	arxiv: 'arxiv.png'
 });
 
 /**

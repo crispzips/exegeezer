@@ -75,3 +75,5 @@
 - [x] backend/migrate-claude-to-other-macos-account
 - [x] feature/pdf-integration
 - [ ] feature/zenodo-catalog
+- [ ] bug/indented tree view clicking
+- [x] feature/arxiv-integration

@@ -7,7 +7,7 @@
 const VOID = new Set(['br', 'hr', 'img', 'meta', 'link', 'input', 'wbr', 'col', 'source']);
 const SKIP_TAGS = new Set(['script', 'style', 'noscript', 'template', 'head', 'svg', 'math']);
 /** class names whose whole element is page furniture, not text */
-const SKIP_CLASSES = new Set(['ws-noexport', 'noprint', 'mw-editsection', 'reference', 'references', 'mw-empty-elt', 'navbox', 'toc', 'pagenum', 'ws-pagenum', 'wst-header', 'mw-cite-backlink', 'hatnote', 'baseline-indicator', 'metadata', 'ambox', 'sistersitebox', 'thumb']);
+const SKIP_CLASSES = new Set(['ws-noexport', 'noprint', 'mw-editsection', 'reference', 'references', 'mw-empty-elt', 'navbox', 'toc', 'pagenum', 'ws-pagenum', 'wst-header', 'mw-cite-backlink', 'hatnote', 'baseline-indicator', 'metadata', 'ambox', 'sistersitebox', 'thumb', 'ltx_title_document', 'ltx_authors', 'ltx_dates', 'ltx_bibliography', 'ltx_figure', 'ltx_table', 'ltx_note_content', 'ltx_page_logo', 'ltx_page_footer']);
 const BLOCK = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'blockquote', 'pre', 'figure', 'center', 'ul', 'ol', 'dl', 'dt', 'dd', 'table', 'tr', 'caption']);
 const NAMED = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', emsp: '\u2003', ensp: '\u2002', thinsp: '\u2009' };
 

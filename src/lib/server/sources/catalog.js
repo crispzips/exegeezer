@@ -328,6 +328,19 @@ export const OPEN_SOURCES = [
 		homepage: 'https://zenodo.org/',
 		policy: { label: 'Terms of use', url: 'https://about.zenodo.org/terms/' },
 		docs: 'https://developers.zenodo.org/'
+	},
+	{
+		id: 'arxiv',
+		name: 'arXiv',
+		kind: 'Preprints in physics, mathematics, computer science and more',
+		description:
+			'Cornell’s open archive of research preprints in physics, mathematics, computer science, quantitative biology, statistics, finance and economics. A paper is read whole: from arXiv’s HTML edition where it has one (so sections and formulas are kept, formulas as TeX), else from the PDF’s text layer (a scan cannot be read, and its paragraphs and headings may be imperfect). Figures, tables and the reference list are left out. Search a title, an author or a subject. Each paper’s author chooses its licence, which is shown with it and kept with the text.',
+		brief: 'Open research preprints in the physical and computing sciences; each keeps its own licence.',
+		searchHint: 'A title, author or subject',
+		homepage: 'https://arxiv.org/',
+		policy: { label: 'Terms of use', url: 'https://info.arxiv.org/help/api/tou.html' },
+		docs: 'https://info.arxiv.org/help/api/user-manual.html',
+		structured: true
 	}
 ];
 

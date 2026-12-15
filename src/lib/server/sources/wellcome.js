@@ -1,5 +1,6 @@
 import { SourceError, fetchSource } from './http.js';
 import { linesToMarkdown } from './ocrLayout.js';
+import { correctOcr } from './ocrCorrect.js';
 
 /**
  * Wellcome Collection, the London library and museum of the history of medicine and health. Its digitised books are searched through
@@ -250,6 +251,10 @@ export async function text(id) {
 	if (body.replace(/\s/g, '').length < 200)
 		throw new SourceError(502, `${NAME} has no text for this work that could be read.`);
 
+	const mended = correctOcr(body);
+	body = mended.text;
+	const fixed = mended.changes.reduce((n, c) => n + c.count, 0);
+
 	const title = (work.title ?? '').replace(/\s+/g, ' ').trim();
 	const holder = work.notes
 		?.find((n) => n.noteType?.id === 'location-of-original')
@@ -257,6 +262,11 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
+			...(fixed
+				? [
+						`${fixed} misread words (such as “tlie” for “the”) were mended automatically; others remain.`
+					]
+				: []),
 			byLayout
 				? 'Read whole from Wellcome Collection’s machine-read text of the page images. Paragraphs and headings are worked out from where each line sits on its page, with running heads and page numbers dropped, so some are wrong; misreadings are common, especially in old type. Figures and plates are left out.'
 				: 'Read whole from Wellcome Collection’s machine-read text of the page images, which comes without page layout: paragraphs are cut at sentence ends and there are no headings. Misreadings are common, especially in old type.'

@@ -77,3 +77,5 @@
 - [ ] feature/zenodo-catalog
 - [ ] bug/indented tree view clicking
 - [x] feature/arxiv-integration
+- [ ] feature/ocr-correction-bundle-words-to-protect-correct-words
+- [ ] feature/wire-up-other-ocr-sources-to-corrector

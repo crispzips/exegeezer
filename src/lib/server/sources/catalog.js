@@ -322,8 +322,8 @@ export const OPEN_SOURCES = [
 		name: 'Zenodo',
 		kind: 'Research deposits: editions, corpora, transcriptions, papers',
 		description:
-			'The open repository of CERN and OpenAIRE, where researchers deposit editions, transcriptions, corpora, papers and data. Most of it is PDF, which cannot be imported, so only openly accessible records that have a file in plain text, Markdown or HTML are offered; the file is read whole (a record with several such files offers one, the Markdown or plain-text one first, then the largest). Search a title, an author or a subject. Each deposit’s author chooses its licence, which is shown with it and kept with the text.',
-		brief: 'Researchers’ open deposits that have a plain-text, Markdown or HTML file; the licence varies.',
+			'The open repository of CERN and OpenAIRE, where researchers deposit editions, transcriptions, corpora, papers and data. Only openly accessible records that have a readable file are offered: plain text, Markdown or HTML, else a PDF with a text layer (a scanned PDF cannot be read, and a very large one is not offered). The file is read whole (a record with several offers one: Markdown or plain text first, then HTML, then PDF, the largest of a kind). A PDF’s text is reconstructed from the page, so its paragraphs and headings may be imperfect. Search a title, an author or a subject. Each deposit’s author chooses its licence, which is shown with it and kept with the text.',
+		brief: 'Researchers’ open deposits that have a plain-text, Markdown, HTML or text-layer PDF file; the licence varies.',
 		searchHint: 'A title, author or subject',
 		homepage: 'https://zenodo.org/',
 		policy: { label: 'Terms of use', url: 'https://about.zenodo.org/terms/' },
@@ -357,7 +357,7 @@ export const HUMAN_SOURCES = [
 		kind: 'Tabletop role-playing game: adventures and rules',
 		description:
 			'A free old-school fantasy game with dozens of adventure modules and campaigns, written by its community. Its text and maps are CC BY-SA, so a text they go into takes that licence.',
-		why: 'The site sits behind a check that turns automated clients away, and the adventures are PDF files, which can’t be uploaded yet.',
+		why: 'The site sits behind a check that turns automated clients away, so its PDF adventures can’t be fetched from here; download one and upload it from your computer (its text layer is read).',
 		homepage: 'https://www.basicfantasy.org/',
 		policy: {
 			label: 'Licence its books give (CC BY-SA 4.0)',
@@ -371,7 +371,7 @@ export const HUMAN_SOURCES = [
 		kind: 'Tabletop role-playing game: one-page adventures',
 		description:
 			'Hundreds of short adventures entered in a yearly contest since 2009, each released under a Creative Commons ShareAlike licence (the version differs by year).',
-		why: 'No API is published, and the entries are single-page PDFs made mostly of maps, which can’t be uploaded yet.',
+		why: 'No API is published, and the entries are single-page PDFs made mostly of maps, so an uploaded one gives little text.',
 		homepage: 'https://www.dungeoncontest.com/',
 		policy: {
 			label: 'Contest rules (entries are CC BY-SA)',

@@ -34,12 +34,12 @@ export class SourceError extends Error {
 /**
  * Fetch from a source, with a time limit and a size limit.
  * @param {string} url
- * @param {{ as?: 'json' | 'text', timeoutMs?: number, maxBytes?: number, label?: string, range?: [number, number], headers?: Record<string, string> }} [options]
+ * @param {{ as?: 'json' | 'text' | 'bytes', timeoutMs?: number, maxBytes?: number, label?: string, range?: [number, number], headers?: Record<string, string> }} [options]
  * @returns {Promise<any>}
  */
 export async function fetchSource(url, { as = 'json', timeoutMs = 20000, maxBytes = 12_000_000, label = 'The source', range, headers: extra = {} } = {}) {
 	/** @type {Record<string, string>} */
-	const headers = { 'User-Agent': await getUserAgent(), Accept: as === 'json' ? 'application/json' : 'text/plain, text/html;q=0.8, */*;q=0.5' };
+	const headers = { 'User-Agent': await getUserAgent(), Accept: as === 'json' ? 'application/json' : as === 'bytes' ? 'application/pdf, */*;q=0.5' : 'text/plain, text/html;q=0.8, */*;q=0.5' };
 	// a byte range of the file (first, last inclusive), for one part of a very large text
 	Object.assign(headers, extra);
 	if (range) headers.Range = `bytes=${range[0]}-${range[1]}`;
@@ -64,7 +64,7 @@ export async function fetchSource(url, { as = 'json', timeoutMs = 20000, maxByte
 	const declared = Number(res.headers.get('content-length'));
 	if (declared > maxBytes) throw new SourceError(413, 'That text is too large to import.');
 	const reader = res.body?.getReader();
-	if (!reader) return as === 'json' ? res.json() : res.text();
+	if (!reader) return as === 'json' ? res.json() : as === 'bytes' ? new Uint8Array(await res.arrayBuffer()) : res.text();
 	const chunks = [];
 	let size = 0;
 	for (;;) {
@@ -77,6 +77,7 @@ export async function fetchSource(url, { as = 'json', timeoutMs = 20000, maxByte
 		}
 		chunks.push(value);
 	}
+	if (as === 'bytes') return new Uint8Array(Buffer.concat(chunks));
 	const body = Buffer.concat(chunks).toString('utf8');
 	if (as === 'text') return body;
 	try {

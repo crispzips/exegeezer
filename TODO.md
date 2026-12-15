@@ -76,4 +76,4 @@
 - [x] feature/pdf-integration
 - [ ] feature/zenodo-catalog
 - [ ] bug/indented tree view clicking
- - [x] feature/arxiv-integration
+- [x] feature/arxiv-integration

@@ -9,6 +9,7 @@
     import BeginTree from '#lib/components/monocle/BeginTree.svelte';
     import { help } from '#lib/monocle/help.svelte.js';
     import MainViewer from '#lib/components/monocle/MainViewer.svelte';
+    import ReferencePane from '#lib/components/reference/ReferencePane.svelte';
     import ViewerMenu from '#lib/components/monocle/ViewerMenu.svelte';
     import LoadTextModal from '#lib/components/monocle/LoadTextModal.svelte';
     import RallySetup from '#lib/components/RallySetup.svelte';
@@ -73,6 +74,9 @@
             {/if}
             <MainViewer {monocle} />
         </div>
+        {#if settings.reference}
+            <ReferencePane {monocle} />
+        {/if}
     </div>
 
     <!-- Vertical menu column -->

@@ -7,7 +7,9 @@ import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 /** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'raw' | 'rally'} View */
 /** raw view's subviews: the text as Markdown, or as JSON
  * @typedef {'md' | 'json'} RawFormat */
-/** @typedef {'reading' | 'writing' | 'commenting'} Mode */
+/** @typedef {'reading' | 'writing' | 'commenting' | 'reference'} Mode */
+/** reference mode's submodes: looking up synonyms, or an article of Wikipedia
+ * @typedef {'thesaurus' | 'wikipedia'} ReferenceMode */
 /** the interface for a kind of text: stringing for linear texts, beading for non-linear ones
  * @typedef {'stringing' | 'beading'} Craft */
 
@@ -17,9 +19,12 @@ export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree', 'raw'];
 /** raw view's subviews, in the order the menu lists them
  * @type {RawFormat[]} */
 export const RAW_FORMATS = ['md', 'json'];
-/** reading (default), editing, or commenting (the toggle's order)
+/** reading (default), editing, commenting, or looking things up (the toggle's order)
  * @type {Mode[]} */
-const MODES = ['reading', 'writing', 'commenting'];
+const MODES = ['reading', 'writing', 'commenting', 'reference'];
+/** reference mode's submodes, in the order the menu lists them
+ * @type {ReferenceMode[]} */
+export const REFERENCE_MODES = ['thesaurus', 'wikipedia'];
 /** the linear view's zoom steps */
 export const ZOOMS = [0.75, 0.875, 1, 1.25, 1.5, 2];
 // ---- Remembered across refreshes and visits to other pages: the view, the mode and each view's settings ----
@@ -34,6 +39,9 @@ export class Settings {
     /** the mode the user chose (the mode itself is also forced by having no text or no sign-in, which is not their choice)
      * @type {Mode} */
     chosenMode = $state('reading');
+    /** reference mode only: which submode shows
+     * @type {ReferenceMode} */
+    referenceMode = $state('thesaurus');
     /** set once the saved settings have been read, so the defaults are not saved over them */
     restored = $state(false);
     /** cascading view only: every section open at once, zoomed all the way out, colours only */
@@ -74,6 +82,8 @@ export class Settings {
     /** whether the text can be changed (writing mode) */
     editing = $derived(this.mode === 'writing');
     commenting = $derived(this.mode === 'commenting');
+    /** looking things up: the text is read, not changed */
+    reference = $derived(this.mode === 'reference');
     /** the mode button is locked when there is no text (editing only) or nobody is signed in (reading only) */
     modeLocked = $derived(this.monocle.doc.noText || !this.monocle.authed || this.monocle.doc.help);
 
@@ -88,14 +98,14 @@ export class Settings {
         $effect(() => {
             if (this.monocle.doc.noText) this.mode = 'writing';
             else if (!this.monocle.authed || (this.monocle.doc.publicized && this.mode === 'writing')) this.mode = 'reading';
-            // commenting on beadwork isn't built yet
-            else if ((this.beading || this.monocle.doc.help) && this.mode === 'commenting') this.mode = 'reading';
+            // commenting on beadwork, and reference mode in beadwork, aren't built yet
+            else if ((this.beading || this.monocle.doc.help) && (this.mode === 'commenting' || this.mode === 'reference')) this.mode = 'reading';
         });
 
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, thesaurus: thesaurus.on };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, referenceMode: this.referenceMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, thesaurus: thesaurus.on };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -114,6 +124,7 @@ export class Settings {
                 this.chosenMode = saved.mode;
                 if (this.monocle.authed) this.mode = saved.mode;
             }
+            if (REFERENCE_MODES.includes(saved.referenceMode)) this.referenceMode = saved.referenceMode;
             if (typeof saved.exploded === 'boolean') this.exploded = saved.exploded;
             if (TREE_LAYOUTS.some(([l]) => l === saved.treeLayout)) this.treeLayout = saved.treeLayout;
             if (RAW_FORMATS.includes(saved.rawFormat)) this.rawFormat = saved.rawFormat;
@@ -142,7 +153,7 @@ export class Settings {
     /** the triple toggle (editing, reading, commenting): each click moves to the next mode */
     cycleMode = () => {
         if (this.modeLocked) return;
-        const order = MODES.filter((m) => !(m === 'writing' && this.monocle.doc.publicized) && !(m === 'commenting' && this.beading));
+        const order = MODES.filter((m) => !(m === 'writing' && this.monocle.doc.publicized) && !((m === 'commenting' || m === 'reference') && this.beading));
         this.mode = order[(order.indexOf(this.mode) + 1) % order.length];
         this.chosenMode = this.mode;
     };

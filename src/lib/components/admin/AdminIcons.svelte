@@ -79,9 +79,12 @@
 	/** the style an icon is drawn in */
 	const packOf = (/** @type {{ packs: string[] }} */ i) => (style && i.packs.includes(style) ? style : i.packs.includes('basic') ? 'basic' : i.packs[0]);
 
+	/** the shorthand for an icon, to name it in chat: `bx-` and the name in kebab case (`bx-book-open` is BookOpen) */
+	const nickname = (/** @type {string} */ name) => `bx-${name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()}`;
+
 	async function copy(/** @type {string} */ name) {
 		try {
-			await navigator.clipboard.writeText(`import { ${name} } from '@boxicons/svelte';`);
+			await navigator.clipboard.writeText(nickname(name));
 			copied = name;
 			setTimeout(() => (copied === name ? (copied = '') : null), 1500);
 		} catch {
@@ -111,14 +114,14 @@
 			</select>
 		</label>
 	</div>
-	<p class="mb-2 text-xs text-grey3" role="status">{query.trim() || style ? `${found.length} of ${icons.length}` : icons.length} icons. Click one to copy its import line.</p>
+	<p class="mb-2 text-xs text-grey3" role="status">{query.trim() || style ? `${found.length} of ${icons.length}` : icons.length} icons. Click one to copy its shorthand (bx-, then its name).</p>
 	<ul class="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
 		{#each shown as i (i.name)}
 			{@const Icon = components[i.name]}
 			<li>
-				<button type="button" onclick={() => copy(i.name)} use:tip={i.packs.join(', ')} data-tip-place="below" class="flex h-full w-full flex-col items-center gap-1.5 rounded-md border border-taupe3 px-1 py-2 text-dark hover:bg-taupe2">
+				<button type="button" onclick={() => copy(i.name)} use:tip={`${i.name} (${i.packs.join(', ')})`} data-tip-place="below" class="flex h-full w-full flex-col items-center gap-1.5 rounded-md border border-taupe3 px-1 py-2 text-dark hover:bg-taupe2">
 					<span class="flex h-16 items-center justify-center">{#if Icon}<Icon pack={packOf(i)} width={size} height={size} aria-hidden="true" />{/if}</span>
-					<span class="w-full truncate text-center text-xs {copied === i.name ? 'font-semibold' : 'text-grey3'}">{copied === i.name ? 'Copied' : i.name}</span>
+					<span class="w-full truncate text-center text-xs {copied === i.name ? 'font-semibold' : 'text-grey3'}">{copied === i.name ? 'Copied' : nickname(i.name)}</span>
 				</button>
 			</li>
 		{/each}

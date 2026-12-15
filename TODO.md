@@ -70,8 +70,8 @@
 - [ ] feature/character-diaries
 - [ ] feature/campaign-is-characters-text-and-attribute-set
 - [x] tweak/indented-tree-default-for-import-previews
-- [ ] feature/zenodo-integration
+- [x] feature/zenodo-integration
 - [x] bug/search-page-persistence-within-session
 - [x] backend/migrate-claude-to-other-macos-account
 - [x] feature/pdf-integration
-- [ ] feature/zenodo-catalog
+- [x] feature/zenodo-catalog

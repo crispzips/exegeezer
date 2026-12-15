@@ -1,5 +1,6 @@
 import { SourceError, fetchSource } from './http.js';
 import { reflow } from './reflow.js';
+import { correctOcr } from './ocrCorrect.js';
 
 const MAX_TEXT_BYTES = 8_000_000;
 
@@ -46,10 +47,15 @@ export async function text(id) {
 	/** @param {unknown} v */
 	const joined = (v) => [].concat(/** @type {any} */ (v) ?? []).filter(Boolean).join('; ');
 	const title = String(first(m.title) ?? id).replace(/\s*[/:]\s*$/, '');
+	const mended = correctOcr(reflow(raw));
+	const fixed = mended.changes.reduce((n, c) => n + c.count, 0);
 	return {
 		title,
-		notes: ['This text was made by machine scanning (OCR), so it may contain misread words and running page headers.'],
-		body: reflow(raw),
+		notes: [
+			'This text was made by machine scanning (OCR), so it may contain misread words and running page headers.',
+			...(fixed ? [`${fixed} misread words were mended automatically; others remain.`] : [])
+		],
+		body: mended.text,
 		details: {
 			source: 'Internet Archive',
 			sourceUrl: `https://archive.org/details/${id}`,

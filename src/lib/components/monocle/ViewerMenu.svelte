@@ -3,11 +3,12 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, BookContent } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
     import { ZOOMS, RAW_FORMATS, VIEWS } from '#lib/monocle/settings.svelte.js';
+    import { thesaurus, toggleThesaurus } from '#lib/thesaurus.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
     import AppearanceMenu from './AppearanceMenu.svelte';
@@ -226,6 +227,7 @@
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
             <button data-help-for="mode-writing undo-redo" onclick={doc.undo} disabled={!doc.history.canUndo} aria-label="Undo" use:tip={doc.history.canUndo ? 'Undo' : 'Undo (nothing to undo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Undo /></button>
             <button data-help-for="mode-writing undo-redo" onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={doc.history.canRedo ? 'Redo' : 'Redo (nothing to redo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
+            <button data-help-for="mode-writing thesaurus" onclick={toggleThesaurus} data-toggle aria-label="Thesaurus" aria-pressed={thesaurus.on} use:tip={thesaurus.on ? 'Thesaurus on (click to turn off)' : 'Thesaurus off (click to offer synonyms as you type)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {thesaurus.on ? 'bg-taupe3' : ''}"><BookContent /></button>
         </div>
     {/if}
     {#if craft === 'stringing' && view !== 'rally'}

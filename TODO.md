@@ -73,5 +73,5 @@
 - [ ] feature/zenodo-integration
 - [x] bug/search-page-persistence-within-session
 - [x] backend/migrate-claude-to-other-macos-account
-- [ ] feature/pdf-integration
+- [x] feature/pdf-integration
 - [ ] feature/zenodo-catalog

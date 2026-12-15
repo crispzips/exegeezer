@@ -1,11 +1,12 @@
 import { SourceError, fetchSource } from './http.js';
 import { htmlToMarkdown } from './html.js';
 import { reflow } from './reflow.js';
+import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
 
 /**
- * Zenodo, the open repository of CERN and OpenAIRE: datasets, papers, editions and corpora deposited by researchers. Most of it
- * is PDF, which cannot be imported; so only records that have a file in a readable text form (plain text, Markdown or HTML) are
- * offered, openly accessible ones only, and a text is read whole from that file in one request.
+ * Zenodo, the open repository of CERN and OpenAIRE: datasets, papers, editions and corpora deposited by researchers. Only records
+ * that have a file in a readable form are offered, openly accessible ones only: plain text, Markdown or HTML first, else a PDF
+ * with a text layer (read with pdfToMarkdown; a scan is refused). A text is read whole from that file in one request.
  */
 
 const NAME = 'Zenodo';
@@ -17,10 +18,13 @@ const REMEMBER_MS = 10 * 60 * 1000;
 /** @type {Map<string, { at: number, results: import('./index.js').SourceResult[] }>} */
 const remembered = new Map();
 const MAX_BYTES = 9_000_000;
+/** a PDF is far bigger than the text in it, and is read in memory, so it may be larger, but not without limit */
+const MAX_PDF_BYTES = 30_000_000;
+const MAX_PDF_PAGES = 1500;
 /** the file kinds that can be read, in the order they are preferred */
-const KINDS = /** @type {const} */ (['md', 'txt', 'html']);
+const KINDS = /** @type {const} */ (['md', 'txt', 'html', 'pdf']);
 /** @type {Record<string, (typeof KINDS)[number]>} */
-const EXTENSIONS = { md: 'md', markdown: 'md', txt: 'txt', text: 'txt', html: 'html', htm: 'html' };
+const EXTENSIONS = { md: 'md', markdown: 'md', txt: 'txt', text: 'txt', html: 'html', htm: 'html', pdf: 'pdf' };
 const RIGHTS =
 	'Zenodo records are deposited by their authors, who choose the licence; this record’s licence is shown with it. Credit the people named as its authors and follow the licence’s terms.';
 
@@ -44,6 +48,9 @@ async function authHeaders() {
 /** @param {string} key a file name @returns {(typeof KINDS)[number] | null} */
 const kindOf = (key) => EXTENSIONS[key.split('.').pop()?.toLowerCase() ?? ''] ?? null;
 
+/** @param {string} key a file name @param {number} size */
+const withinCap = (key, size) => size > 0 && size <= (kindOf(key) === 'pdf' ? MAX_PDF_BYTES : MAX_BYTES);
+
 /** @typedef {{ key: string, size: number }} ZFile */
 
 /**
@@ -51,7 +58,7 @@ const kindOf = (key) => EXTENSIONS[key.split('.').pop()?.toLowerCase() ?? ''] ??
  * @param {ZFile[]} files @returns {ZFile | null}
  */
 export function pickFile(files) {
-	const readable = files.filter((f) => kindOf(f.key) && f.size > 0 && f.size <= MAX_BYTES);
+	const readable = files.filter((f) => kindOf(f.key) && withinCap(f.key, f.size));
 	readable.sort(
 		(a, b) =>
 			KINDS.indexOf(/** @type {any} */ (kindOf(a.key))) -
@@ -86,7 +93,7 @@ export async function search(q) {
 	const hit = remembered.get(w.toLowerCase());
 	if (hit && Date.now() - hit.at < REMEMBER_MS) return hit.results;
 	const params = new URLSearchParams({
-		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html)`,
+		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html OR filetype:pdf)`,
 		size: '25',
 		access_status: 'open',
 		sort: 'bestmatch'
@@ -142,20 +149,35 @@ export async function text(id) {
 	const file = (rec.files ?? []).find((/** @type {ZFile} */ f) => f.key === key);
 	const kind = file && kindOf(file.key);
 	if (!file || !kind) throw new SourceError(404, 'That record has no such readable file.');
-	if (file.size > MAX_BYTES) throw new SourceError(413, 'That text is too large to import.');
+	if (!withinCap(file.key, file.size)) throw new SourceError(413, 'That text is too large to import.');
+	const isPdf = kind === 'pdf';
 	const raw = await fetchSource(`${API}/${recid}/files/${encodeURIComponent(key)}/content`, {
-		as: 'text',
-		timeoutMs: 60000,
+		as: isPdf ? 'bytes' : 'text',
+		timeoutMs: isPdf ? 120000 : 60000,
 		headers: await authHeaders(),
-		maxBytes: MAX_BYTES,
+		maxBytes: isPdf ? MAX_PDF_BYTES : MAX_BYTES,
 		label: NAME
 	});
-	let body =
-		kind === 'html'
-			? htmlToMarkdown(raw, { baseLevel: 1 })
-			: kind === 'md'
-				? raw.replace(/\r\n?/g, '\n').trim()
-				: reflow(raw);
+	/** @type {number | undefined} */
+	let pdfPages;
+	let body;
+	if (isPdf) {
+		try {
+			const pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
+			body = pdf.markdown;
+			pdfPages = pdf.pages;
+		} catch (e) {
+			if (e instanceof PdfError) throw new SourceError(e.code === 'too-long' ? 413 : 502, e.message);
+			throw e;
+		}
+	} else {
+		body =
+			kind === 'html'
+				? htmlToMarkdown(raw, { baseLevel: 1 })
+				: kind === 'md'
+					? raw.replace(/\r\n?/g, '\n').trim()
+					: reflow(raw);
+	}
 	if (kind === 'md') {
 		// the shallowest heading becomes a top-level one
 		const levels = [...body.matchAll(/^(#{1,6})\s/gm)].map((x) => x[1].length);
@@ -176,7 +198,7 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
-			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}.`
+			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were read as text, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect` : ''}.`
 		],
 		body,
 		details: {

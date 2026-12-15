@@ -271,7 +271,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'superscript',
 		title: 'Modes',
 		terms: ['mode', 'modes'],
-		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing) and [commenting](#help-mode-commenting). Signed out, only reading is open. Writing is not offered for a published text, and commenting is not offered in beading.`
+		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing), [commenting](#help-mode-commenting) and [reference](#help-mode-reference). Signed out, only reading is open. Writing is not offered for a published text, and commenting and reference are not offered in beading.`
 	},
 	{
 		id: 'mode-reading',
@@ -314,6 +314,27 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		title: 'Commenting mode',
 		terms: ['commenting mode'],
 		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting. See also [Picked paragraphs](#help-picked-paragraphs).'
+	},
+	{
+		id: 'mode-reference',
+		parent: 'modes',
+		title: 'Reference mode',
+		terms: ['reference mode'],
+		body: 'For looking things up. The text can\'t be changed. The menu lists the submodes: [Thesaurus](#help-reference-thesaurus) and [Wikipedia](#help-reference-wikipedia), and the chosen one\'s pane shows under the text. Both are still to be built.'
+	},
+	{
+		id: 'reference-thesaurus',
+		parent: 'mode-reference',
+		title: 'Thesaurus (reference)',
+		terms: ['reference thesaurus'],
+		body: 'Reference mode\'s thesaurus submode. Not built yet; for now see the [Thesaurus](#help-thesaurus) toggle in writing mode.'
+	},
+	{
+		id: 'reference-wikipedia',
+		parent: 'mode-reference',
+		title: 'Wikipedia',
+		terms: ['wikipedia'],
+		body: 'Reference mode\'s Wikipedia submode. Not built yet.'
 	},
 	{
 		id: 'picked-paragraphs',

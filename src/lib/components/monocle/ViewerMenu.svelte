@@ -3,7 +3,7 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, BookContent } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, BookContent, Anchor } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
@@ -11,6 +11,7 @@
     import { thesaurus, toggleThesaurus } from '#lib/thesaurus.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
+    import ReferenceMenu from './ReferenceMenu.svelte';
     import AppearanceMenu from './AppearanceMenu.svelte';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
@@ -201,7 +202,7 @@
 
     <button
         onclick={settings.cycleMode}
-        data-help-for="modes mode-reading mode-writing mode-commenting"
+        data-help-for="modes mode-reading mode-writing mode-commenting mode-reference"
         data-toggle
         aria-label="Mode"
         use:tip={!authed ? 'Reading mode (sign in to edit)' : doc.noText ? 'Writing mode (no text is loaded)' : `${mode[0].toUpperCase() + mode.slice(1)} mode`}
@@ -210,7 +211,7 @@
     >
         {#key mode}
             <span in:wipeIn out:wipeOut class="inline-flex [grid-area:1/1]">
-                {#if mode === 'writing'}<Rename />{:else if mode === 'commenting'}<QuoteRightAlt />{:else}<BookOpen />{/if}
+                {#if mode === 'writing'}<Rename />{:else if mode === 'commenting'}<QuoteRightAlt />{:else if mode === 'reference'}<Anchor />{:else}<BookOpen />{/if}
             </span>
         {/key}
     </button>
@@ -220,6 +221,10 @@
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
             <button data-help-for="mode-reading revert-progress fog" onclick={settings.revertProgress} disabled={!settings.hasProgress} aria-label="Revert reading progress" use:tip={settings.hasProgress ? 'Revert reading progress' : 'Revert reading progress (no progress to revert)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><ArrowSLeft /></button>
         </div>
+    {/if}
+
+    {#if settings.reference}
+        <ReferenceMenu {monocle} />
     {/if}
 
     {#if editing && craft === 'stringing'}

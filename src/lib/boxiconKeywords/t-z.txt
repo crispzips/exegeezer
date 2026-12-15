@@ -1,0 +1,190 @@
+tab|page|browser|label|indent|key
+table|grid|spreadsheet|furniture|chart|data
+tablet|ipad|slate|pill|device|touchscreen
+tabs|pages|browser|labels|panels|sections
+tachometer|speedometer|gauge|dial|rev counter|meter
+taco|mexican|food|tortilla|snack|takeaway
+tag|label|price tag|keyword|badge|category
+tailwind|css|framework|utility classes|web design|brand
+take|grab|seize|accept|receive|hold
+takeaway|take out|fast food|meal|delivery|carry out
+tape|sticky|cassette|adhesive|record|ribbon
+target|goal|aim|objective|bullseye|destination
+task|job|chore|to do|assignment|duty
+taxi|cab|ride|transport|car|fare
+tea|drink|cuppa|brew|leaves|hot drink
+teams|groups|squads|collaboration|microsoft|colleagues
+tech|technology|gadgets|digital|computing|engineering
+telegram|messaging|chat|paper plane|app|message
+temple|worship|shrine|religion|building|forehead
+tennis|sport|racket|ball|court|game
+tent|camping|shelter|canvas|outdoors|circus
+terminal|command line|console|shell|airport|end
+terraform|infrastructure|devops|cloud|hashicorp|code
+test|exam|trial|check|experiment|quiz
+text|words|writing|content|characters|message
+texture|surface|grain|feel|pattern|material
+thermometer|temperature|heat|fever|measure|weather
+thought|idea|thinking|notion|mind|bubble
+thread|string|conversation|yarn|fibre|stitch
+threads|strings|conversations|yarn|fibres|meta
+throw|toss|hurl|pitch|chuck|cast
+thumb|finger|digit|thumbs up|hand|approval
+thumbnails|previews|small images|miniatures|gallery|grid
+thunder|storm|lightning|rumble|weather|clap
+ticket|pass|admission|entry|voucher|coupon
+tickets|passes|admissions|entries|vouchers|coupons
+tiktok|short video|social media|clips|bytedance|brand
+tiles|squares|mosaic|grid|floor|blocks
+timeline|history|sequence|chronology|schedule|events
+timer|countdown|stopwatch|clock|time|alarm
+tiny|small|miniature|little|minute|micro
+tired|sleepy|weary|exhausted|fatigued|emoji
+title|heading|name|headline|caption|deed
+toggle|switch|flip|on off|change|control
+toggles|switches|flips|on off|changes|controls
+toilet|loo|bathroom|lavatory|wc|restroom
+tongue|taste|mouth|language|lick|organ
+tool|implement|instrument|utensil|equipment|gadget
+tooth|dental|teeth|dentist|molar|oral
+torch|flashlight|light|flame|beam|lamp
+tornado|twister|storm|wind|cyclone|funnel
+torus|doughnut|ring|3d|shape|topology
+touch|feel|tap|contact|finger|handle
+towel|bath|dry|cloth|bathroom|beach
+toy|plaything|game|child|doll|teddy
+traffic|vehicles|cars|congestion|road|visitors
+train|railway|locomotive|rail|coach|practise
+tram|streetcar|trolley|light rail|public transport|city
+transgender|gender|trans|symbol|identity|lgbt
+translate|convert|language|interpret|render|localise
+transparency|see through|clear|opacity|openness|alpha
+trash|rubbish|bin|delete|garbage|waste
+treasure|riches|loot|chest|valuables|gold
+tree|plant|wood|forest|oak|hierarchy
+trees|plants|woods|forest|orchard|hierarchy
+trello|kanban|boards|project management|tasks|brand
+trend|direction|fashion|tendency|pattern|craze
+trending|popular|rising|viral|hot|fashionable
+trim|cut|crop|shorten|prune|tidy
+trip|journey|travel|excursion|stumble|holiday
+trophy|cup|prize|award|winner|champion
+trpc|typescript|api|rpc|type safe|brand
+truck|lorry|delivery|haulage|vehicle|freight
+trustpilot|reviews|ratings|stars|customer feedback|brand
+tub|bath|container|bathtub|pot|barrel
+tube|pipe|underground|metro|cylinder|video
+tumblr|blogging|social|posts|microblog|brand
+turkey|bird|poultry|thanksgiving|country|roast
+turn|rotate|bend|spin|corner|go round
+tux|tuxedo|linux|penguin|formal wear|dinner jacket
+tv|television|screen|telly|broadcast|set
+twitch|streaming|gaming|live|jerk|brand
+twitter|social network|tweets|bird|microblog|x
+typescript|programming language|javascript|typed|code|microsoft
+uber|ride sharing|taxi|transport|lift|brand
+ubuntu|linux|operating system|distribution|software|canonical
+udacity|online courses|education|learning|nanodegree|brand
+ufo|flying saucer|alien|spaceship|unidentified|space
+ui|user interface|design|screen|front end|interface
+ul|unordered list|bullets|html|list|items
+umbrella|rain|shelter|brolly|weather|protection
+underline|emphasis|text|underscore|formatting|line under
+undershirt|vest|singlet|clothing|underwear|top
+undo|revert|step back|reverse|history|cancel
+uniform|outfit|regular|same|clothing|livery
+union|combine|join|merge|alliance|set
+unite|join|combine|merge|bring together|connect
+unity|oneness|game engine|togetherness|harmony|agreement
+universal|global|everywhere|general|worldwide|all
+unlink|break link|detach|disconnect|remove link|separate
+unsplash|free photos|stock images|photography|pictures|brand
+upi|payments|india|unified payments interface|transfer|money
+uppercase|capital letters|capitals|text|case|majuscule
+upside|top|benefit|advantage|flip|positive
+upwork|freelance|jobs|marketplace|hiring|brand
+usb|port|cable|connector|flash drive|storage
+user|person|account|member|profile|customer
+van|vehicle|delivery|transport|camper|minibus
+variable|changeable|value|code|parameter|unknown
+vector|svg|direction|graphics|illustration|path
+venmo|payments|money transfer|app|send money|brand
+vercel|hosting|deployment|next js|web|brand
+vial|test tube|tube|vaccine|medicine|sample
+video|film|movie|clip|footage|recording
+view|see|look|visibility|eye|scene
+vignette|darkened edges|photo effect|sketch|border|scene
+vimeo|video hosting|streaming|film|platform|brand
+virus|infection|germ|malware|disease|bug
+visa|credit card|payment|travel permit|bank|brand
+vision|sight|eyesight|foresight|view|plan
+visual|seen|optical|graphic|image|sight
+vite|build tool|javascript|web development|fast|brand
+vk|vkontakte|russian social network|social media|russia|brand
+voice|speech|talk|vocal|speak|sound
+voicemail|answerphone|message|recording|phone|audio
+volleyball|sport|net|ball|beach|game
+volume|loudness|sound level|amount|capacity|book
+vr|virtual reality|headset|immersive|3d|simulation
+vuejs|vue|javascript|framework|web|front end
+waffle|belgian|breakfast|batter|dessert|grid
+walking|stroll|pedestrian|hike|on foot|exercise
+wall|barrier|partition|brick|fence|social media feed
+wallet|purse|money|payments|billfold|cash
+wallpaper|background|desktop|decoration|backdrop|home screen
+wand|magic|wizard|stick|spell|conductor
+warehouse|storage|depot|stock|logistics|building
+warp|bend|twist|distort|speed|skew
+washer|washing machine|laundry|appliance|cleaning|ring
+watch|wristwatch|observe|look|timepiece|view
+water|h2o|liquid|aqua|drink|wet
+waterfall|cascade|falls|stream|nature|river
+watermelon|fruit|summer|green|slice|melon
+wave|surf|greet|hello|sea|ripple
+waveform|audio|signal|sound|oscilloscope|wave
+wavy|undulating|curly|rippled|squiggle|wiggly
+waze|navigation|traffic|maps|driving|brand
+web|internet|www|spider|network|online
+webcam|video call|camera|computer|stream|meeting
+webflow|website builder|no code|design|web|brand
+webhook|callback|api|integration|http|event
+wechat|chinese messaging|chat|tencent|social|brand
+week|seven days|calendar|period|schedule|weekly
+weibo|chinese social media|microblog|china|social|brand
+whatsapp|messaging|chat|meta|texts|brand
+wheel|circle|rotate|tyre|steering|cart
+whiteboard|presentation|classroom|drawing|marker|board
+wider|broader|larger|expand|more width|stretch
+widget|gadget|component|control|tool|small app
+width|breadth|span|wideness|size|across
+wifi|wireless|internet|network|signal|connection
+wikipedia|encyclopedia|knowledge|reference|wiki|articles
+wind|breeze|gust|air|weather|blow
+window|pane|glass|opening|view|dialog
+windows|microsoft|operating system|panes|software|glass
+windsurf|sailboarding|ai editor|sport|sea|brand
+wine|grapes|drink|alcohol|vineyard|glass
+wink|flirt|blink|signal|emoji|eye
+wix|website builder|hosting|web design|platform|brand
+woman|female|lady|girl|person|she
+won|victory|success|korean currency|triumphed|achieved
+wordpress|blogging|cms|website|publishing|platform
+work|job|labour|employment|task|office
+workflow|process|pipeline|procedure|automation|steps
+workplace|office|job site|company|employment|work area
+wreath|garland|laurel|christmas|ring|crown
+wrist|arm|joint|bracelet|watch|hand
+xai|ai|grok|elon musk|artificial intelligence|brand
+xbox|microsoft|console|gaming|controller|brand
+xing|professional network|german|jobs|career|brand
+yahoo|search engine|email|web portal|news|brand
+yang|yin yang|balance|chinese philosophy|light|opposite
+yarn|wool|knitting|thread|package manager|string
+yelp|reviews|restaurants|local business|ratings|brand
+yen|japanese currency|money|jpy|cash|japan
+yin|yin yang|balance|chinese philosophy|dark|opposite
+yolk|egg|yellow|breakfast|food|centre
+youtube|video|streaming|google|channel|brand
+zen|calm|peace|meditation|buddhism|tranquil
+zip|compress|archive|fastener|zipper|speed
+zoom|magnify|video call|enlarge|scale|camera

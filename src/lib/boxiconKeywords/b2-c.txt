@@ -1,0 +1,142 @@
+bluesky|social network|bird|butterfly|twitter alternative|brand
+bluetooth|wireless|pairing|connection|device|short range
+blur|fuzzy|soften|out of focus|haze|smudge
+board|panel|plank|surface|game|noticeboard
+body|torso|human|figure|anatomy|physical
+bold|thick|strong|heavy|font weight|emphasis
+bolt|lightning|screw|fast|electric|flash
+bomb|explosive|blast|danger|fuse|explode
+bone|skeleton|dog|anatomy|fossil|calcium
+bong|water pipe|smoking|cannabis|pipe|stoner
+book|read|novel|library|volume|pages
+bookmark|save|favourite|place holder|flag|reading marker
+bookmarks|saved|favourites|collection|pages|reading list
+boombox|stereo|radio|music|speaker|retro
+boot|shoe|footwear|hiking|kick|start up
+bootstrap|css|framework|twitter|web design|front end
+border|edge|frame|outline|boundary|margin
+bottle|container|drink|glass|flask|water
+bounce|spring|rebound|jump|ball|animation
+bow|ribbon|archery|gift|bend|knot
+bowl|dish|food|soup|container|basin
+bowling|sport|pins|lane|strike|game
+box|container|package|crate|cube|carton
+boxicons|icons|icon library|brand|svg|set
+bracket|brace|parenthesis|code|punctuation|support
+braille|blind|reading|dots|accessibility|tactile
+brain|mind|thinking|intelligence|memory|cerebral
+branch|fork|git|tree|split|version
+brave|browser|privacy|lion|web|courageous
+bread|loaf|baking|toast|food|bakery
+break|snap|pause|interval|rest|crack
+brick|wall|building|construction|block|masonry
+bridge|crossing|span|link|connect|river
+briefcase|work|job|business|case|career
+bright|light|shining|vivid|luminous|sunny
+brightness|luminance|light level|display|dim|screen
+broadcast|transmit|radio|air|signal|live
+broccoli|vegetable|green|food|healthy|florets
+broom|sweep|clean|witch|brush|housework
+browser|web|internet|surf|chrome|window
+brush|paint|bristles|artist|stroke|clean
+bubble|speech|foam|soap|chat|float
+bubbles|foam|soap|fizz|speech|float
+bucket|pail|water|fill|paint|container
+buddhism|religion|buddha|faith|dharma|wheel
+bug|insect|defect|error|beetle|glitch
+building|tower|office|construction|structure|architecture
+buildings|city|skyscrapers|offices|urban|towers
+bulb|light|lamp|idea|electric|illumination
+bullseye|target|goal|centre|aim|dartboard
+bun|bread roll|hair|burger|bakery|food
+buoy|float|lifesaver|sea|rescue|marker
+burger|hamburger|fast food|sandwich|meal|menu
+bus|transport|public|coach|vehicle|travel
+business|company|commerce|trade|enterprise|work
+butterfly|insect|wings|nature|moth|flutter
+button|press|control|click|switch|push
+buy|purchase|shop|pay|order|acquire
+cabinet|cupboard|storage|furniture|drawers|filing
+cable|wire|cord|connection|lead|electric
+cake|dessert|birthday|baking|sweet|celebration
+calculator|maths|sums|compute|numbers|arithmetic
+calendar|date|schedule|diary|day|planner
+camcoder|camcorder|video camera|film|record|footage
+camera|photo|photograph|picture|lens|shoot
+campfire|camping|fire|outdoors|flames|bonfire
+camping|tent|outdoors|holiday|nature|hiking
+can|tin|container|aluminium|drink|canister
+candlestick|chart|trading|finance|stock|market
+cannabis|marijuana|weed|plant|leaf|hemp
+canva|design|graphics|template|online|brand
+cap|hat|lid|limit|top|baseball
+capitalize|uppercase|capital letter|text|case|title case
+capsule|pill|medicine|pod|container|space
+captions|subtitles|closed captions|text|video|transcript
+capture|record|grab|screenshot|take|snap
+car|automobile|vehicle|drive|transport|motor
+card|payment|credit card|tile|panel|id
+cards|playing cards|deck|payment|tiles|poker
+care|looking after|tend|concern|nursing|attention
+caret|insertion point|cursor|pointer|angle|chevron
+carets|pointers|chevrons|angles|arrows|insertion points
+carrot|vegetable|orange|root|food|rabbit
+cart|trolley|basket|shopping|buy|checkout
+cast|stream|actors|mould|throw|broadcast
+castle|fortress|medieval|king|tower|fort
+cat|kitten|feline|pet|animal|tabby
+categories|groups|classes|sections|types|taxonomy
+cc|creative commons|licence|copyright|carbon copy|closed captions
+cctv|surveillance|security|camera|monitor|watch
+cell|unit|spreadsheet|mobile|prison|biology
+cells|units|spreadsheet|biology|grid|compartments
+certification|certificate|qualification|approved|accredited|diploma
+chair|seat|furniture|sit|stool|armchair
+champagne|bubbly|celebration|drink|toast|wine
+chart|graph|data|statistics|diagram|plot
+chat|talk|message|conversation|speech|discussion
+check|tick|done|confirm|correct|verify
+checkbox|tick box|form|select|option|input
+checked|ticked|done|verified|selected|complete
+checklist|to do|tasks|list|tick|todo
+checks|ticks|verifications|done|double tick|confirmations
+cheese|dairy|cheddar|food|wedge|snack
+chef|cook|kitchen|restaurant|cuisine|toque
+chequered|checkered|racing|flag|pattern|finish
+cherry|fruit|red|berry|dessert|stone fruit
+chess|game|strategy|board|pieces|checkmate
+chest|treasure|torso|box|trunk|thorax
+chevron|angle|arrow|v shape|direction|caret
+chevrons|angles|arrows|double arrow|direction|carets
+child|kid|young|boy|girl|offspring
+chip|microchip|processor|crisp|circuit|fry
+christianity|religion|cross|church|faith|jesus
+chrome|google|browser|web|internet|metal
+church|chapel|worship|christian|steeple|building
+cigarette|smoking|tobacco|cigar|smoke|nicotine
+cinema|movies|film|theatre|screen|popcorn
+circuit|electronics|board|wiring|electric|chip
+city|urban|town|skyline|buildings|metropolis
+claude|anthropic|ai|assistant|chatbot|brand
+clerk|office worker|assistant|admin|secretary|official
+click|press|tap|mouse|select|pointer
+clipboard|paste|copy|notes|board|form
+clock|time|watch|hours|timer|hand
+close|shut|exit|cancel|dismiss|end
+closed|shut|locked|sealed|finished|not open
+closer|nearer|nearby|approach|zoom|adjacent
+cloud|weather|storage|sky|online|server
+cloudflare|cdn|security|internet|hosting|brand
+clover|shamrock|luck|plant|irish|four leaf
+club|society|group|cards|golf|association
+cms|content management|website|publishing|system|admin
+cocktail|drink|bar|mixed drink|alcohol|martini
+code|programming|source|script|software|develop
+codepen|front end|playground|web|snippets|brand
+coffee|cafe|caffeine|drink|cup|espresso
+cog|gear|settings|machine|wheel|mechanism
+cognition|thinking|mind|brain|understanding|reasoning
+coin|money|currency|cash|penny|token
+coins|money|currency|cash|change|savings
+col|column|vertical|table|line|section
+color|colour|paint|hue|shade|palette

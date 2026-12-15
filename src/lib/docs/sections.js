@@ -56,9 +56,16 @@ There is no chat: people communicate only through texts and commentaries.`
 		parent: 'interfaces',
 		title: 'Search',
 		terms: ['search'],
-		body: `Looks through everything that is public, in two tabs: [Outside resources](#help-search-outside), and Exegeezer (the logo), which holds the tabs for what is on exegeezer itself: [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
+		body: `Looks through everything that is public, in two tabs: [Outside resources](#help-search-outside), and Exegeezer (the logo), which holds the tabs for what is on exegeezer itself: [Authority](#help-search-authority), [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
 
 Each tab's tooltip, shown when the pointer is on its icon, links to its section here.`
+	},
+	{
+		id: 'search-authority',
+		parent: 'search',
+		title: 'Search: Authority',
+		terms: [],
+		body: `Everything that belongs to The Exegeezer, the app's own account and its authoritative store, in one table: its texts, commentaries, personae (the real authors, named as their texts name them), characters and tags (every tag of the authoritative, global tag sets is the exegeezer's, used or not, and says which set it is in). The first column says which each row is. The table can be searched, and filtered and sorted every way the other tabs can, by kind, tag, tag set, author or persona, status, visibility, publication year, uses and the day made. A text or commentary opens its details; a persona, character or tag opens its own tab, narrowed to it.`
 	},
 	{
 		id: 'search-texts',

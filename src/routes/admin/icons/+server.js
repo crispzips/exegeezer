@@ -1,0 +1,9 @@
+import { json } from '@sveltejs/kit';
+import { requireAdmin } from '#lib/server/admin.js';
+import { boxicons } from '#lib/server/boxicons.js';
+
+/** The icons the app can use from Boxicons, for the admin page's Icons tab. */
+export const GET = async ({ locals }) => {
+	requireAdmin(locals);
+	return json(await boxicons());
+};

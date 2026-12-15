@@ -2,6 +2,8 @@
 <script>
 	import { page } from '$app/state';
 	import TagsPane from '#lib/components/TagsPane.svelte';
+	import SearchAuthority from '#lib/components/search/SearchAuthority.svelte';
+	import { heldRows } from '#lib/heldRows.js';
 	import SearchCharacters from '#lib/components/search/SearchCharacters.svelte';
 	import AdminTexts from '#lib/components/admin/AdminTexts.svelte';
 	import AdminPersonae from '#lib/components/admin/AdminPersonae.svelte';
@@ -22,6 +24,7 @@
 
 	/** where the documentation explains each tab */
 	const helpSections = {
+		Authority: 'search-authority',
 		Texts: 'search-texts',
 		Commentaries: 'search-commentaries',
 		Personae: 'search-personae',
@@ -34,7 +37,7 @@
 	const topTabs = ['Outside resources', 'Exegeezer'];
 	/** the tables inside Exegeezer show this many rows to a page */
 	const PAGE = 50;
-	const innerTabs = ['Texts', 'Commentaries', 'Personae', 'Characters', 'Tags'];
+	const innerTabs = ['Authority', 'Texts', 'Commentaries', 'Personae', 'Characters', 'Tags'];
 	const tabs = ['Outside resources', ...innerTabs];
 	// `?tab=texts` opens that tab; clicking another just switches
 	const tabFor = (/** @type {URL} */ url) => tabs.find((t) => t.toLowerCase() === url.searchParams.get('tab')) ?? 'Outside resources';
@@ -52,12 +55,14 @@
 	/** how each table is searched, filtered and sorted; it outlasts a visit to another tab */
 	let views = $state(
 		was?.views ?? {
+			authority: freshView(),
 			texts: freshView(),
 			commentaries: freshView(),
 			personae: freshView(),
 			characters: freshView()
 		}
 	);
+	if (!views.authority) views.authority = freshView();
 	let tagView = $state(was?.tagView ?? freshTagView());
 	$effect.pre(() => {
 		searchMemory.page = $state.snapshot({ tab, lastInner, views, tagView });
@@ -66,7 +71,8 @@
 	/** @type {import('./$types').Snapshot<{ tab: string, views: typeof views, tagView: typeof tagView }>} */
 	export const snapshot = {
 		capture: () => $state.snapshot({ tab, views, tagView }),
-		restore: (was) => ({ tab, views, tagView } = was)
+		// (a snapshot from before a table was added has no view for it)
+		restore: (was) => ({ tab, views, tagView } = { ...was, views: { authority: freshView(), ...was.views } })
 	};
 	/** @type {ReturnType<typeof AdminTextModal> | undefined} */
 	let textModal = $state();
@@ -108,6 +114,20 @@
 	const tagName = (/** @type {string} */ id) => tagNames.get(id) ?? id;
 	const userNames = $derived(new Map(data.users.map((u) => [u.id, u.name || 'No name'])));
 	const userName = (/** @type {string} */ id) => userNames.get(id) ?? id;
+	/** everything of The Exegeezer's, in the Authority table */
+	const held = $derived(heldRows({ exegeezer: data.exegeezer.id, personaIds: data.exegeezer.personaIds, texts: listedTexts, personae: listedPersonae, characters: data.characters, usedTags: data.usedTags, globalTags: data.globalTags }));
+	/** a row of the Authority table was chosen: a text opens its details; the rest are shown in their own tab, narrowed to it */
+	function openHeld(/** @type {import('#lib/heldRows.js').HeldRow} */ row) {
+		if (row.kind === 'text' || row.kind === 'commentary') return textModal?.open(row.id);
+		if (row.kind === 'tag') {
+			tagView = { ...freshTagView(), query: row.name };
+			tab = 'Tags';
+			return;
+		}
+		const what = row.kind === 'persona' ? 'personae' : 'characters';
+		views[what] = { ...freshView(), query: row.name, sort: views[what].sort, down: views[what].down, from: 'Authority' };
+		tab = tabOf[what];
+	}
 	const tabOf = /** @type {const} */ ({ texts: 'Texts', commentaries: 'Commentaries', personae: 'Personae', characters: 'Characters' });
 	/** a count was clicked: show that table with only what it counted */
 	function show(/** @type {keyof typeof tabOf} */ what, /** @type {'tag'} */ filter, /** @type {string} */ id, /** @type {string} */ from) {
@@ -117,7 +137,7 @@
 	/** choosing a tab shows a table that a count had narrowed whole again, as on the profile (other tables stay as set) */
 	function choose(/** @type {string} */ next) {
 		if (next === 'Exegeezer') next = lastInner;
-		for (const what of /** @type {const} */ (['texts', 'commentaries', 'personae'])) {
+		for (const what of /** @type {const} */ (['texts', 'commentaries', 'personae', 'characters'])) {
 			if (views[what].from) views[what] = { ...freshView(), sort: views[what].sort, down: views[what].down };
 		}
 		tab = next;
@@ -144,6 +164,8 @@
 			{#if tab === 'Outside resources'}
 				{#if previewProblem}<p role="alert" class="mb-3 text-sm text-red-700">{previewProblem}</p>{/if}
 				<OpenSourcesDialog inline unready={noRoom} onchoose={preview} />
+			{:else if tab === 'Authority'}
+				<SearchAuthority pageSize={PAGE} side narrow rows={held} bind:view={views.authority} {tagName} credits={data.tagCredits} onopen={openHeld} onback={choose} />
 			{:else if tab === 'Texts'}
 				<AdminTexts pageSize={PAGE} side narrow searchHelp="Search exegeezer texts by title, author, or tag" texts={originals} bind:view={views.texts} {tagsOf} {tagName} {userName} credits={data.tagCredits} onselect={(t) => textModal?.open(t.id)} onback={choose} />
 			{:else if tab === 'Commentaries'}

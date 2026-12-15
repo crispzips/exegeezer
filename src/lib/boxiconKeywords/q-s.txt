@@ -1,0 +1,207 @@
+qdrant|vector database|search|ai|embeddings|brand
+qq|chinese|messaging|tencent|chat|brand
+qr|qr code|scan|barcode|square code|matrix
+queen|monarch|royal|chess|female ruler|crown
+query|question|search|request|database|ask
+question|ask|query|enquiry|doubt|help
+queue|line|waiting|backlog|wait list|series
+quora|questions|answers|forum|knowledge|brand
+quote|citation|quotation|speech marks|excerpt|cite
+radar|detection|scan|tracking|sweep|sonar
+radiation|nuclear|radioactive|hazard|rays|danger
+radio|broadcast|wireless|fm|music|transmit
+radius|circle|distance|half diameter|range|spoke
+radix|base|number system|root|maths|origin
+railway|train|track|railroad|rail|transport
+rain|rainfall|shower|wet|weather|precipitation
+rainbow|colours|spectrum|arc|pride|weather
+rasberry|raspberry|fruit|berry|pi|red
+react|respond|javascript|library|facebook|front end
+reading|books|literacy|study|perusing|text
+receipt|proof of purchase|bill|invoice|slip|payment
+recycle|reuse|green|environment|waste|renew
+redbubble|print on demand|artists|merchandise|shop|brand
+reddit|forum|social news|community|posts|brand
+redo|repeat|again|reapply|forward|history
+redux|state management|javascript|react|store|brand
+reflect|mirror|think|echo|bounce|flip
+refresh|reload|update|renew|reset|sync
+registered|trademark|signed up|enrolled|official|recorded
+remix|rework|mashup|version|mix|variation
+rename|relabel|retitle|change name|edit|call
+repeat|again|loop|duplicate|redo|recur
+replit|online ide|coding|cloud|developer|brand
+reply|respond|answer|message|return|email
+repo|repository|code|git|storage|project
+report|document|account|summary|flag|findings
+request|ask|petition|appeal|call for|query
+resend|send again|retry|email|deliver|api
+resize|scale|change size|stretch|adjust|dimensions
+retro|vintage|old school|nostalgic|classic|throwback
+rewind|go back|reverse|previous|tape|replay
+rfid|tag|radio frequency|tracking|chip|contactless
+rgb|red green blue|colour|display|lighting|gaming
+rice|grain|food|asian|paddy|staple
+ring|circle|jewellery|band|call|chime
+rise|increase|go up|ascend|grow|sunrise
+road|street|highway|route|path|driving
+roblox|game|platform|gaming|kids|brand
+robot|machine|automaton|android|bot|ai
+rock|stone|boulder|music|sway|geology
+rocket|spaceship|launch|space|fast|startup
+roll|rotate|spin|bread|barrel|dice
+rook|chess|castle|piece|tower|bird
+root|origin|base|source|superuser|plant
+rotate|turn|spin|revolve|orientation|flip
+route|path|course|way|directions|road
+router|network|wifi|internet|modem|device
+row|line|horizontal|boat|paddle|series
+rows|lines|horizontal|table|series|tiers
+rss|feed|syndication|news|subscribe|blog
+ru|russia|russian|language|country|flag
+ruble|rouble|russian currency|money|rub|cash
+rugby|sport|oval ball|scrum|team|game
+ruler|measure|straight edge|king|length|stationery
+running|jogging|sprint|exercise|race|marathon
+rupee|indian currency|money|inr|cash|india
+sad|unhappy|sorrowful|blue|down|emoji
+safe|secure|vault|strongbox|protected|harmless
+sail|boat|yacht|wind|sea|ship
+sandwich|lunch|bread|snack|sub|food
+sanity|cms|content|saneness|sound mind|brand
+sapling|young tree|seedling|plant|growth|sprout
+sass|css|stylesheet|preprocessor|web|cheek
+satellite|orbit|space|gps|dish|moon
+saucer|flying saucer|plate|ufo|dish|cup holder
+save|store|keep|floppy disk|rescue|preserve
+scale|weigh|balance|measure|climb|size
+scan|read|scanner|check|barcode|examine
+scatter|spread|disperse|strew|sprinkle|graph
+school|education|learning|classroom|college|teaching
+science|research|laboratory|knowledge|experiment|study
+scooter|moped|ride|vehicle|kick scooter|transport
+screen|display|monitor|tv|panel|shield
+screenshot|screen capture|snap|capture|image|grab
+scribble|doodle|scrawl|squiggle|draw|handwriting
+scroll|parchment|manuscript|move page|ancient text|roll
+sd|memory card|storage|standard definition|secure digital|camera
+sea|ocean|water|waves|marine|blue
+seal|stamp|animal|close|emblem|marine mammal
+search|find|look|magnify|query|seek
+select|choose|pick|highlight|mark|cursor
+self|me|own|identity|ego|individual
+send|dispatch|deliver|post|mail|transmit
+sentry|guard|error tracking|monitoring|watch|brand
+server|host|computer|backend|data centre|waiter
+set|collection|group|put|place|series
+shadcn|ui components|react|tailwind|design system|brand
+shadow|shade|silhouette|dark|outline|drop shadow
+shadows|shades|silhouettes|darkness|outlines|drop shadows
+shape|form|figure|outline|geometry|silhouette
+shapes|forms|figures|outlines|geometry|silhouettes
+share|distribute|post|give|send|social
+sharp|pointed|keen|acute|music|crisp
+shekel|israeli currency|money|ils|cash|israel
+shield|protect|defence|armour|guard|security
+shinto|japanese religion|torii|faith|shrine|japan
+ship|boat|vessel|cruise|sail|freight
+shirt|clothing|top|garment|tee|apparel
+shocked|surprised|stunned|amazed|emoji|startled
+shopify|ecommerce|online store|selling|platform|brand
+shopping|buying|retail|purchases|store|mall
+shower|wash|bathroom|rain|spray|bath
+shrink|reduce|contract|smaller|compress|minimise
+shuffle|mix|random|rearrange|cards|music
+shutter|camera|blind|closing|window|photography
+shuttlecock|badminton|birdie|sport|racket|feathers
+sidebar|panel|menu|side panel|navigation|column
+sigma|sum|greek letter|total|statistics|maths
+signal|sign|wave|indicator|alert|reception
+signature|autograph|sign|name|handwriting|approval
+sikhism|religion|khanda|faith|sikh|india
+sine|wave|trigonometry|maths|oscillation|curve
+siren|alarm|emergency|police|alert|warning
+sitemap|site structure|website|hierarchy|navigation|pages
+size|dimensions|measure|scale|magnitude|extent
+skateboard|skating|board|sport|wheels|ride
+sketch|draw|drawing|outline|rough|design tool
+skip|jump|bypass|omit|next|leap
+skirt|clothing|garment|dress|fashion|bottoms
+skull|bone|death|head|danger|skeleton
+skype|video calls|microsoft|chat|voice|brand
+slack|chat|team messaging|workplace|loose|brand
+sleepy|tired|drowsy|bedtime|yawn|emoji
+slice|piece|cut|portion|segment|wedge
+slider|range|control|scale|adjust|carousel
+slideshow|presentation|photos|slides|carousel|gallery
+smile|grin|happy|friendly|face|emoji
+smoke|fumes|smoulder|cigarette|haze|fire
+snapchat|photo messaging|social|ghost|stories|brand
+sneaker|trainer|shoe|footwear|running shoe|sport
+snow|winter|flakes|cold|snowfall|white
+snowflake|winter|ice|cold|crystal|christmas
+sock|footwear|clothing|foot|garment|hosiery
+socket|plug|outlet|electric|connection|port
+solar|sun|panel|energy|renewable|power
+soundcloud|music|streaming|audio|artists|brand
+spa|wellness|relaxation|massage|health|resort
+space|cosmos|universe|gap|room|void
+spacebar|keyboard|space key|key|typing|gap
+spacing|gap|distance|margin|padding|interval
+spade|shovel|card suit|digging|garden|tool
+spanner|wrench|tool|fix|repair|mechanic
+sparkle|glitter|twinkle|shine|new|magic
+sparkles|glitter|twinkle|shine|magic|ai
+speaker|loudspeaker|audio|sound|music|presenter
+speed|velocity|pace|fast|rate|quickness
+sphere|ball|globe|round|3d|orb
+spline|curve|smooth line|bezier|path|drawing
+split|divide|separate|break|cut|share
+spoon|cutlery|utensil|eating|scoop|kitchen
+spotify|music|streaming|songs|playlist|brand
+spray|aerosol|mist|paint|sprinkle|graffiti
+spring|season|coil|bounce|jump|bloom
+sql|database|query|structured query language|data|tables
+squarespace|website builder|hosting|web design|platform|brand
+squeezy|squeeze|bottle|flexible|press|soft
+squircle|rounded square|app icon|shape|superellipse|smooth
+sst|serverless|aws|infrastructure|framework|brand
+stack|pile|heap|layers|tower|group
+stackblitz|online ide|code|web containers|developer|brand
+stacked|piled|layered|arranged|columns|heaped
+stadium|arena|sports ground|venue|football|crowd
+stamp|postage|seal|mark|approve|stencil
+stand|stool|rise|podium|tolerate|rack
+star|rating|favourite|celestial|asterisk|sky
+stars|ratings|favourites|celestial|asterisks|sky
+station|stop|terminal|depot|railway|radio
+steam|vapour|games|gaming|heat|mist
+steering|wheel|drive|control|car|guide
+steps|stairs|stages|footsteps|process|walk
+sticker|decal|label|adhesive|emoji|badge
+stop|halt|end|cease|brake|wait
+stopwatch|timer|clock|time|race|count
+store|shop|keep|retail|storage|market
+storm|tempest|thunder|weather|gale|lightning
+strategy|plan|tactics|game plan|approach|scheme
+street|road|avenue|urban|lane|way
+strikethrough|crossed out|text|delete|deleted|line through
+stripe|payments|line|band|online payments|brand
+studio|workshop|atelier|recording|flat|creative space
+subscript|below the line|small text|chemistry|formatting|lowered
+subset|part of|included|portion|set|maths
+subtract|take away|minus|remove|difference|deduct
+subway|underground|metro|train|tube|transport
+sun|sunshine|day|star|solar|light
+supabase|backend|database|open source|postgres|brand
+superscript|above the line|exponent|small text|formatting|raised
+surfboard|surfing|waves|sport|sea|beach
+sushi|japanese|food|raw fish|rice|roll
+svelte|javascript|framework|web|compiler|brand
+swap|exchange|trade|switch|replace|interchange
+swatch|colour sample|sample|palette|fabric|colour
+swimming|swim|pool|sport|water|stroke
+swipe|slide|touch|flick|gesture|drag
+switch|toggle|change|button|nintendo|swap
+sword|blade|weapon|fencing|medieval|knight
+syringe|injection|needle|vaccine|medical|jab

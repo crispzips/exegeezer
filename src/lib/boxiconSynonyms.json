@@ -1,0 +1,3483 @@
+{
+	"access": [
+		"admittance",
+		"approach",
+		"entree"
+	],
+	"accessibility": [
+		"approachability",
+		"availability",
+		"availableness"
+	],
+	"activity": [
+		"action",
+		"activeness",
+		"bodily function"
+	],
+	"add": [
+		"add together",
+		"add up",
+		"append"
+	],
+	"address": [
+		"accost",
+		"come up to",
+		"computer address"
+	],
+	"adjust": [
+		"adapt",
+		"align",
+		"aline"
+	],
+	"ahead": [
+		"before",
+		"beforehand",
+		"forrader"
+	],
+	"aid": [
+		"assist",
+		"assistance",
+		"attention"
+	],
+	"air": [
+		"air out",
+		"air travel",
+		"airing"
+	],
+	"alarm": [
+		"alarm clock",
+		"alarm system",
+		"alarum"
+	],
+	"album": [
+		"record album"
+	],
+	"alert": [
+		"alarm",
+		"alarum",
+		"alerting"
+	],
+	"alien": [
+		"alienate",
+		"disaffect",
+		"estrange"
+	],
+	"align": [
+		"adjust",
+		"aline",
+		"array"
+	],
+	"all": [
+		"all of",
+		"altogether",
+		"complete"
+	],
+	"amp": [
+		"a",
+		"adenosine monophosphate",
+		"adenylic acid"
+	],
+	"analyze": [
+		"analyse",
+		"break down",
+		"dissect"
+	],
+	"anchor": [
+		"anchorman",
+		"anchorperson",
+		"backbone"
+	],
+	"angle": [
+		"fish",
+		"lean",
+		"tilt"
+	],
+	"angry": [
+		"aggravated",
+		"angered",
+		"black"
+	],
+	"animation": [
+		"aliveness",
+		"invigoration",
+		"life"
+	],
+	"announcement": [
+		"annunciation",
+		"proclamation",
+		"promulgation"
+	],
+	"apartment": [
+		"flat"
+	],
+	"apple": [
+		"malus pumila",
+		"orchard apple tree"
+	],
+	"approximate": [
+		"approximative",
+		"close",
+		"close together"
+	],
+	"ar": [
+		"argon",
+		"atomic number 18"
+	],
+	"arch": [
+		"arc",
+		"archway",
+		"boss"
+	],
+	"archive": [
+		"archives",
+		"file away"
+	],
+	"area": [
+		"arena",
+		"country",
+		"domain"
+	],
+	"arrow": [
+		"pointer"
+	],
+	"article": [
+		"clause"
+	],
+	"asterisk": [
+		"star"
+	],
+	"atom": [
+		"molecule",
+		"mote",
+		"particle"
+	],
+	"avocado": [
+		"alligator pear",
+		"avocado pear",
+		"avocado tree"
+	],
+	"axe": [
+		"ax"
+	],
+	"az": [
+		"azimuth"
+	],
+	"background": [
+		"backcloth",
+		"backdrop",
+		"background knowledge"
+	],
+	"backpack": [
+		"haversack",
+		"knapsack",
+		"pack"
+	],
+	"backward": [
+		"back",
+		"backswept",
+		"backwards"
+	],
+	"bacon": [
+		"baron verulam",
+		"francis bacon"
+	],
+	"bacteria": [
+		"bacterium"
+	],
+	"bag": [
+		"bagful",
+		"base",
+		"bulge"
+	],
+	"baguette": [
+		"baguet"
+	],
+	"ball": [
+		"ballock",
+		"bollock",
+		"chunk"
+	],
+	"balloon": [
+		"billow",
+		"inflate"
+	],
+	"band": [
+		"banding",
+		"circle",
+		"dance band"
+	],
+	"bank": [
+		"bank building",
+		"banking company",
+		"banking concern"
+	],
+	"bar": [
+		"banish",
+		"barricade",
+		"barroom"
+	],
+	"barrier": [
+		"roadblock"
+	],
+	"baseball": [
+		"ball game",
+		"baseball game"
+	],
+	"basket": [
+		"basketball hoop",
+		"basketful",
+		"field goal"
+	],
+	"basketball": [
+		"basketball game"
+	],
+	"bath": [
+		"bathe",
+		"bathroom",
+		"bathtub"
+	],
+	"battery": [
+		"assault",
+		"assault and battery",
+		"barrage"
+	],
+	"beaming": [
+		"beamy",
+		"bright",
+		"cheerful"
+	],
+	"beanie": [
+		"beany"
+	],
+	"bear": [
+		"abide",
+		"accept",
+		"acquit"
+	],
+	"bed": [
+		"bang",
+		"be intimate",
+		"bonk"
+	],
+	"beer": [
+		"suds"
+	],
+	"behind": [
+		"arse",
+		"ass",
+		"backside"
+	],
+	"bell": [
+		"alexander bell",
+		"alexander graham bell",
+		"bell shape"
+	],
+	"bench": [
+		"judiciary",
+		"terrace",
+		"work bench"
+	],
+	"bible": [
+		"good book",
+		"holy scripture",
+		"holy writ"
+	],
+	"binocular": [
+		"binoculars",
+		"field glasses",
+		"opera glasses"
+	],
+	"bird": [
+		"birdie",
+		"birdwatch",
+		"boo"
+	],
+	"birthday": [
+		"natal day"
+	],
+	"blank": [
+		"blank shell",
+		"clean",
+		"dummy"
+	],
+	"blanket": [
+		"across-the-board",
+		"all-embracing",
+		"all-encompassing"
+	],
+	"blob": [
+		"blot",
+		"fleck",
+		"spot"
+	],
+	"block": [
+		"auction block",
+		"bar",
+		"barricade"
+	],
+	"blood": [
+		"ancestry",
+		"blood line",
+		"bloodline"
+	],
+	"blur": [
+		"blear",
+		"confuse",
+		"dim"
+	],
+	"board": [
+		"card",
+		"circuit board",
+		"circuit card"
+	],
+	"body": [
+		"consistence",
+		"consistency",
+		"dead body"
+	],
+	"bold": [
+		"audacious",
+		"bluff",
+		"brash"
+	],
+	"bolt": [
+		"abscond",
+		"absquatulate",
+		"bang"
+	],
+	"bomb": [
+		"bomb calorimeter",
+		"bombard",
+		"dud"
+	],
+	"bone": [
+		"bone up",
+		"cram",
+		"debone"
+	],
+	"book": [
+		"account book",
+		"book of account",
+		"daybook"
+	],
+	"bookmark": [
+		"bookmarker"
+	],
+	"boot": [
+		"bring up",
+		"iron boot",
+		"iron heel"
+	],
+	"border": [
+		"abut",
+		"adjoin",
+		"borderline"
+	],
+	"bottle": [
+		"bottleful"
+	],
+	"bounce": [
+		"bounciness",
+		"bouncing",
+		"bound"
+	],
+	"bow": [
+		"accede",
+		"arc",
+		"bend"
+	],
+	"bowl": [
+		"arena",
+		"basin",
+		"bowlful"
+	],
+	"box": [
+		"box seat",
+		"boxful",
+		"boxwood"
+	],
+	"bracket": [
+		"angle bracket",
+		"bracket out",
+		"square bracket"
+	],
+	"brain": [
+		"brainpower",
+		"encephalon",
+		"genius"
+	],
+	"branch": [
+		"arm",
+		"fork",
+		"leg"
+	],
+	"bread": [
+		"breadstuff",
+		"cabbage",
+		"dinero"
+	],
+	"break": [
+		"abrupt change",
+		"bankrupt",
+		"better"
+	],
+	"brick": [
+		"paved"
+	],
+	"bridge": [
+		"bridge circuit",
+		"bridge deck",
+		"bridge over"
+	],
+	"bright": [
+		"agleam",
+		"ardent",
+		"auspicious"
+	],
+	"brightness": [
+		"cleverness",
+		"light",
+		"luminance"
+	],
+	"broadcast": [
+		"air",
+		"aired",
+		"beam"
+	],
+	"broccoli": [
+		"brassica oleracea italica"
+	],
+	"broom": [
+		"calluna vulgaris",
+		"heather",
+		"ling"
+	],
+	"browser": [
+		"web browser"
+	],
+	"brush": [
+		"brushing",
+		"brushwood",
+		"clash"
+	],
+	"bubble": [
+		"babble",
+		"belch",
+		"burble"
+	],
+	"bucket": [
+		"bucketful",
+		"pail"
+	],
+	"bug": [
+		"badger",
+		"beleaguer",
+		"germ"
+	],
+	"building": [
+		"augmentative",
+		"augmenting",
+		"construction"
+	],
+	"bulb": [
+		"electric-light bulb",
+		"electric light",
+		"incandescent lamp"
+	],
+	"buoy": [
+		"buoy up"
+	],
+	"bus": [
+		"autobus",
+		"busbar",
+		"charabanc"
+	],
+	"business": [
+		"business concern",
+		"business enterprise",
+		"business organization"
+	],
+	"butterfly": [
+		"butterfly stroke"
+	],
+	"button": [
+		"clit",
+		"clitoris",
+		"push"
+	],
+	"cabinet": [
+		"console",
+		"locker",
+		"storage locker"
+	],
+	"cable": [
+		"cable length",
+		"cable system",
+		"cable television"
+	],
+	"cake": [
+		"bar",
+		"coat",
+		"patty"
+	],
+	"calculator": [
+		"calculating machine",
+		"computer",
+		"estimator"
+	],
+	"camera": [
+		"photographic camera",
+		"television camera"
+	],
+	"camping": [
+		"bivouacking",
+		"encampment",
+		"tenting"
+	],
+	"can": [
+		"arse",
+		"ass",
+		"backside"
+	],
+	"candlestick": [
+		"candle holder"
+	],
+	"cannabis": [
+		"dope",
+		"gage",
+		"ganja"
+	],
+	"cap": [
+		"capital",
+		"ceiling",
+		"chapiter"
+	],
+	"capitalize": [
+		"take advantage"
+	],
+	"capsule": [
+		"abridgement",
+		"abridgment",
+		"condensation"
+	],
+	"capture": [
+		"becharm",
+		"beguile",
+		"bewitch"
+	],
+	"car": [
+		"auto",
+		"automobile",
+		"cable car"
+	],
+	"card": [
+		"batting order",
+		"bill",
+		"bill of fare"
+	],
+	"cards": [
+		"card game"
+	],
+	"care": [
+		"aid",
+		"attention",
+		"caution"
+	],
+	"carrot": [
+		"cultivated carrot",
+		"daucus carota sativa"
+	],
+	"cart": [
+		"drag",
+		"go-cart",
+		"handcart"
+	],
+	"cast": [
+		"barf",
+		"be sick",
+		"cast of characters"
+	],
+	"castle": [
+		"castling",
+		"palace",
+		"rook"
+	],
+	"cat": [
+		"barf",
+		"be sick",
+		"big cat"
+	],
+	"cc": [
+		"cubic centimeter",
+		"cubic centimetre",
+		"mil"
+	],
+	"cell": [
+		"cadre",
+		"cubicle",
+		"electric cell"
+	],
+	"certification": [
+		"authentication",
+		"certificate",
+		"corroboration"
+	],
+	"chair": [
+		"chairman",
+		"chairperson",
+		"chairwoman"
+	],
+	"champagne": [
+		"bubbly",
+		"champagne-ardenne"
+	],
+	"check": [
+		"agree",
+		"arrest",
+		"ascertain"
+	],
+	"checked": [
+		"checkered",
+		"chequered",
+		"curbed"
+	],
+	"cheese": [
+		"cheeseflower",
+		"high mallow",
+		"malva sylvestris"
+	],
+	"chequered": [
+		"checked",
+		"checkered",
+		"patterned"
+	],
+	"cherry": [
+		"blood-red",
+		"carmine",
+		"cerise"
+	],
+	"chess": [
+		"bromus secalinus",
+		"cheat",
+		"chess game"
+	],
+	"chest": [
+		"bureau",
+		"chest of drawers",
+		"dresser"
+	],
+	"chevron": [
+		"grade insignia",
+		"stripe",
+		"stripes"
+	],
+	"child": [
+		"baby",
+		"boy",
+		"female child"
+	],
+	"chip": [
+		"bit",
+		"break away",
+		"break off"
+	],
+	"christianity": [
+		"christendom",
+		"christian church",
+		"christian religion"
+	],
+	"church": [
+		"christian church",
+		"christianity",
+		"church building"
+	],
+	"cigarette": [
+		"butt",
+		"cigaret",
+		"coffin nail"
+	],
+	"cinema": [
+		"celluloid",
+		"film",
+		"movie house"
+	],
+	"circuit": [
+		"beat",
+		"circle",
+		"electric circuit"
+	],
+	"city": [
+		"metropolis",
+		"urban center"
+	],
+	"click": [
+		"chatter",
+		"chink",
+		"clack"
+	],
+	"clock": [
+		"time"
+	],
+	"close": [
+		"accurate",
+		"adjacent",
+		"adpressed"
+	],
+	"closed": [
+		"blind",
+		"blinking",
+		"blocked"
+	],
+	"closer": [
+		"close",
+		"near",
+		"nearer"
+	],
+	"cloud": [
+		"becloud",
+		"befog",
+		"corrupt"
+	],
+	"clover": [
+		"trefoil"
+	],
+	"club": [
+		"ball club",
+		"baseball club",
+		"bludgeon"
+	],
+	"code": [
+		"cipher",
+		"codification",
+		"computer code"
+	],
+	"coffee": [
+		"burnt umber",
+		"chocolate",
+		"coffee bean"
+	],
+	"cog": [
+		"sprocket"
+	],
+	"cognition": [
+		"knowledge"
+	],
+	"coin": [
+		"mint",
+		"strike"
+	],
+	"col": [
+		"gap"
+	],
+	"color": [
+		"color in",
+		"coloring",
+		"colour"
+	],
+	"column": [
+		"chromatography column",
+		"editorial",
+		"newspaper column"
+	],
+	"comic": [
+		"amusing",
+		"comedian",
+		"comic book"
+	],
+	"command": [
+		"bid",
+		"bidding",
+		"compel"
+	],
+	"commit": [
+		"charge",
+		"confide",
+		"dedicate"
+	],
+	"community": [
+		"community of interests",
+		"local",
+		"profession"
+	],
+	"compare": [
+		"comparability",
+		"comparison",
+		"equate"
+	],
+	"compass": [
+		"ambit",
+		"apprehend",
+		"circumnavigate"
+	],
+	"component": [
+		"component part",
+		"constituent",
+		"element"
+	],
+	"computer": [
+		"calculator",
+		"data processor",
+		"electronic computer"
+	],
+	"cone": [
+		"cone cell",
+		"cone shape",
+		"conoid"
+	],
+	"confused": [
+		"addlebrained",
+		"addled",
+		"addlepated"
+	],
+	"connect": [
+		"associate",
+		"get in touch",
+		"join"
+	],
+	"connector": [
+		"connecter",
+		"connection",
+		"connective"
+	],
+	"contact": [
+		"contacting",
+		"get hold of",
+		"get through"
+	],
+	"content": [
+		"capacity",
+		"cognitive content",
+		"contented"
+	],
+	"contrast": [
+		"counterpoint",
+		"demarcation",
+		"direct contrast"
+	],
+	"cookie": [
+		"biscuit",
+		"cooky"
+	],
+	"cool": [
+		"air-conditioned",
+		"air-cooled",
+		"aplomb"
+	],
+	"copy": [
+		"ape",
+		"emulate",
+		"imitate"
+	],
+	"copyright": [
+		"copyrighted",
+		"proprietary",
+		"right of first publication"
+	],
+	"core": [
+		"burden",
+		"center",
+		"core group"
+	],
+	"couch": [
+		"cast",
+		"frame",
+		"lounge"
+	],
+	"crater": [
+		"vent",
+		"volcano"
+	],
+	"credit": [
+		"accredit",
+		"citation",
+		"course credit"
+	],
+	"crop": [
+		"browse",
+		"clip",
+		"craw"
+	],
+	"cross": [
+		"bad-tempered",
+		"baffle",
+		"bilk"
+	],
+	"crown": [
+		"capitulum",
+		"coronate",
+		"crest"
+	],
+	"cube": [
+		"block",
+		"dice",
+		"regular hexahedron"
+	],
+	"cuboid": [
+		"cube-shaped",
+		"cubelike",
+		"cubic"
+	],
+	"cup": [
+		"cupful",
+		"loving cup",
+		"transfuse"
+	],
+	"cupboard": [
+		"closet"
+	],
+	"curly": [
+		"crisp",
+		"curled",
+		"curling"
+	],
+	"currency": [
+		"currentness",
+		"up-to-dateness",
+		"vogue"
+	],
+	"cursor": [
+		"pointer"
+	],
+	"cut": [
+		"abbreviate",
+		"abridge",
+		"abridged"
+	],
+	"cylinder": [
+		"piston chamber"
+	],
+	"dashboard": [
+		"splashboard"
+	],
+	"decrease": [
+		"decrement",
+		"diminish",
+		"diminution"
+	],
+	"delivery": [
+		"bringing",
+		"deliverance",
+		"legal transfer"
+	],
+	"department": [
+		"section"
+	],
+	"desert": [
+		"abandon",
+		"defect",
+		"desolate"
+	],
+	"desktop": [
+		"background",
+		"screen background"
+	],
+	"detail": [
+		"contingent",
+		"item",
+		"particular"
+	],
+	"device": [
+		"gimmick",
+		"twist"
+	],
+	"diameter": [
+		"diam"
+	],
+	"diamond": [
+		"adamant",
+		"ball field",
+		"baseball diamond"
+	],
+	"dice": [
+		"cube",
+		"die"
+	],
+	"dim": [
+		"black",
+		"bleak",
+		"blind"
+	],
+	"disc": [
+		"disk",
+		"magnetic disc",
+		"magnetic disk"
+	],
+	"discount": [
+		"bank discount",
+		"brush aside",
+		"brush off"
+	],
+	"discussion": [
+		"discourse",
+		"give-and-take",
+		"treatment"
+	],
+	"dish": [
+		"bag",
+		"beauty",
+		"cup of tea"
+	],
+	"dishwasher": [
+		"dish washer",
+		"dishwashing machine"
+	],
+	"dislike": [
+		"disapproval",
+		"disfavor",
+		"disfavour"
+	],
+	"distort": [
+		"color",
+		"contort",
+		"deform"
+	],
+	"distribute": [
+		"administer",
+		"allot",
+		"broadcast"
+	],
+	"diversity": [
+		"diverseness",
+		"multifariousness",
+		"variety"
+	],
+	"division": [
+		"class",
+		"part",
+		"partition"
+	],
+	"dizzy": [
+		"airheaded",
+		"empty-headed",
+		"featherbrained"
+	],
+	"dna": [
+		"deoxyribonucleic acid",
+		"desoxyribonucleic acid"
+	],
+	"dock": [
+		"bob",
+		"bobtail",
+		"dockage"
+	],
+	"dog": [
+		"andiron",
+		"blackguard",
+		"bounder"
+	],
+	"dollar": [
+		"buck",
+		"clam",
+		"dollar bill"
+	],
+	"donut": [
+		"doughnut",
+		"sinker"
+	],
+	"door": [
+		"doorway",
+		"room access",
+		"threshold"
+	],
+	"dot": [
+		"constellate",
+		"disperse",
+		"dit"
+	],
+	"dotted": [
+		"broken",
+		"dashed",
+		"flecked"
+	],
+	"doughnut": [
+		"anchor ring",
+		"annulus",
+		"anulus"
+	],
+	"draft": [
+		"air current",
+		"bill of exchange",
+		"blueprint"
+	],
+	"draw": [
+		"absorb",
+		"attract",
+		"attraction"
+	],
+	"drawing": [
+		"draft",
+		"drafting",
+		"draftsmanship"
+	],
+	"dress": [
+		"apparel",
+		"arrange",
+		"attire"
+	],
+	"dribbling": [
+		"dribble"
+	],
+	"drive": [
+		"aim",
+		"beat back",
+		"campaign"
+	],
+	"drizzle": [
+		"mizzle",
+		"moisten"
+	],
+	"drop": [
+		"bead",
+		"cast",
+		"cast off"
+	],
+	"dryer": [
+		"drier"
+	],
+	"duck": [
+		"circumvent",
+		"dip",
+		"dodge"
+	],
+	"dumbbell": [
+		"boob",
+		"booby",
+		"dope"
+	],
+	"ear": [
+		"auricle",
+		"capitulum",
+		"pinna"
+	],
+	"earth": [
+		"dry land",
+		"earthly concern",
+		"globe"
+	],
+	"ease": [
+		"allay",
+		"alleviate",
+		"comfort"
+	],
+	"easy": [
+		"abundant",
+		"at ease",
+		"available"
+	],
+	"edit": [
+		"cut",
+		"edit out",
+		"redact"
+	],
+	"education": [
+		"breeding",
+		"department of education",
+		"education department"
+	],
+	"egg": [
+		"ball",
+		"ballock",
+		"bollock"
+	],
+	"eject": [
+		"boot out",
+		"chuck out",
+		"discharge"
+	],
+	"element": [
+		"chemical element",
+		"component",
+		"constituent"
+	],
+	"empty": [
+		"abandon",
+		"bare",
+		"blank"
+	],
+	"enter": [
+		"come in",
+		"embark",
+		"enrol"
+	],
+	"enterprise": [
+		"endeavor",
+		"endeavour",
+		"enterprisingness"
+	],
+	"entry": [
+		"debut",
+		"entering",
+		"entrance"
+	],
+	"envelope": [
+		"gasbag"
+	],
+	"equalizer": [
+		"balance",
+		"counterbalance",
+		"counterpoise"
+	],
+	"ev": [
+		"electron volt"
+	],
+	"event": [
+		"case"
+	],
+	"exclamation": [
+		"ecphonesis",
+		"exclaiming"
+	],
+	"exclude": [
+		"bar",
+		"boot out",
+		"chuck out"
+	],
+	"exit": [
+		"decease",
+		"departure",
+		"die"
+	],
+	"expand": [
+		"amplify",
+		"blow up",
+		"boom"
+	],
+	"explosion": [
+		"burst",
+		"detonation",
+		"plosion"
+	],
+	"exposure": [
+		"photo",
+		"photograph",
+		"vulnerability"
+	],
+	"extension": [
+		"annex",
+		"annexe",
+		"denotation"
+	],
+	"extinguisher": [
+		"fire extinguisher"
+	],
+	"eye": [
+		"center",
+		"centre",
+		"eyeball"
+	],
+	"face": [
+		"aspect",
+		"boldness",
+		"brass"
+	],
+	"factory": [
+		"manufactory",
+		"manufacturing plant",
+		"mill"
+	],
+	"family": [
+		"category",
+		"class",
+		"family line"
+	],
+	"fan": [
+		"afficionado",
+		"buff",
+		"devotee"
+	],
+	"fast": [
+		"accelerated",
+		"accelerating",
+		"alacritous"
+	],
+	"feather": [
+		"feathering",
+		"fledge",
+		"plumage"
+	],
+	"female": [
+		"distaff",
+		"female person",
+		"feminine"
+	],
+	"file": [
+		"charge",
+		"data file",
+		"file away"
+	],
+	"film": [
+		"celluloid",
+		"cinema",
+		"flick"
+	],
+	"filter": [
+		"dribble",
+		"filter out",
+		"filtrate"
+	],
+	"finger": [
+		"digit",
+		"feel",
+		"fingerbreadth"
+	],
+	"fingerprint": [
+		"fingermark"
+	],
+	"fire": [
+		"ardor",
+		"ardour",
+		"arouse"
+	],
+	"fish": [
+		"angle",
+		"chump",
+		"fall guy"
+	],
+	"flag": [
+		"droop",
+		"ease off",
+		"ease up"
+	],
+	"flame": [
+		"fire",
+		"flaming",
+		"flare"
+	],
+	"flask": [
+		"flaskful"
+	],
+	"flip": [
+		"alternate",
+		"disrespectful",
+		"flick"
+	],
+	"florist": [
+		"florist shop",
+		"flower store"
+	],
+	"flower": [
+		"bloom",
+		"blossom",
+		"efflorescence"
+	],
+	"fog": [
+		"becloud",
+		"befog",
+		"cloud"
+	],
+	"folder": [
+		"booklet",
+		"brochure",
+		"leaflet"
+	],
+	"font": [
+		"baptismal font",
+		"baptistery",
+		"baptistry"
+	],
+	"food": [
+		"nutrient"
+	],
+	"foreground": [
+		"highlight",
+		"play up",
+		"spotlight"
+	],
+	"fork": [
+		"branch",
+		"branching",
+		"crotch"
+	],
+	"forked": [
+		"ambiguous",
+		"bifurcate",
+		"biramous"
+	],
+	"form": [
+		"anatomy",
+		"bod",
+		"build"
+	],
+	"forwarding": [
+		"furtherance",
+		"promotion"
+	],
+	"frame": [
+		"anatomy",
+		"bod",
+		"border"
+	],
+	"freehand": [
+		"free",
+		"freehanded",
+		"original"
+	],
+	"fridge": [
+		"electric refrigerator"
+	],
+	"fried": [
+		"cooked",
+		"deep-fried"
+	],
+	"front": [
+		"battlefront",
+		"breast",
+		"face"
+	],
+	"function": [
+		"go",
+		"mathematical function",
+		"office"
+	],
+	"future": [
+		"approaching",
+		"early",
+		"emerging"
+	],
+	"gallery": [
+		"art gallery",
+		"drift",
+		"heading"
+	],
+	"gaming": [
+		"gambling",
+		"play"
+	],
+	"garage": [
+		"service department"
+	],
+	"gavel": [
+		"hammer"
+	],
+	"gear": [
+		"appurtenances",
+		"cogwheel",
+		"gear mechanism"
+	],
+	"gem": [
+		"gemstone",
+		"jewel",
+		"muffin"
+	],
+	"ghost": [
+		"ghostwrite",
+		"ghostwriter",
+		"haunt"
+	],
+	"gift": [
+		"empower",
+		"endow",
+		"endowment"
+	],
+	"glass": [
+		"drinking glass",
+		"field glass",
+		"glass in"
+	],
+	"glasses": [
+		"eyeglasses",
+		"specs",
+		"spectacles"
+	],
+	"globe": [
+		"ball",
+		"earth",
+		"orb"
+	],
+	"golf": [
+		"golf game"
+	],
+	"gradient": [
+		"slope"
+	],
+	"grand": [
+		"1000",
+		"august",
+		"chiliad"
+	],
+	"grid": [
+		"control grid",
+		"gridiron",
+		"power grid"
+	],
+	"group": [
+		"aggroup",
+		"communal",
+		"grouping"
+	],
+	"hail": [
+		"acclaim",
+		"come",
+		"herald"
+	],
+	"hand": [
+		"bridge player",
+		"deal",
+		"give"
+	],
+	"handheld": [
+		"hand-held"
+	],
+	"handshake": [
+		"handclasp",
+		"handshaking",
+		"shake"
+	],
+	"happy": [
+		"blessed",
+		"blissful",
+		"bright"
+	],
+	"hard": [
+		"herculean",
+		"adamantine",
+		"alcoholic"
+	],
+	"hat": [
+		"chapeau",
+		"lid"
+	],
+	"head": [
+		"arch",
+		"boss",
+		"brain"
+	],
+	"heading": [
+		"aim",
+		"bearing",
+		"drift"
+	],
+	"headphone": [
+		"earphone",
+		"earpiece",
+		"phone"
+	],
+	"heart": [
+		"affection",
+		"affectionateness",
+		"bosom"
+	],
+	"heat": [
+		"estrus",
+		"fire up",
+		"heat energy"
+	],
+	"height": [
+		"acme",
+		"altitude",
+		"elevation"
+	],
+	"help": [
+		"aid",
+		"assist",
+		"assistance"
+	],
+	"high": [
+		"adenoidal",
+		"advanced",
+		"advancing"
+	],
+	"highlight": [
+		"foreground",
+		"high spot",
+		"highlighting"
+	],
+	"hinduism": [
+		"hindooism"
+	],
+	"history": [
+		"account",
+		"chronicle",
+		"story"
+	],
+	"hold": [
+		"accommodate",
+		"adjudge",
+		"admit"
+	],
+	"home": [
+		"abode",
+		"base",
+		"central"
+	],
+	"honey": [
+		"beloved",
+		"chromatic",
+		"colored"
+	],
+	"horizon": [
+		"apparent horizon",
+		"celestial horizon",
+		"purview"
+	],
+	"hospital": [
+		"infirmary"
+	],
+	"hot": [
+		"active",
+		"baking",
+		"baking hot"
+	],
+	"hourglass": [
+		"sandglass"
+	],
+	"house": [
+		"business firm",
+		"family",
+		"firm"
+	],
+	"icon": [
+		"ikon",
+		"image",
+		"picture"
+	],
+	"image": [
+		"double",
+		"effigy",
+		"envision"
+	],
+	"incoming": [
+		"entering",
+		"entrance",
+		"entry"
+	],
+	"indent": [
+		"dent",
+		"indentation",
+		"indenture"
+	],
+	"infinite": [
+		"absolute",
+		"boundless",
+		"countless"
+	],
+	"info": [
+		"information"
+	],
+	"inner": [
+		"exclusive",
+		"inside",
+		"interior"
+	],
+	"insert": [
+		"cut-in",
+		"enclose",
+		"enter"
+	],
+	"institution": [
+		"creation",
+		"establishment",
+		"foundation"
+	],
+	"integral": [
+		"built-in",
+		"constitutional",
+		"entire"
+	],
+	"intellect": [
+		"intellectual",
+		"mind",
+		"reason"
+	],
+	"intersect": [
+		"cross"
+	],
+	"intersection": [
+		"carrefour",
+		"convergence",
+		"crossing"
+	],
+	"invert": [
+		"reverse"
+	],
+	"islam": [
+		"islamism",
+		"mohammadanism",
+		"mohammedanism"
+	],
+	"italic": [
+		"italic language"
+	],
+	"joystick": [
+		"control stick",
+		"stick"
+	],
+	"judaism": [
+		"hebraism",
+		"jewish religion"
+	],
+	"justify": [
+		"absolve",
+		"apologise",
+		"apologize"
+	],
+	"key": [
+		"cardinal",
+		"cay",
+		"central"
+	],
+	"kick": [
+		"bang",
+		"beef",
+		"boot"
+	],
+	"king": [
+		"baron",
+		"big businessman",
+		"business leader"
+	],
+	"kit": [
+		"kit out",
+		"kit up",
+		"outfit"
+	],
+	"knife": [
+		"stab",
+		"tongue"
+	],
+	"knight": [
+		"dub",
+		"horse"
+	],
+	"land": [
+		"a people",
+		"acres",
+		"body politic"
+	],
+	"landmark": [
+		"turning point"
+	],
+	"landscape": [
+		"landscape painting"
+	],
+	"laptop": [
+		"laptop computer"
+	],
+	"lasso": [
+		"lariat",
+		"riata"
+	],
+	"laugh": [
+		"express joy",
+		"express mirth",
+		"gag"
+	],
+	"law": [
+		"constabulary",
+		"jurisprudence",
+		"law of nature"
+	],
+	"leaf": [
+		"flick",
+		"flip",
+		"foliage"
+	],
+	"lemon": [
+		"citrus limon",
+		"gamboge",
+		"lemon tree"
+	],
+	"letter": [
+		"alphabetic character",
+		"letter of the alphabet",
+		"missive"
+	],
+	"library": [
+		"depository library",
+		"program library"
+	],
+	"light": [
+		"abstemious",
+		"airy",
+		"alight"
+	],
+	"like": [
+		"alike",
+		"care",
+		"comparable"
+	],
+	"linear": [
+		"additive",
+		"analog",
+		"analogue"
+	],
+	"link": [
+		"associate",
+		"connect",
+		"connectedness"
+	],
+	"lira": [
+		"italian lira",
+		"maltese lira",
+		"turkish lira"
+	],
+	"list": [
+		"inclination",
+		"lean",
+		"leaning"
+	],
+	"loader": [
+		"dock-walloper",
+		"dock worker",
+		"docker"
+	],
+	"location": [
+		"emplacement",
+		"fix",
+		"localisation"
+	],
+	"lock": [
+		"curl",
+		"engage",
+		"ignition lock"
+	],
+	"lotion": [
+		"application"
+	],
+	"lowercase": [
+		"little",
+		"minuscule",
+		"small"
+	],
+	"luggage": [
+		"baggage"
+	],
+	"mac": [
+		"macintosh",
+		"mack",
+		"mackintosh"
+	],
+	"magic": [
+		"charming",
+		"conjuring trick",
+		"deception"
+	],
+	"mail": [
+		"chain armor",
+		"chain armour",
+		"chain mail"
+	],
+	"male": [
+		"antheral",
+		"male person",
+		"manful"
+	],
+	"man": [
+		"adult male",
+		"gentleman",
+		"homo"
+	],
+	"many": [
+		"numerous",
+		"umpteen",
+		"umteen"
+	],
+	"map": [
+		"correspondence",
+		"map out",
+		"mapping"
+	],
+	"margin": [
+		"allowance",
+		"border",
+		"edge"
+	],
+	"mark": [
+		"bell ringer",
+		"brand",
+		"check"
+	],
+	"marked": [
+		"asterisked",
+		"conspicuous",
+		"noticeable"
+	],
+	"mask": [
+		"block out",
+		"cloak",
+		"dissemble"
+	],
+	"math": [
+		"mathematics",
+		"maths"
+	],
+	"meat": [
+		"center",
+		"core",
+		"essence"
+	],
+	"medal": [
+		"decoration",
+		"laurel wreath",
+		"medallion"
+	],
+	"medical": [
+		"aesculapian",
+		"checkup",
+		"health check"
+	],
+	"menu": [
+		"bill of fare",
+		"card",
+		"carte"
+	],
+	"merge": [
+		"blend",
+		"coalesce",
+		"combine"
+	],
+	"mesh": [
+		"engage",
+		"engagement",
+		"enmesh"
+	],
+	"message": [
+		"content",
+		"subject matter",
+		"substance"
+	],
+	"meteor": [
+		"shooting star"
+	],
+	"microchip": [
+		"chip",
+		"micro chip",
+		"silicon chip"
+	],
+	"microphone": [
+		"mike"
+	],
+	"microwave": [
+		"micro-cook",
+		"microwave oven",
+		"nuke"
+	],
+	"milk": [
+		"milk river",
+		"milklike",
+		"milky"
+	],
+	"minimize": [
+		"belittle",
+		"denigrate",
+		"derogate"
+	],
+	"minus": [
+		"disadvantageous",
+		"harmful",
+		"negative"
+	],
+	"mobile": [
+		"airborne",
+		"ambulant",
+		"ambulatory"
+	],
+	"monitor": [
+		"admonisher",
+		"monitor lizard",
+		"proctor"
+	],
+	"monochrome": [
+		"black and white",
+		"colored",
+		"colorful"
+	],
+	"moon": [
+		"daydream",
+		"lunar month",
+		"lunation"
+	],
+	"mosque": [
+		"masjid",
+		"musjid"
+	],
+	"motion": [
+		"apparent motion",
+		"apparent movement",
+		"gesticulate"
+	],
+	"motorcycle": [
+		"bike",
+		"cycle"
+	],
+	"mountain": [
+		"mount"
+	],
+	"mouse": [
+		"creep",
+		"pussyfoot",
+		"sneak"
+	],
+	"moustache": [
+		"mustache"
+	],
+	"move": [
+		"act",
+		"affect",
+		"be active"
+	],
+	"movie": [
+		"film",
+		"flick",
+		"motion picture"
+	],
+	"music": [
+		"euphony",
+		"medicine",
+		"sheet music"
+	],
+	"mute": [
+		"damp",
+		"dampen",
+		"deaden"
+	],
+	"navigation": [
+		"pilotage",
+		"piloting",
+		"sailing"
+	],
+	"network": [
+		"communications network",
+		"mesh",
+		"meshwork"
+	],
+	"news": [
+		"intelligence",
+		"news program",
+		"news show"
+	],
+	"newspaper": [
+		"newspaper publisher",
+		"newsprint",
+		"paper"
+	],
+	"night": [
+		"dark",
+		"nighttime",
+		"nox"
+	],
+	"noise": [
+		"dissonance",
+		"disturbance",
+		"interference"
+	],
+	"north": [
+		"compass north",
+		"due north",
+		"in the north"
+	],
+	"note": [
+		"annotation",
+		"bank bill",
+		"bank note"
+	],
+	"notification": [
+		"apprisal",
+		"notice",
+		"notifying"
+	],
+	"nut": [
+		"ball",
+		"ballock",
+		"bollock"
+	],
+	"oceania": [
+		"oceanica"
+	],
+	"octopus": [
+		"devilfish"
+	],
+	"off": [
+		"away",
+		"cancelled",
+		"disconnected"
+	],
+	"omega": [
+		"z"
+	],
+	"open": [
+		"active",
+		"afford",
+		"agaze"
+	],
+	"option": [
+		"alternative",
+		"choice"
+	],
+	"outdoor": [
+		"out-of-door",
+		"outside"
+	],
+	"outgoing": [
+		"effluent",
+		"extraversive",
+		"extroversive"
+	],
+	"oval": [
+		"egg-shaped",
+		"ellipse",
+		"elliptic"
+	],
+	"owl": [
+		"bird of minerva",
+		"bird of night"
+	],
+	"pacifism": [
+		"passivism"
+	],
+	"package": [
+		"box",
+		"bundle",
+		"packet"
+	],
+	"paint": [
+		"blusher",
+		"rouge"
+	],
+	"palette": [
+		"pallet",
+		"pallette"
+	],
+	"panel": [
+		"board",
+		"control board",
+		"control panel"
+	],
+	"pant": [
+		"gasp",
+		"heave",
+		"puff"
+	],
+	"paper": [
+		"composition",
+		"newspaper",
+		"newspaper publisher"
+	],
+	"paperclip": [
+		"gem clip"
+	],
+	"parallel": [
+		"analog",
+		"analogue",
+		"antiparallel"
+	],
+	"parent": [
+		"bring up",
+		"nurture",
+		"raise"
+	],
+	"party": [
+		"company",
+		"political party"
+	],
+	"paste": [
+		"glue",
+		"library paste",
+		"spread"
+	],
+	"path": [
+		"course",
+		"route",
+		"track"
+	],
+	"pause": [
+		"break",
+		"hesitate",
+		"intermission"
+	],
+	"paw": [
+		"hand",
+		"hook",
+		"manus"
+	],
+	"pawn": [
+		"hock",
+		"instrument",
+		"pawning"
+	],
+	"peak": [
+		"acme",
+		"apex",
+		"bill"
+	],
+	"pear": [
+		"pear tree",
+		"pyrus communis"
+	],
+	"pen": [
+		"compose",
+		"indite",
+		"penitentiary"
+	],
+	"people": [
+		"citizenry",
+		"dwell",
+		"hoi polloi"
+	],
+	"percentage": [
+		"part",
+		"pct",
+		"per centum"
+	],
+	"perpendicular": [
+		"english-gothic",
+		"english-gothic architecture",
+		"normal"
+	],
+	"perspective": [
+		"linear perspective",
+		"position",
+		"view"
+	],
+	"petrol": [
+		"gas",
+		"gasolene",
+		"gasoline"
+	],
+	"pharmacy": [
+		"dispensary",
+		"drugstore",
+		"pharmaceutics"
+	],
+	"phase": [
+		"phase angle",
+		"stage"
+	],
+	"phone": [
+		"call",
+		"call up",
+		"earphone"
+	],
+	"photo": [
+		"exposure",
+		"photograph"
+	],
+	"pi": [
+		"operative",
+		"principal investigator",
+		"private detective"
+	],
+	"piano": [
+		"forte-piano",
+		"pianissimo",
+		"pianissimo assai"
+	],
+	"pickup": [
+		"cartridge",
+		"getaway",
+		"pick-me-up"
+	],
+	"picture": [
+		"characterization",
+		"delineation",
+		"depict"
+	],
+	"pie": [
+		"proto-indo european"
+	],
+	"piggy": [
+		"gluttonous",
+		"hoggish",
+		"piggish"
+	],
+	"pill": [
+		"anovulatory drug",
+		"birth control pill",
+		"contraceptive pill"
+	],
+	"pin": [
+		"bowling pin",
+		"fall",
+		"flag"
+	],
+	"pitch": [
+		"auction pitch",
+		"cant",
+		"cant over"
+	],
+	"pizza": [
+		"pizza pie"
+	],
+	"plane": [
+		"aeroplane",
+		"airplane",
+		"even"
+	],
+	"planet": [
+		"satellite"
+	],
+	"plant": [
+		"constitute",
+		"embed",
+		"engraft"
+	],
+	"play": [
+		"act",
+		"act as",
+		"bid"
+	],
+	"plug": [
+		"ballyhoo",
+		"chaw",
+		"chew"
+	],
+	"plus": [
+		"addition",
+		"advantageous",
+		"asset"
+	],
+	"pointer": [
+		"arrow",
+		"cursor",
+		"spanish pointer"
+	],
+	"polar": [
+		"antarctic",
+		"arctic",
+		"charged"
+	],
+	"poll": [
+		"canvas",
+		"canvass",
+		"crown"
+	],
+	"polygon": [
+		"polygonal shape"
+	],
+	"pool": [
+		"combine",
+		"consortium",
+		"kitty"
+	],
+	"poop": [
+		"after part",
+		"crap",
+		"dirt"
+	],
+	"popcorn": [
+		"zea mays everta"
+	],
+	"popsicle": [
+		"ice lolly",
+		"lollipop",
+		"lolly"
+	],
+	"portrait": [
+		"portraiture",
+		"portrayal"
+	],
+	"pot": [
+		"batch",
+		"bay window",
+		"can"
+	],
+	"pound": [
+		"beat",
+		"british pound",
+		"cypriot pound"
+	],
+	"power": [
+		"ability",
+		"baron",
+		"big businessman"
+	],
+	"prawn": [
+		"shrimp"
+	],
+	"price": [
+		"cost",
+		"damage",
+		"monetary value"
+	],
+	"print": [
+		"black and white",
+		"impress",
+		"photographic print"
+	],
+	"printer": [
+		"pressman",
+		"printing machine"
+	],
+	"proper": [
+		"appropriate",
+		"becoming",
+		"comely"
+	],
+	"psychology": [
+		"psychological science"
+	],
+	"puck": [
+		"hockey puck"
+	],
+	"pull": [
+		"attract",
+		"commit",
+		"deplumate"
+	],
+	"pulse": [
+		"beat",
+		"heart rate",
+		"heartbeat"
+	],
+	"pump": [
+		"heart",
+		"pumps",
+		"ticker"
+	],
+	"puzzle": [
+		"amaze",
+		"baffle",
+		"beat"
+	],
+	"queen": [
+		"female monarch",
+		"queen regnant",
+		"tabby"
+	],
+	"question": [
+		"doubt",
+		"doubtfulness",
+		"dubiousness"
+	],
+	"queue": [
+		"line up",
+		"queue up",
+		"waiting line"
+	],
+	"quote": [
+		"cite",
+		"inverted comma",
+		"quotation"
+	],
+	"radar": [
+		"microwave radar",
+		"radio detection and ranging",
+		"radiolocation"
+	],
+	"radio": [
+		"radio receiver",
+		"radio set",
+		"radiocommunication"
+	],
+	"radius": [
+		"r",
+		"spoke"
+	],
+	"rain": [
+		"pelting",
+		"rain down",
+		"rainfall"
+	],
+	"reading": [
+		"interpretation",
+		"meter reading",
+		"recital"
+	],
+	"receipt": [
+		"acknowledge",
+		"receiving",
+		"reception"
+	],
+	"recycle": [
+		"reprocess",
+		"reuse"
+	],
+	"redo": [
+		"make over",
+		"reconstruct",
+		"refashion"
+	],
+	"reflect": [
+		"chew over",
+		"contemplate",
+		"meditate"
+	],
+	"refresh": [
+		"brush up",
+		"freshen",
+		"freshen up"
+	],
+	"registered": [
+		"certified",
+		"documented",
+		"enrolled"
+	],
+	"repeat": [
+		"double",
+		"duplicate",
+		"echo"
+	],
+	"reply": [
+		"answer",
+		"respond",
+		"response"
+	],
+	"report": [
+		"account",
+		"composition",
+		"cover"
+	],
+	"request": [
+		"asking",
+		"bespeak",
+		"call for"
+	],
+	"ring": [
+		"anchor ring",
+		"annulus",
+		"anulus"
+	],
+	"rise": [
+		"acclivity",
+		"advance",
+		"arise"
+	],
+	"road": [
+		"itinerant",
+		"moving",
+		"route"
+	],
+	"robot": [
+		"automaton",
+		"golem"
+	],
+	"rock": [
+		"careen",
+		"cradle",
+		"rock and roll"
+	],
+	"rocket": [
+		"arugula",
+		"eruca sativa",
+		"eruca vesicaria sativa"
+	],
+	"roll": [
+		"bankroll",
+		"bun",
+		"cast"
+	],
+	"rook": [
+		"bunco",
+		"castle",
+		"con"
+	],
+	"root": [
+		"base",
+		"basic",
+		"beginning"
+	],
+	"rotate": [
+		"go around",
+		"revolve"
+	],
+	"route": [
+		"path",
+		"road"
+	],
+	"row": [
+		"course",
+		"dustup",
+		"quarrel"
+	],
+	"ruble": [
+		"rouble"
+	],
+	"rugby": [
+		"rugby football",
+		"rugger"
+	],
+	"ruler": [
+		"rule"
+	],
+	"running": [
+		"fleeing",
+		"functional",
+		"linear"
+	],
+	"rupee": [
+		"indian rupee",
+		"mauritian rupee",
+		"nepalese rupee"
+	],
+	"sad": [
+		"bad",
+		"bittersweet",
+		"deplorable"
+	],
+	"safe": [
+		"condom",
+		"dependable",
+		"fail-safe"
+	],
+	"sail": [
+		"canvas",
+		"canvass",
+		"cruise"
+	],
+	"satellite": [
+		"artificial satellite",
+		"planet"
+	],
+	"saucer": [
+		"disc",
+		"discus",
+		"dish"
+	],
+	"save": [
+		"bring through",
+		"carry through",
+		"conserve"
+	],
+	"scale": [
+		"descale",
+		"graduated table",
+		"musical scale"
+	],
+	"scan": [
+		"glance over",
+		"rake",
+		"read"
+	],
+	"scatter": [
+		"break up",
+		"dispel",
+		"disperse"
+	],
+	"school": [
+		"civilize",
+		"cultivate",
+		"educate"
+	],
+	"science": [
+		"scientific discipline",
+		"scientific knowledge",
+		"skill"
+	],
+	"scooter": [
+		"motor scooter",
+		"scoter"
+	],
+	"screen": [
+		"blind",
+		"block out",
+		"concealment"
+	],
+	"scribble": [
+		"cacography",
+		"scrabble",
+		"scratch"
+	],
+	"scroll": [
+		"coil",
+		"curl",
+		"curlicue"
+	],
+	"sea": [
+		"ocean"
+	],
+	"seal": [
+		"cachet",
+		"seal of approval",
+		"seal off"
+	],
+	"search": [
+		"explore",
+		"hunt",
+		"hunting"
+	],
+	"select": [
+		"blue-ribbon",
+		"choice",
+		"choose"
+	],
+	"self": [
+		"ego",
+		"same"
+	],
+	"send": [
+		"air",
+		"base",
+		"beam"
+	],
+	"server": [
+		"host",
+		"waiter"
+	],
+	"set": [
+		"adjust",
+		"arrange",
+		"arranged"
+	],
+	"shadow": [
+		"apparition",
+		"dark",
+		"darkness"
+	],
+	"shape": [
+		"anatomy",
+		"bod",
+		"build"
+	],
+	"share": [
+		"apportion",
+		"contribution",
+		"deal"
+	],
+	"shield": [
+		"buckler",
+		"harbor",
+		"harbour"
+	],
+	"shinto": [
+		"shintoism",
+		"shintoist",
+		"shintoistic"
+	],
+	"ship": [
+		"send",
+		"transport"
+	],
+	"shocked": [
+		"aghast",
+		"appalled",
+		"dismayed"
+	],
+	"shower": [
+		"exhibitioner",
+		"exhibitor",
+		"lavish"
+	],
+	"shrink": [
+		"contract",
+		"cringe",
+		"flinch"
+	],
+	"shuffle": [
+		"make",
+		"mix",
+		"ruffle"
+	],
+	"shuttlecock": [
+		"bird",
+		"birdie",
+		"shuttle"
+	],
+	"signal": [
+		"bespeak",
+		"betoken",
+		"impressive"
+	],
+	"signature": [
+		"key signature",
+		"signature tune",
+		"theme song"
+	],
+	"siren": [
+		"delilah",
+		"enchantress",
+		"femme fatale"
+	],
+	"size": [
+		"size of it",
+		"sized",
+		"sizing"
+	],
+	"skip": [
+		"bound off",
+		"cut",
+		"decamp"
+	],
+	"skirt": [
+		"bird",
+		"border",
+		"chick"
+	],
+	"sleepy": [
+		"sleepy-eyed",
+		"sleepyheaded"
+	],
+	"slice": [
+		"cut",
+		"fade",
+		"gash"
+	],
+	"slider": [
+		"luger",
+		"pseudemys scripta",
+		"yellow-bellied terrapin"
+	],
+	"smile": [
+		"grin",
+		"grinning",
+		"smiling"
+	],
+	"smoke": [
+		"bullet",
+		"cannabis",
+		"dope"
+	],
+	"sneaker": [
+		"gym shoe",
+		"tennis shoe"
+	],
+	"snow": [
+		"bamboozle",
+		"c",
+		"cocain"
+	],
+	"snowflake": [
+		"flake",
+		"plectrophenax nivalis",
+		"snow bunting"
+	],
+	"sock": [
+		"bash",
+		"bonk",
+		"bop"
+	],
+	"spa": [
+		"resort hotel",
+		"watering hole",
+		"watering place"
+	],
+	"space": [
+		"blank",
+		"blank space",
+		"distance"
+	],
+	"spacing": [
+		"spatial arrangement"
+	],
+	"spanner": [
+		"wrench"
+	],
+	"sparkle": [
+		"corruscation",
+		"coruscate",
+		"effervesce"
+	],
+	"speaker": [
+		"loudspeaker",
+		"loudspeaker system",
+		"speaker system"
+	],
+	"speed": [
+		"accelerate",
+		"amphetamine",
+		"belt along"
+	],
+	"sphere": [
+		"area",
+		"arena",
+		"celestial sphere"
+	],
+	"spline": [
+		"slat"
+	],
+	"split": [
+		"break",
+		"break open",
+		"break up"
+	],
+	"spoon": [
+		"smooch",
+		"snog",
+		"spoonful"
+	],
+	"spray": [
+		"atomiser",
+		"atomizer",
+		"sprayer"
+	],
+	"stacked": [
+		"built",
+		"well-stacked"
+	],
+	"stadium": [
+		"arena",
+		"bowl"
+	],
+	"stamp": [
+		"boss",
+		"cast",
+		"emboss"
+	],
+	"stand": [
+		"abide",
+		"bandstand",
+		"base"
+	],
+	"star": [
+		"ace",
+		"adept",
+		"asterisk"
+	],
+	"station": [
+		"base",
+		"place",
+		"post"
+	],
+	"steering": [
+		"direction",
+		"guidance",
+		"guiding"
+	],
+	"steps": [
+		"staircase",
+		"stairs",
+		"stairway"
+	],
+	"sticker": [
+		"gummed label",
+		"label"
+	],
+	"stop": [
+		"arrest",
+		"block",
+		"blockage"
+	],
+	"stopwatch": [
+		"stopo watch"
+	],
+	"store": [
+		"boughten",
+		"depot",
+		"entrepot"
+	],
+	"storm": [
+		"force",
+		"rage",
+		"ramp"
+	],
+	"strategy": [
+		"scheme"
+	],
+	"subscript": [
+		"inferior"
+	],
+	"subtract": [
+		"deduct",
+		"take off"
+	],
+	"subway": [
+		"metro",
+		"tube",
+		"underground"
+	],
+	"sun": [
+		"sunbathe",
+		"sunday",
+		"sunlight"
+	],
+	"superscript": [
+		"superior"
+	],
+	"swap": [
+		"barter",
+		"quid pro quo",
+		"switch"
+	],
+	"swimming": [
+		"horizontal",
+		"liquid",
+		"naiant"
+	],
+	"swipe": [
+		"abstract",
+		"cabbage",
+		"filch"
+	],
+	"switch": [
+		"alternate",
+		"change",
+		"change over"
+	],
+	"sword": [
+		"blade",
+		"brand",
+		"steel"
+	],
+	"tab": [
+		"check",
+		"chit"
+	],
+	"table": [
+		"board",
+		"defer",
+		"hold over"
+	],
+	"tablet": [
+		"lozenge",
+		"pad",
+		"pad of paper"
+	],
+	"tachometer": [
+		"tach"
+	],
+	"taco": [
+		"greaser",
+		"wetback"
+	],
+	"tag": [
+		"chase",
+		"chase after",
+		"dog"
+	],
+	"take": [
+		"accept",
+		"acquire",
+		"admit"
+	],
+	"tape": [
+		"mag tape",
+		"magnetic tape",
+		"record"
+	],
+	"target": [
+		"aim",
+		"butt",
+		"direct"
+	],
+	"task": [
+		"chore",
+		"job",
+		"labor"
+	],
+	"taxi": [
+		"cab",
+		"hack",
+		"taxicab"
+	],
+	"tea": [
+		"afternoon tea",
+		"camellia sinensis",
+		"tea leaf"
+	],
+	"tennis": [
+		"lawn tennis"
+	],
+	"tent": [
+		"collapsible shelter"
+	],
+	"terminal": [
+		"closing",
+		"concluding",
+		"depot"
+	],
+	"test": [
+		"assay",
+		"check",
+		"essay"
+	],
+	"text": [
+		"school text",
+		"schoolbook",
+		"text edition"
+	],
+	"thought": [
+		"cerebration",
+		"idea",
+		"intellection"
+	],
+	"thread": [
+		"meander",
+		"ribbon",
+		"screw thread"
+	],
+	"throw": [
+		"bedevil",
+		"befuddle",
+		"bemuse"
+	],
+	"thumb": [
+		"finger",
+		"flick",
+		"flip"
+	],
+	"thunder": [
+		"boom",
+		"roar",
+		"roaring"
+	],
+	"ticket": [
+		"fine"
+	],
+	"tiny": [
+		"bantam",
+		"diminutive",
+		"lilliputian"
+	],
+	"tired": [
+		"aweary",
+		"banal",
+		"blear"
+	],
+	"title": [
+		"championship",
+		"claim",
+		"deed"
+	],
+	"toggle": [
+		"on-off switch",
+		"toggle switch"
+	],
+	"toilet": [
+		"bathroom",
+		"can",
+		"commode"
+	],
+	"tongue": [
+		"clapper",
+		"glossa",
+		"knife"
+	],
+	"tool": [
+		"creature",
+		"dick",
+		"drive"
+	],
+	"torch": [
+		"blowlamp",
+		"blowtorch",
+		"common mullein"
+	],
+	"tornado": [
+		"twister"
+	],
+	"torus": [
+		"tore",
+		"toroid"
+	],
+	"touch": [
+		"adjoin",
+		"advert",
+		"affect"
+	],
+	"toy": [
+		"dally",
+		"diddle",
+		"fiddle"
+	],
+	"traffic": [
+		"dealings"
+	],
+	"train": [
+		"aim",
+		"caravan",
+		"check"
+	],
+	"tram": [
+		"aerial tramway",
+		"cable tramway",
+		"ropeway"
+	],
+	"translate": [
+		"interpret",
+		"read",
+		"transform"
+	],
+	"transparency": [
+		"foil",
+		"transparence",
+		"transparentness"
+	],
+	"trash": [
+		"applesauce",
+		"folderol",
+		"junk"
+	],
+	"treasure": [
+		"appreciate",
+		"care for",
+		"cherish"
+	],
+	"tree": [
+		"tree diagram"
+	],
+	"trend": [
+		"course",
+		"curve",
+		"cut"
+	],
+	"trim": [
+		"bring down",
+		"clean-cut",
+		"clip"
+	],
+	"trip": [
+		"activate",
+		"actuate",
+		"get off"
+	],
+	"trophy": [
+		"prize"
+	],
+	"truck": [
+		"hand truck",
+		"motortruck"
+	],
+	"tub": [
+		"bath",
+		"bathtub",
+		"tubful"
+	],
+	"tube": [
+		"electron tube",
+		"metro",
+		"pipe"
+	],
+	"turkey": [
+		"agriocharis ocellata",
+		"bomb",
+		"dud"
+	],
+	"turn": [
+		"act",
+		"become",
+		"bend"
+	],
+	"tv": [
+		"boob tube",
+		"goggle box",
+		"idiot box"
+	],
+	"ufo": [
+		"flying saucer",
+		"unidentified flying object"
+	],
+	"umbrella": [
+		"comprehensive"
+	],
+	"underline": [
+		"emphasize",
+		"underscore"
+	],
+	"undershirt": [
+		"singlet",
+		"vest"
+	],
+	"undo": [
+		"unmake"
+	],
+	"uniform": [
+		"consistent",
+		"dedifferentiated",
+		"homogeneous"
+	],
+	"union": [
+		"northern",
+		"brotherhood",
+		"conjugation"
+	],
+	"unite": [
+		"combine",
+		"connect",
+		"join"
+	],
+	"universal": [
+		"comprehensive",
+		"cosmopolitan",
+		"ecumenical"
+	],
+	"uppercase": [
+		"capital",
+		"great",
+		"majuscule"
+	],
+	"upside": [
+		"top",
+		"top side",
+		"upper side"
+	],
+	"user": [
+		"drug user",
+		"enjoyer",
+		"exploiter"
+	],
+	"van": [
+		"avant garde",
+		"caravan",
+		"vanguard"
+	],
+	"variable": [
+		"adaptable",
+		"changeable",
+		"protean"
+	],
+	"vial": [
+		"ampoule",
+		"ampul",
+		"ampule"
+	],
+	"video": [
+		"picture",
+		"telecasting",
+		"television"
+	],
+	"view": [
+		"aspect",
+		"catch",
+		"consider"
+	],
+	"vignette": [
+		"sketch"
+	],
+	"vision": [
+		"imagination",
+		"imaginativeness",
+		"sight"
+	],
+	"voice": [
+		"articulation",
+		"interpreter",
+		"part"
+	],
+	"volleyball": [
+		"volleyball game"
+	],
+	"volume": [
+		"book",
+		"bulk",
+		"intensity"
+	],
+	"waffle": [
+		"bull",
+		"fake"
+	],
+	"walking": [
+		"afoot",
+		"walk",
+		"walk-to"
+	],
+	"wall": [
+		"bulwark",
+		"fence",
+		"fence in"
+	],
+	"wallet": [
+		"billfold",
+		"notecase"
+	],
+	"wallpaper": [
+		"paper"
+	],
+	"wand": [
+		"scepter",
+		"sceptre",
+		"verge"
+	],
+	"warehouse": [
+		"storage warehouse"
+	],
+	"warp": [
+		"buckle",
+		"deflection",
+		"distort"
+	],
+	"washer": [
+		"automatic washer",
+		"washing machine"
+	],
+	"watch": [
+		"ascertain",
+		"catch",
+		"check"
+	],
+	"water": [
+		"body of water",
+		"diaphoresis",
+		"h2o"
+	],
+	"waterfall": [
+		"cascade",
+		"cataract",
+		"falls"
+	],
+	"watermelon": [
+		"citrullus vulgaris",
+		"watermelon vine"
+	],
+	"wave": [
+		"beckon",
+		"brandish",
+		"curl"
+	],
+	"waveform": [
+		"wave form",
+		"wave shape"
+	],
+	"wavy": [
+		"crinkled",
+		"crinkly",
+		"curly"
+	],
+	"week": [
+		"calendar week",
+		"hebdomad",
+		"workweek"
+	],
+	"wheel": [
+		"bicycle",
+		"bike",
+		"cycle"
+	],
+	"widget": [
+		"appliance",
+		"contraption",
+		"contrivance"
+	],
+	"width": [
+		"breadth"
+	],
+	"wind": [
+		"breaking wind",
+		"confidential information",
+		"curve"
+	],
+	"window": [
+		"windowpane"
+	],
+	"wine": [
+		"vino",
+		"wine-colored"
+	],
+	"wink": [
+		"blink",
+		"blink away",
+		"blink of an eye"
+	],
+	"woman": [
+		"adult female",
+		"char",
+		"charwoman"
+	],
+	"won": [
+		"north korean won",
+		"south korean won"
+	],
+	"wreath": [
+		"chaplet",
+		"coronal",
+		"garland"
+	],
+	"wrist": [
+		"articulatio radiocarpea",
+		"carpus",
+		"radiocarpal joint"
+	],
+	"yarn": [
+		"narration",
+		"narrative",
+		"recital"
+	],
+	"yen": [
+		"ache",
+		"hankering",
+		"languish"
+	],
+	"zip": [
+		"aught",
+		"cipher",
+		"cypher"
+	]
+}

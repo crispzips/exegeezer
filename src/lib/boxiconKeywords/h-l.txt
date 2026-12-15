@@ -1,0 +1,135 @@
+hail|ice|storm|greet|weather|salute
+hand|palm|fingers|grab|help|wave
+handheld|portable|pocket|mobile|console|carried
+handshake|agreement|deal|greeting|partnership|meeting
+hanger|clothes|wardrobe|coat|closet|garment
+happy|glad|joyful|smile|cheerful|pleased
+hard|difficult|solid|tough|firm|challenging
+hashnode|blogging|developers|writing|community|brand
+hashtag|pound sign|tag|number sign|social media|topic
+hat|cap|headwear|cowboy|fedora|top hat
+hcaptcha|captcha|bot check|verification|security|brand
+hdmi|video cable|connector|display|tv|port
+head|skull|person|top|leader|face
+heading|title|header|headline|h1|section
+headphone|earphones|audio|music|listen|headset
+headset|headphones|microphone|call centre|gaming|support
+heart|love|like|favourite|romance|cardiac
+heat|warmth|hot|temperature|fire|thermal
+height|tall|elevation|altitude|stature|measurement
+helmet|safety|protection|hard hat|motorbike|head gear
+help|assist|support|aid|question|guide
+heroku|cloud platform|hosting|deployment|apps|brand
+high|tall|above|elevated|loud|up
+highlight|marker|emphasise|stand out|feature|select
+highlights|best bits|markers|emphasis|features|main points
+hinduism|religion|om|faith|india|hindu
+history|past|record|back in time|archive|log
+hold|grip|keep|wait|grasp|pause
+home|house|main page|start|dwelling|residence
+honey|bee|sweet|syrup|hive|sticky
+hono|web framework|javascript|edge|server|brand
+horizon|skyline|distance|sunset|view|limit
+hospital|medical|health|clinic|patients|emergency
+hot|warm|spicy|heated|burning|trending
+hourglass|time|sand timer|waiting|countdown|loading
+house|home|dwelling|building|residence|property
+html|markup|web page|code|tags|hypertext
+hugo|static site|generator|website|blog|brand
+hunt|chase|search|pursue|seek|game
+hurricane|storm|cyclone|typhoon|weather|wind
+ibm|computing|company|business|big blue|brand
+icecream|dessert|frozen|cone|sweet|scoop
+icon|symbol|glyph|pictogram|image|sign
+id|identity|identification|card|badge|number
+iframe|embed|web page|inline frame|html|window
+image|picture|photo|graphic|illustration|jpeg
+images|pictures|photos|graphics|gallery|illustrations
+imdb|movies|film database|ratings|cinema|brand
+inbox|mail|incoming|messages|email|received
+incognito|private|anonymous|browsing|hidden|spy
+incoming|arriving|received|inbound|coming in|call
+indent|tab|space|paragraph|text|offset
+infinite|endless|unlimited|forever|limitless|loop
+info|information|details|about|help|facts
+ink|pen|print|writing|dye|pigment
+inner|inside|internal|interior|within|central
+insert|put in|add|embed|include|place
+instagram|photos|social media|meta|pictures|brand
+institution|organisation|establishment|school|bank|foundation
+integral|calculus|essential|maths|sum|whole
+intellect|mind|intelligence|brain|reason|thinking
+intercom|messaging|customer support|speaker|buzzer|brand
+internet|web|online|network|cyberspace|world wide web
+intersect|cross|overlap|meet|common|boolean
+intersection|crossing|junction|overlap|crossroads|common
+invert|reverse|flip|negative|swap|opposite
+invision|design|prototyping|collaboration|software|brand
+io|input output|domain|data|moon|javascript
+islam|religion|muslim|crescent|faith|quran
+island|isle|sea|tropical|land|archipelago
+italic|slanted|font style|emphasis|text|oblique
+java|programming language|coffee|oracle|code|software
+javascript|programming language|js|web|code|scripting
+joomla|cms|website|content management|open source|brand
+joystick|controller|game|arcade|gaming|lever
+jquery|javascript|library|web|dom|brand
+js|javascript|script|web|programming|code
+jsfiddle|code playground|web|snippets|sandbox|brand
+judaism|religion|jewish|star of david|faith|torah
+justify|align|text|spread|margins|even out
+jwt|json web token|authentication|security|token|login
+key|lock|password|unlock|access|legend
+keyboard|typing|keys|input|computer|piano
+keyframe|animation|frame|timeline|motion|movement
+keyhole|lock|entrance|secret|peek|security
+kick|boot|football|strike|soccer|punt
+kickstarter|crowdfunding|projects|funding|creators|brand
+king|monarch|royal|ruler|chess|crown
+kit|set|equipment|gear|toolkit|collection
+knife|blade|cut|cutlery|kitchen|weapon
+knight|chess|horse|medieval|armour|warrior
+kotlin|programming language|android|jetbrains|code|software
+kubernetes|containers|orchestration|k8s|cloud|devops
+lab|laboratory|science|experiment|research|chemistry
+lambda|function|greek letter|aws|serverless|calculus
+land|ground|country|terrain|earth|property
+landmark|monument|building|sight|famous place|milestone
+landscape|scenery|countryside|horizontal|view|orientation
+lang|language|speech|tongue|locale|translate
+laptop|notebook|computer|portable|macbook|work
+laravel|php|framework|web|backend|brand
+lasso|loop|select|rope|cowboy|catch
+laugh|giggle|chuckle|haha|funny|emoji
+laurel|wreath|victory|achievement|leaf|award
+law|legal|rules|justice|court|regulation
+layers|stack|levels|tiers|strata|depth
+layout|arrangement|design|grid|page structure|format
+leaf|foliage|plant|nature|green|tree
+leetcode|coding|interview|algorithms|practice|brand
+lemon|fruit|citrus|yellow|sour|juice
+letter|character|mail|alphabet|note|correspondence
+letterboxd|films|reviews|movies|social|brand
+library|books|collection|reading|archive|borrow
+lichess|chess|online|game|open source|brand
+light|lamp|bright|illumination|not heavy|sun
+lightning|thunder|storm|electric|bolt|flash
+like|thumbs up|enjoy|favourite|approve|similar
+linear|straight|line|sequential|graph|progressive
+link|chain|connect|url|hyperlink|join
+linkedin|professional network|jobs|career|social|brand
+linktree|bio link|links|social media|page|brand
+lira|currency|money|turkish|italian|cash
+list|items|checklist|menu|catalogue|enumerate
+loader|spinner|loading|progress|wait|busy
+location|place|position|map|gps|pin
+lock|secure|padlock|closed|protect|private
+logo|brand|emblem|mark|symbol|identity
+loom|video messaging|screen recording|work|async|brand
+lotion|cream|skin|moisturiser|body care|beauty
+lottie|animation|json|vector|motion|brand
+lovable|ai|app builder|adorable|lovely|brand
+lowercase|small letters|text|case|minuscule|typography
+luggage|suitcase|baggage|travel|bags|holiday
+lungs|breathing|respiratory|organ|health|air
+lyft|ride sharing|taxi|transport|rides|brand

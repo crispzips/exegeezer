@@ -640,3 +640,8 @@ input[type='range'].form-range::-moz-range-thumb {
 ::highlight(wikipedia) {
 	text-decoration: underline dotted;
 }
+
+/* Reference mode's Archaic words submode: the old words and phrases */
+::highlight(archaic) {
+	text-decoration: underline dashed;
+}

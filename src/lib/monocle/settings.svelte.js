@@ -8,8 +8,8 @@ import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 /** raw view's subviews: the text as Markdown, or as JSON
  * @typedef {'md' | 'json'} RawFormat */
 /** @typedef {'reading' | 'writing' | 'commenting' | 'reference'} Mode */
-/** reference mode's submodes: looking up synonyms, or an article of Wikipedia
- * @typedef {'thesaurus' | 'wikipedia'} ReferenceMode */
+/** reference mode's submodes: looking up synonyms, an article of Wikipedia, or what an old word meant
+ * @typedef {'thesaurus' | 'wikipedia' | 'archaic'} ReferenceMode */
 /** the interface for a kind of text: stringing for linear texts, beading for non-linear ones
  * @typedef {'stringing' | 'beading'} Craft */
 
@@ -24,7 +24,7 @@ export const RAW_FORMATS = ['md', 'json'];
 const MODES = ['reading', 'writing', 'commenting', 'reference'];
 /** reference mode's submodes, in the order the menu lists them
  * @type {ReferenceMode[]} */
-export const REFERENCE_MODES = ['thesaurus', 'wikipedia'];
+export const REFERENCE_MODES = ['thesaurus', 'wikipedia', 'archaic'];
 /** the linear view's zoom steps */
 export const ZOOMS = [0.75, 0.875, 1, 1.25, 1.5, 2];
 // ---- Remembered across refreshes and visits to other pages: the view, the mode and each view's settings ----

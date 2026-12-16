@@ -1,4 +1,4 @@
-<!-- Reference mode's submenu, under the mode button: one button per submode (thesaurus, Wikipedia); the chosen one's pane shows under the text -->
+<!-- Reference mode's submenu, under the mode button: one button per submode (thesaurus, Wikipedia, archaic words); the chosen one's pane shows under the text -->
 <script>
     import { tip } from '#lib/utilities/menuTip.svelte.js';
     import { REFERENCE_MODES } from '#lib/monocle/settings.svelte.js';

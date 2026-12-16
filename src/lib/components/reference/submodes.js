@@ -1,4 +1,4 @@
-import { Wikipedia } from '@boxicons/svelte';
+import { Hourglass, Wikipedia } from '@boxicons/svelte';
 import ThesaurusIcon from '#lib/components/icons/ThesaurusIcon.svelte';
 
 /**
@@ -7,5 +7,6 @@ import ThesaurusIcon from '#lib/components/icons/ThesaurusIcon.svelte';
  */
 export const REFERENCE = {
 	thesaurus: { name: 'Thesaurus', Icon: ThesaurusIcon },
-	wikipedia: { name: 'Wikipedia', Icon: Wikipedia }
+	wikipedia: { name: 'Wikipedia', Icon: Wikipedia },
+	archaic: { name: 'Archaic words', Icon: Hourglass }
 };

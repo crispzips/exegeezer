@@ -146,8 +146,9 @@
 
 <svelte:head><title>Search · Exegeezer</title></svelte:head>
 
-<main class="flex min-h-screen w-full flex-col p-3">
-	<div class="flex-1 rounded-2xl border border-taupe3 bg-taupe1 p-6 shadow-md">
+<!-- the Outside resources tab is exactly as tall as the window, so its two columns scroll each by itself; the other tabs grow and scroll with the page -->
+<main class="flex w-full flex-col p-3 {tab === 'Outside resources' ? 'h-screen min-h-[36rem]' : 'min-h-screen'}">
+	<div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-taupe3 bg-taupe1 p-6 shadow-md">
 		<div class="mb-5 flex items-center gap-3">
 			<div class="[&>[role=tablist]]:mb-0">
 				<TabMenu label="Search sections" tabs={topTabs} tab={top} help={helpSections} onchoose={choose} />
@@ -156,7 +157,7 @@
 			<h1 class="m-0 ml-auto inline-flex text-dark"><span use:tip={'Search'} data-tip-place="below" class="inline-flex items-center"><Binocular width={44} height={44} aria-hidden="true" /></span></h1>
 		</div>
 
-		<div role="tabpanel" id="panel-{top}" aria-labelledby="tab-{top}">
+		<div role="tabpanel" id="panel-{top}" aria-labelledby="tab-{top}" class={tab === 'Outside resources' ? 'flex min-h-0 flex-1 flex-col' : undefined}>
 			{#if top === 'Exegeezer'}
 				<TabMenu label="Exegeezer sections" tabs={innerTabs} {tab} help={helpSections} onchoose={choose} />
 			{/if}

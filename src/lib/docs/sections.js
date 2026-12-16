@@ -271,7 +271,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'superscript',
 		title: 'Modes',
 		terms: ['mode', 'modes'],
-		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing), [commenting](#help-mode-commenting) and [reference](#help-mode-reference). Signed out, only reading is open. Writing is not offered for a published text, and commenting and reference are not offered in beading.`
+		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing) and [commenting](#help-mode-commenting). Signed out, only reading is open. Writing is not offered for a published text, and commenting is not offered in beading. Each has its [reference submodes](#help-reference).`
 	},
 	{
 		id: 'mode-reading',
@@ -302,13 +302,6 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		body: 'The two buttons under the mode button in writing mode. **Undo** takes back the last change to the text, one at a time, and **Redo** puts back what was undone. Each is greyed out when there is nothing to do.'
 	},
 	{
-		id: 'thesaurus',
-		parent: 'mode-writing',
-		title: 'Thesaurus',
-		terms: ['thesaurus', 'synonyms'],
-		body: 'A toggle under the mode button in writing mode. While it is on, a short pause in typing a word brings up to five synonyms under it, numbered; press the number\'s key to put that synonym in the word\'s place (Escape, or carrying on typing, sends them away). The synonyms come from [Datamuse](https://www.datamuse.com/api/), which is sent only the word. Left alone: words of fewer than three letters, little words such as *the* and *which*, words in italics, and capitalised words, except at the start of a sentence (so that names are not looked up). When there are no synonyms, nothing shows.'
-	},
-	{
 		id: 'mode-commenting',
 		parent: 'modes',
 		title: 'Commenting mode',
@@ -316,32 +309,39 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting. See also [Picked paragraphs](#help-picked-paragraphs).'
 	},
 	{
-		id: 'mode-reference',
+		id: 'reference',
 		parent: 'modes',
-		title: 'Reference mode',
-		terms: ['reference mode'],
-		body: 'For looking things up. The text can\'t be changed. The menu lists the submodes: [Thesaurus](#help-reference-thesaurus), [Wikipedia](#help-reference-wikipedia) and [Archaic words](#help-reference-archaic), and the chosen one\'s pane shows under the text. The thesaurus is still to be built.'
+		title: 'Reference submodes',
+		terms: ['reference submodes', 'reference submode'],
+		body: 'Toggles under the mode button for looking words up, one on at a time; click the one that is on to turn it off. Reading mode offers [Thesaurus](#help-reference-thesaurus), [Dictionary](#help-reference-dictionary), [Wikipedia](#help-reference-wikipedia) and [Archaic words](#help-reference-archaic); writing and commenting modes offer the thesaurus and dictionary. They need you to be signed in, and are not offered in beading or rally view.'
 	},
 	{
 		id: 'reference-thesaurus',
-		parent: 'mode-reference',
-		title: 'Thesaurus (reference)',
-		terms: ['reference thesaurus'],
-		body: 'Reference mode\'s thesaurus submode. Not built yet; for now see the [Thesaurus](#help-thesaurus) toggle in writing mode.'
+		parent: 'reference',
+		title: 'Thesaurus',
+		terms: ['thesaurus', 'synonyms'],
+		body: 'Click any word, in any mode, to see up to five others like it (in a paragraph or comment open for writing, numbered, to put one in its place). While writing or commenting, a short pause in typing a word brings up to five synonyms under it, numbered; press the number\'s key, or click one, to put it in the word\'s place. Left alone while you type: words of fewer than three letters, little words such as *the* and *which*, words in italics, and capitalised words, except at the start of a sentence (so that names are not looked up). The synonyms come from [Datamuse](https://www.datamuse.com/api/), which is sent only the word.'
+	},
+	{
+		id: 'reference-dictionary',
+		parent: 'reference',
+		title: 'Dictionary',
+		terms: ['dictionary', 'definitions'],
+		body: 'Click any word, in any mode, to see what it means. While writing or commenting, the definition of the word you last completed (with a space or punctuation) shows under it. It looks up only the words the [thesaurus](#help-reference-thesaurus) does while you type; after any other, the last definition stays. The definitions come from [Datamuse](https://www.datamuse.com/api/), which has them from Wiktionary and WordNet and is sent only the word.'
 	},
 	{
 		id: 'reference-wikipedia',
-		parent: 'mode-reference',
+		parent: 'reference',
 		title: 'Wikipedia',
 		terms: ['wikipedia'],
-		body: 'Reference mode\'s Wikipedia submode. The nouns of the text on view that have an article in English [Wikipedia](https://en.wikipedia.org/) are underlined with dots; hovering one shows the article\'s opening and picture, with a link to the article. Only words usually learned from about age thirteen on are looked up (and two-word terms with one such word); names are always looked up. The ages are Kuperman, Stadthagen-Gonzalez and Brysbaert\'s, from the [age-of-acquisition files](https://osf.io/ch48r) of Green, Kong, Brysbaert and Keogh, CC BY 4.0. More are marked as you scroll. To find them, words and short phrases of the text are sent to [Datamuse](https://www.datamuse.com/api/) (which says what is a noun) and to Wikipedia, without your name.'
+		body: 'Offered while reading. The nouns of the text on view that have an article in English [Wikipedia](https://en.wikipedia.org/) are underlined with dots; hovering one shows the article\'s opening and picture, with a link to the article. Only words usually learned from about age thirteen on are looked up (and two-word terms with one such word); names are always looked up. The ages are Kuperman, Stadthagen-Gonzalez and Brysbaert\'s, from the [age-of-acquisition files](https://osf.io/ch48r) of Green, Kong, Brysbaert and Keogh, CC BY 4.0. More are marked as you scroll. To find them, words and short phrases of the text are sent to [Datamuse](https://www.datamuse.com/api/) (which says what is a noun) and to Wikipedia, without your name.'
 	},
 	{
 		id: 'reference-archaic',
-		parent: 'mode-reference',
+		parent: 'reference',
 		title: 'Archaic words',
 		terms: ['archaic words'],
-		body: 'Reference mode\'s Archaic words submode. The words and phrases of the text on view that [Wiktionary](https://en.wiktionary.org/) labels archaic or obsolete in every sense are underlined with dashes; hovering one shows what it meant, with a link to its entry. A word with any sense still in use is left alone, even where the text uses an old one. The list is held by Exegeezer, so none of the text is sent elsewhere. Definitions are Wiktionary\'s, CC BY-SA, by way of [kaikki.org](https://kaikki.org/).'
+		body: 'Offered while reading. The words and phrases of the text on view that [Wiktionary](https://en.wiktionary.org/) labels archaic or obsolete in every sense are underlined with dashes; hovering one shows what it meant, with a link to its entry. A word with any sense still in use is left alone, even where the text uses an old one. The list is held by Exegeezer, so none of the text is sent elsewhere. Definitions are Wiktionary\'s, CC BY-SA, by way of [kaikki.org](https://kaikki.org/).'
 	},
 	{
 		id: 'picked-paragraphs',

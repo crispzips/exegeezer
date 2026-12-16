@@ -1,12 +1,14 @@
 import { Hourglass, Wikipedia } from '@boxicons/svelte';
+import DictionaryIcon from '#lib/components/icons/DictionaryIcon.svelte';
 import ThesaurusIcon from '#lib/components/icons/ThesaurusIcon.svelte';
 
 /**
- * Reference mode's submodes: each one's name and icon (the menu's). The thesaurus's is a capital T in Wikipedia's serif style.
- * @type {Record<import('#lib/monocle/settings.svelte.js').ReferenceMode, { name: string, Icon: any }>}
+ * Each reference submode's name and icon (the menu's). The thesaurus's and dictionary's are a capital T and D in Wikipedia's serif style.
+ * @type {Record<import('#lib/reference.svelte.js').Submode, { name: string, Icon: any }>}
  */
 export const REFERENCE = {
 	thesaurus: { name: 'Thesaurus', Icon: ThesaurusIcon },
+	dictionary: { name: 'Dictionary', Icon: DictionaryIcon },
 	wikipedia: { name: 'Wikipedia', Icon: Wikipedia },
 	archaic: { name: 'Archaic words', Icon: Hourglass }
 };

@@ -11,11 +11,11 @@ const KEPT = 5000;
 export async function GET({ url, locals }) {
 	if (!locals.user) error(401, 'Sign in to use the thesaurus');
 	const word = (url.searchParams.get('word') ?? '').toLowerCase();
-	if (!/^[a-z]{3,30}$/.test(word)) error(400, 'One word of plain letters');
+	if (!/^[a-z][a-z'-]{0,29}$/.test(word)) error(400, 'One word');
 	let found = KNOWN.get(word);
 	if (!found) {
 		try {
-			const res = await fetch(`https://api.datamuse.com/words?ml=${word}&max=15`, {
+			const res = await fetch(`https://api.datamuse.com/words?ml=${encodeURIComponent(word)}&max=15`, {
 				signal: AbortSignal.timeout(4000)
 			});
 			if (!res.ok) return json({ words: [] });

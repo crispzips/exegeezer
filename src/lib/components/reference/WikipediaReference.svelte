@@ -1,5 +1,5 @@
 <!--
-    Reference mode, Wikipedia submode: the nouns of the text on view that have a Wikipedia article are underlined, and hovering one
+    Reading mode, Wikipedia submode: the nouns of the text on view that have a Wikipedia article are underlined, and hovering one
     shows the article's blurb and picture.
 -->
 <script>

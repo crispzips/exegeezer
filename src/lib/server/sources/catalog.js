@@ -304,6 +304,19 @@ export const OPEN_SOURCES = [
 		docs: 'https://github.com/standardebooks'
 	},
 	{
+		id: 'eebo',
+		name: 'EEBO-TCP',
+		kind: 'Books printed in England or in English, 1473 to 1700',
+		description:
+			'Early English Books Online, as transcribed by the Text Creation Partnership: about 54,000 books, pamphlets and broadsides printed between 1473 and 1700, most in English. Search words from a title, author or subject (modern spelling finds the old: “wives” finds “VViues”), or an STC, ProQuest or TCP number. The search runs over a catalogue built from the Partnership’s own index, and a book is read from its repository on GitHub, only when you import it. Spelling is left as printed; letters that could not be read show as •; notes, mostly from the margins, are gathered at the end. The transcriptions are CC0, public domain; the page images are ProQuest’s and are not fetched.',
+		brief: 'About 54,000 early English books (1473–1700) in their original spelling; CC0.',
+		searchHint: 'A title, author or subject (religio medici, witchcraft), or an STC number',
+		homepage: 'https://textcreationpartnership.org/',
+		policy: { label: 'Terms (CC0, public domain)', url: 'https://www.textpartnership.net/pages/faq.html' },
+		docs: 'https://github.com/textcreationpartnership/Texts',
+		structured: true
+	},
+	{
 		id: 'hathitrust',
 		name: 'HathiTrust Digital Library',
 		nickname: 'HathiTrust',

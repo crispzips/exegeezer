@@ -6,8 +6,9 @@ import { excerptOf } from './items.js';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.userAgent);
 
-/** @param {EventTarget | null} t */
-const onEditedComment = (t) => t instanceof Element && !!t.closest('article[data-editing]');
+/** the comment in the editor, or the synonyms or definition shown for its words
+ * @param {EventTarget | null} t */
+const onEditedComment = (t) => t instanceof Element && !!t.closest('article[data-editing], [data-word-popup]');
 
 /** Comments: picking what to comment on, writing and deleting them, and what the views show of them. */
 export class Commenting {

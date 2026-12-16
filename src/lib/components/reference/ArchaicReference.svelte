@@ -1,5 +1,5 @@
 <!--
-    Reference mode, Archaic words submode: the words and phrases of the text on view that Wiktionary calls archaic or obsolete in every
+    Reading mode, Archaic words submode: the words and phrases of the text on view that Wiktionary calls archaic or obsolete in every
     sense are underlined, and hovering one shows what it meant.
 -->
 <script>

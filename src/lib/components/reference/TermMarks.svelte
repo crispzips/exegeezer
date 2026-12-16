@@ -1,10 +1,11 @@
 <!--
-    The marking that reference mode's submodes share: while it shows, the terms of the text on view that have something to say are
+    The marking that the Wikipedia and Archaic words submodes share: while it shows, the terms of the text on view that have something to say are
     underlined, and hovering one shows a card. The underlines are CSS highlights (app.css), so the text's own elements are not touched.
     Only the blocks on view are scanned; more are scanned as they scroll into sight.
 -->
 <script>
     import { onMount } from 'svelte';
+    import { BLOCKS, readBlock } from '#lib/utilities/blockText.js';
     import { chosen } from '#lib/utilities/wikiTerms.js';
 
     /** @typedef {import('#lib/utilities/wikiTerms.js').Candidate} Term */
@@ -22,8 +23,6 @@
      */
     let { monocle, highlight, find, ask, most, open, done, children } = $props();
 
-    /** the elements holding a passage of the text, in the various views */
-    const BLOCKS = '.md, [data-para] p, [data-node] p, p.para-text';
     /** term to what it is looked up by (null: nothing to show), for as long as the pane shows */
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache: nothing shows from it directly
     const keys = /** @type {Map<string, string | null>} */ (new Map());
@@ -40,30 +39,6 @@
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let closeTimer;
 
-    /** a block's text, and a way to turn places in it back into a range @param {Element} block */
-    function read(block) {
-        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
-            acceptNode: (n) => (n.parentElement?.closest('code, pre, button, sup, .footnote-ref, .katex') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
-        });
-        /** @type {{ node: Node, at: number }[]} */
-        const nodes = [];
-        let text = '';
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            nodes.push({ node: n, at: text.length });
-            text += n.textContent;
-        }
-        /** @param {number} start @param {number} end */
-        const range = (start, end) => {
-            const r = document.createRange();
-            const from = /** @type {{ node: Node, at: number }} */ (nodes.findLast((n) => n.at <= start));
-            const to = /** @type {{ node: Node, at: number }} */ (nodes.findLast((n) => n.at < end));
-            r.setStart(from.node, start - from.at);
-            r.setEnd(to.node, end - to.at);
-            return r;
-        };
-        return { text, range };
-    }
-
     /** the blocks of text on view (only the outermost, so that nothing is read twice) */
     function onView() {
         const all = [...(monocle.edits.mainPane?.querySelectorAll(BLOCKS) ?? [])].filter((el) => !el.parentElement?.closest('.md'));
@@ -75,7 +50,7 @@
 
     function paint() {
         const passages = onView().map((el) => {
-            const { text, range } = read(el);
+            const { text, range } = readBlock(el);
             return { found: find(text), range };
         });
         marks = passages.flatMap(({ found, range }) => chosen(found, keys).map((c) => ({ range: range(c.start, c.end), key: c.title })));

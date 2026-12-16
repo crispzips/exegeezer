@@ -1,5 +1,6 @@
 <script>
 	import { TrashX } from '@boxicons/svelte';
+	import { writingReference } from '#lib/utilities/writingReference.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { useCommentEditor, DRAFT_ID } from '#lib/utilities/commentEditor.svelte.js';
 	import { COMMENT_DISTILLATE_HELP, DISTILLATE_PLACEHOLDER } from '#lib/distillate.js';
@@ -163,6 +164,7 @@
 	{#if editing && editor?.open}
 		<div
 			bind:this={field}
+			use:writingReference
 			bind:innerText={editor.open.body}
 			contenteditable="plaintext-only"
 			role="textbox"
@@ -182,6 +184,7 @@
 			<span class="text-xs font-semibold text-taupe5">{comment.distillates?.length ? 'Another distillate' : 'Distillate'}</span>
 			<div
 				bind:this={distillateField}
+				use:writingReference
 				bind:innerText={() => editor.open?.distillate ?? '', (v) => editor.open && (editor.open.distillate = v.replace(/\n+/g, ' '))}
 				contenteditable="plaintext-only"
 				role="textbox"

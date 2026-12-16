@@ -10,6 +10,8 @@
     import { help } from '#lib/monocle/help.svelte.js';
     import MainViewer from '#lib/components/monocle/MainViewer.svelte';
     import ReferencePane from '#lib/components/reference/ReferencePane.svelte';
+    import WordReference from '#lib/components/reference/WordReference.svelte';
+    import { reference } from '#lib/reference.svelte.js';
     import ViewerMenu from '#lib/components/monocle/ViewerMenu.svelte';
     import LoadTextModal from '#lib/components/monocle/LoadTextModal.svelte';
     import RallySetup from '#lib/components/RallySetup.svelte';
@@ -74,8 +76,13 @@
             {/if}
             <MainViewer {monocle} />
         </div>
-        {#if settings.reference}
-            <ReferencePane {monocle} />
+        {#if !settings.beading && settings.view !== 'rally' && monocle.authed && !doc.help}
+            {#if settings.mode === 'reading'}
+                <ReferencePane {monocle} />
+            {:else if reference.sub === 'thesaurus' || reference.sub === 'dictionary'}
+                <!-- writing and commenting: no pane, only the card for a word clicked -->
+                {#key reference.sub}<WordReference {monocle} kind={reference.sub} />{/key}
+            {/if}
         {/if}
     </div>
 

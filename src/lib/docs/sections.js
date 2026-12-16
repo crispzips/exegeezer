@@ -320,7 +320,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'modes',
 		title: 'Reference mode',
 		terms: ['reference mode'],
-		body: 'For looking things up. The text can\'t be changed. The menu lists the submodes: [Thesaurus](#help-reference-thesaurus) and [Wikipedia](#help-reference-wikipedia), and the chosen one\'s pane shows under the text. Both are still to be built.'
+		body: 'For looking things up. The text can\'t be changed. The menu lists the submodes: [Thesaurus](#help-reference-thesaurus) and [Wikipedia](#help-reference-wikipedia), and the chosen one\'s pane shows under the text. The thesaurus is still to be built.'
 	},
 	{
 		id: 'reference-thesaurus',
@@ -334,7 +334,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'mode-reference',
 		title: 'Wikipedia',
 		terms: ['wikipedia'],
-		body: 'Reference mode\'s Wikipedia submode. Not built yet.'
+		body: 'Reference mode\'s Wikipedia submode. The nouns of the text on view that have an article in English [Wikipedia](https://en.wikipedia.org/) are underlined with dots; hovering one shows the article\'s opening and picture, with a link to the article. Only words usually learned from about age thirteen on are looked up (and two-word terms with one such word); names are always looked up. The ages are Kuperman, Stadthagen-Gonzalez and Brysbaert\'s, from the [age-of-acquisition files](https://osf.io/ch48r) of Green, Kong, Brysbaert and Keogh, CC BY 4.0. More are marked as you scroll. To find them, words and short phrases of the text are sent to [Datamuse](https://www.datamuse.com/api/) (which says what is a noun) and to Wikipedia, without your name.'
 	},
 	{
 		id: 'picked-paragraphs',

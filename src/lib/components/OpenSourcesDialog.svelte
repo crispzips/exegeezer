@@ -371,7 +371,8 @@
 				</ul>
 		</div>
 	{:else}
-	<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+	<!-- in the page the whole column scrolls (the notes on many chosen sources would leave a list of its own no room); in the dialog only the results do -->
+	<div class="flex min-h-0 min-w-0 flex-1 flex-col {inline ? 'overflow-y-auto px-1 *:shrink-0' : ''}">
 	{#if sources === null}
 		<p class="text-sm text-taupe4">Loading…</p>
 	{:else}
@@ -440,6 +441,8 @@
 		{/if}
 	{/if}
 
+	<!-- outside the scrolling list, or held at the top of the scrolling column, so a failure is seen even when the results are scrolled down -->
+	<div class={inline ? 'sticky top-0 z-[1] bg-taupe1' : 'contents'}>
 	{#if picked.length}
 		<div class="mt-3 shrink-0 rounded-md border border-taupe2 p-2">
 			<div class="flex items-center justify-between gap-2">
@@ -464,11 +467,11 @@
 		</div>
 	{/if}
 
-	<!-- outside the scrolling list, so a failure is seen even when the results are scrolled down -->
 	{#if notice}<p class="mt-3 shrink-0 rounded-md bg-taupe2 px-3 py-2 text-sm">{notice}</p>{/if}
 	{#if message}<p role="alert" class="mt-3 shrink-0 text-sm text-taupe4">{message}</p>{/if}
+	</div>
 
-	<div class="mt-3 min-h-0 flex-1 overflow-y-auto">
+	<div class="mt-3 {inline ? '' : 'min-h-0 flex-1 overflow-y-auto'}">
 		{#if results && active.some((a) => !searchedIds.includes(a.id))}
 			<p class="py-1 text-xs text-taupe4">{active.filter((a) => !searchedIds.includes(a.id)).map((a) => a.name).join(', ')} not searched yet: press Search to include {active.filter((a) => !searchedIds.includes(a.id)).length === 1 ? 'it' : 'them'}.</p>
 		{/if}
@@ -519,7 +522,7 @@
 	{/if}
 {/snippet}
 {#if inline}
-	<div class="relative flex min-h-[28rem] flex-col">
+	<div class="relative flex min-h-0 flex-1 flex-col">
 		{@render panel()}
 	</div>
 {:else}

@@ -1,4 +1,4 @@
-import { StrokeFreehand } from '@boxicons/svelte';
+import { BookOpen, StrokeFreehand } from '@boxicons/svelte';
 
 /** The small icon of each outside source, kept in static/source-icons (each the favicon of the source's own site, scaled to 32 px; a larger copy of each is in large/). A source with no entry has none, or a stand-in (below). */
 const files = /** @type {Record<string, string>} */ ({
@@ -36,7 +36,9 @@ export const sourceIcon = (id, large = false) => (files[id] ? `/source-icons/${l
 /** A source whose site has no icon gets a stand-in drawn from the icon set, in a colour of the site's own. */
 const stand_ins = /** @type {Record<string, { icon: typeof StrokeFreehand, color: string }>} */ ({
 	// PoetryDB: the light blue of poetrydb.org
-	poetrydb: { icon: StrokeFreehand, color: '#33CCFF' }
+	poetrydb: { icon: StrokeFreehand, color: '#33CCFF' },
+	// EEBO-TCP: the brown of old leather bindings
+	eebo: { icon: BookOpen, color: '#8B5A2B' }
 });
 
 /** @param {string} id */

@@ -482,7 +482,8 @@
 						<input type="checkbox" checked={at !== undefined} disabled={r.tooBig} onchange={() => togglePick(r)} aria-label="Select {r.title} for a batch" />
 						<span class="w-5 shrink-0 text-center text-xs font-medium text-taupe4">{at !== undefined ? at + 1 : ''}</span>
 						<div class="min-w-0 flex-1">
-							<div class="truncate text-sm font-medium">{r.title}</div>
+							<!-- a long title (early books run to hundreds of characters) is read whole in the tooltip -->
+							<div class="truncate text-sm font-medium" use:tip={r.title}>{r.title}</div>
 							<div class="truncate text-xs text-taupe4">{[r.author, r.detail].filter(Boolean).join(' · ')}</div>
 							<!-- what may be done with the text: the source's own word on it -->
 							{#if sourceById.get(r.source)}<div class="truncate text-xs text-taupe4">{@render policy(sourceById.get(r.source))}</div>{/if}

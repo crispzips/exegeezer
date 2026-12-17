@@ -313,7 +313,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'modes',
 		title: 'Reference submodes',
 		terms: ['reference submodes', 'reference submode'],
-		body: 'Toggles under the mode button for looking words up, one on at a time; click the one that is on to turn it off. Reading mode offers [Thesaurus](#help-reference-thesaurus), [Dictionary](#help-reference-dictionary), [Wikipedia](#help-reference-wikipedia) and [Archaic words](#help-reference-archaic); writing and commenting modes offer the thesaurus and dictionary. They need you to be signed in, and are not offered in beading or rally view.'
+		body: 'Toggles under the mode button for looking words up, one on at a time; click the one that is on to turn it off. Reading mode offers [Thesaurus](#help-reference-thesaurus), [Dictionary](#help-reference-dictionary), [Wikipedia](#help-reference-wikipedia) and [Archaic words](#help-reference-archaic) and [Glossary](#help-reference-glossary); writing and commenting modes offer the thesaurus and dictionary. They need you to be signed in, and are not offered in beading or rally view.'
 	},
 	{
 		id: 'reference-thesaurus',
@@ -342,6 +342,13 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		title: 'Archaic words',
 		terms: ['archaic words'],
 		body: 'Offered while reading. The words and phrases of the text on view that [Wiktionary](https://en.wiktionary.org/) labels archaic or obsolete in every sense are underlined with dashes; hovering one shows what it meant, with a link to its entry. A word with any sense still in use is left alone, even where the text uses an old one. The list is held by Exegeezer, so none of the text is sent elsewhere. Definitions are Wiktionary\'s, CC BY-SA, by way of [kaikki.org](https://kaikki.org/).'
+	},
+	{
+		id: 'reference-glossary',
+		parent: 'reference',
+		title: 'Glossary',
+		terms: ['glossary', 'shakespeare glossary', 'bible words'],
+		body: 'Offered while reading. The words of the text on view that are headwords in three old glossaries of words a modern reader may trip over are underlined twice; hovering one shows which glossaries list it: Onions\'s *A Shakespeare Glossary* (1911), Trench\'s *A Select Glossary of English Words Used Formerly in Senses Different from Their Present* (1890) and Mayhew\'s *A Select Glossary of Bible Words* (1890). Only the headwords are held, not the glossaries\' definitions. The list is held by Exegeezer, so none of the text is sent elsewhere. It is kept apart from [Archaic words](#help-reference-archaic), and is built from scans, so a few headwords are misread.'
 	},
 	{
 		id: 'picked-paragraphs',

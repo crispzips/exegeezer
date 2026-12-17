@@ -4,10 +4,10 @@
  * it, nothing happens.
  */
 
-/** @typedef {'thesaurus' | 'dictionary' | 'wikipedia' | 'archaic'} Submode */
+/** @typedef {'thesaurus' | 'dictionary' | 'wikipedia' | 'archaic' | 'glossary'} Submode */
 
 /** every submode, in the order the menu lists them @type {Submode[]} */
-export const SUBMODES = ['thesaurus', 'dictionary', 'wikipedia', 'archaic'];
+export const SUBMODES = ['thesaurus', 'dictionary', 'wikipedia', 'archaic', 'glossary'];
 
 /** the submodes a mode offers: all of them while reading, the thesaurus and dictionary while writing or commenting
  * @param {string} mode @returns {Submode[]} */

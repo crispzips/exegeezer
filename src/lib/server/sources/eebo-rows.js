@@ -3,6 +3,9 @@
  * Shared by the loader script (`scripts/eebo-catalogue.mjs`) and the search adapter; it touches no database.
  */
 
+/** a TCP number: EEBO (A, B), Evans (N) and ECCO (K, with a part number) */
+export const TCP_ID = /^(?:[ABN]\d{5}|K\d{6}\.\d{3})$/;
+
 /** the index's columns, in order (checked 2026-12-16) */
 export const COLUMNS = ['TCP', 'EEBO', 'VID', 'STC', 'Status', 'Author', 'Date', 'Title', 'Terms', 'Pages'];
 
@@ -104,14 +107,31 @@ export const authorLine = (s) =>
 		.join('; ');
 
 /**
- * @typedef {{ id: string, eebo: string, stc: string, author: string, date: string, title: string, terms: string, pages: number, haystack: string }} Book
- * `author` is as catalogued (with dates); `haystack` is what a search looks in: title, author, subjects and numbers, plain.
+ * The years an index date covers, as its first and last: "1625" is 1625 to 1625, "1500-1599?" and "1685 [1686]" are what they
+ * span, and "16uu" (a century), "169u" (a decade) and "179-" are read as the whole span they leave open. Null where no year is given. An end left open ("1690-1uuu?") is not counted.
+ * @param {string} date
+ * @param {number} [last] the latest year that counts (a year after it is an open end, as 1998 is in "1690-1998?")
+ * @returns {{ from: number, to: number } | null}
+ */
+export function yearsOf(date, last = 2100) {
+	// the cataloguers' open ends ("1690-1uuu?", "1670-1998?", "1688-9999?") are not years a book was printed in
+	const found = [...date.matchAll(/\d[\d\-u]{3}/g)]
+		.map((m) => [Number(m[0].replace(/[-u]/g, '0')), Number(m[0].replace(/[-u]/g, '9'))])
+		.filter(([lo, hi]) => lo >= 1400 && hi <= last);
+	if (!found.length) return null;
+	return { from: Math.min(...found.map((y) => y[0])), to: Math.max(...found.map((y) => y[1])) };
+}
+
+/**
+ * @typedef {{ id: string, eebo: string, stc: string, author: string, date: string, title: string, terms: string, pages: number, haystack: string, year_from: number | null, year_to: number | null }} Book
+ * `author` is as catalogued (with dates); `year_from` and `year_to` are the years `date` covers; `haystack` is what a search looks in: title, author, subjects and numbers, plain.
  * The title stays first, so that a search can tell a title that begins with the words from one that only holds them.
  */
 
 /**
- * One row of the index as a book, or null where it is not one to keep. The index also lists the Partnership's Evans (early
- * American, ids N…) and ECCO (eighteenth-century, ids K…) texts, which are left out: early English books are ids A… and B….
+ * One row of the index as a book, or null where it is not one to keep. The index lists three collections of the Partnership:
+ * early English books (EEBO, ids A00000 and B00000), early American books (Evans, ids N00000) and eighteenth-century books
+ * (ECCO, ids K000000.000, the last three digits naming the part). All three are kept.
  * Its "Status" column is not used: "Restricted" marks the second phase, which was freed in August 2020.
  * @param {string[]} f
  * @returns {Book | null}
@@ -119,6 +139,7 @@ export const authorLine = (s) =>
 export function parseRow(f) {
 	if (f.length < COLUMNS.length) return null;
 	const [id, eebo, , stc, , author, date, title, terms, pages] = f.map((v) => v.trim());
-	if (!/^[AB]\d{5}$/.test(id) || !title) return null;
-	return { id, eebo, stc, author, date, title, terms, pages: Number(pages) || 0, haystack: plain([title, author, terms, stc, eebo, id].join(' ')) };
+	if (!TCP_ID.test(id) || !title) return null;
+	const years = yearsOf(date, 1839);
+	return { id, eebo, stc, author, date, title, terms, pages: Number(pages) || 0, haystack: plain([title, author, terms, stc, eebo, id].join(' ')), year_from: years?.from ?? null, year_to: years?.to ?? null };
 }

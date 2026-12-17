@@ -26,10 +26,12 @@ import * as arxiv from './arxiv.js';
 import * as wellcome from './wellcome.js';
 import * as eebo from './eebo.js';
 import { englishFields } from '../english.js';
+import { winnow } from './years.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
-/** @typedef {{ id: string, title: string, author: string | null, detail: string, url: string, tooBig?: boolean }} SourceResult */
+/** @typedef {{ id: string, title: string, author: string | null, detail: string, url: string, tooBig?: boolean, years?: [number, number] }} SourceResult */
+/* `years`: the first and last year the text dates from, where the source says (so a search can be narrowed to a period whatever the source); a result without it is not dated */
 /* `tooBig`: the text cannot be imported (the detail says why), so the dialog shows it with its Import button and tick box switched off */
 /**
  * What an adapter gives back for one text. `details` is the rights and publication information that came with it
@@ -37,7 +39,7 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
  * @typedef {{ title: string, notes: string[], body: string, details: { source: string, sourceUrl: string, title: string, author?: string, authorYears?: string, published?: string, publisher?: string, citation?: string, identifier?: string, license?: string, rights?: string, language?: string } }} SourceText
  */
 
-/** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
+/** @typedef {{ wholeOnly?: boolean, language?: string, from?: number, to?: number }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
 const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, sarit, gutenberg, 'standard-ebooks': standardEbooks, hathitrust, zenodo, arxiv, wellcome, eebo };
@@ -75,12 +77,15 @@ export async function sourceLanguages(source) {
 /**
  * @param {string} source @param {string} query
  * @param {SearchOptions} [options] wholeOnly: complete works only, not single chapters or parts (only sources that list parts act on it);
- * language: only texts in that language (only sources that know their texts' languages act on it)
+ * language: only texts in that language (only sources that know their texts' languages act on it);
+ * from, to: only texts from these years. A source that can search by date is asked to; the results of every source are then
+ * narrowed by the years they carry, and a result that has none is kept (its date is not known, so it is not ruled out)
  */
 export async function searchSource(source, query, options = {}) {
 	const q = query.trim().slice(0, 200);
 	if (!q) throw new SourceError(400, 'Type something to search for.');
-	return (await adapter(source)).search(q, options);
+	const found = await (await adapter(source)).search(q, options);
+	return winnow(found, options.from, options.to);
 }
 
 /** the name a source's texts carry in their details @param {string} source */

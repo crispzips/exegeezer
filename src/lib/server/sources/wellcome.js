@@ -1,6 +1,7 @@
 import { SourceError, fetchSource } from './http.js';
 import { linesToMarkdown } from './ocrLayout.js';
 import { correctOcr } from './ocrCorrect.js';
+import { datedAs, dayRange } from './years.js';
 
 /**
  * Wellcome Collection, the London library and museum of the history of medicine and health. Its digitised books are searched through
@@ -184,8 +185,8 @@ async function fetchPages(b) {
 	return failed > urls.length * MAX_FAILED ? null : { pages, guide: guideOf(manifest) };
 }
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only works made in these years */
+export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
 	const params = new URLSearchParams({
@@ -197,6 +198,9 @@ export async function search(q) {
 		include: 'contributors,production,languages',
 		pageSize: String(SEARCH_LIMIT)
 	});
+	const days = dayRange(from, to);
+	if (days.from) params.set('production.dates.from', days.from);
+	if (days.to) params.set('production.dates.to', days.to);
 	const data = await fetchSource(`${API}?${params}`, { label: NAME });
 	return /** @type {Work[]} */ (data?.results ?? [])
 		.filter((r) => r.id && r.title)
@@ -213,7 +217,8 @@ export async function search(q) {
 			]
 				.filter(Boolean)
 				.join(' · '),
-			url: workUrl(/** @type {string} */ (r.id))
+			url: workUrl(/** @type {string} */ (r.id)),
+			...datedAs(year(r))
 		}));
 }
 

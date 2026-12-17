@@ -1,13 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { SourceError, fetchSource } from './http.js';
-import { plain, authorLine, readAuthors } from './eebo-rows.js';
+import { plain, authorLine, readAuthors, TCP_ID } from './eebo-rows.js';
 import { toMarkdown, readHeader } from './eebo-tei.js';
 import { languageName } from './hathitrust-rows.js';
 
 /**
  * Early English Books Online, as transcribed by the Text Creation Partnership (EEBO-TCP): about 54,000 books printed between
- * 1473 and 1700, their transcriptions given to the public domain (CC0).
+ * 1473 and 1700, with the Partnership's two later collections, Evans (about 5,000 early American books, to 1800) and ECCO
+ * (about 2,500 eighteenth-century books). Their transcriptions are given to the public domain (CC0).
  *
  * The search runs over a catalogue in the database (the `eebo_text` table), loaded from the Partnership's own index by
  * `scripts/eebo-catalogue.mjs`. A book is read from its repository on GitHub (github.com/textcreationpartnership, one per book),
@@ -45,19 +46,24 @@ async function catalogue(query) {
 
 /**
  * @param {string} q words from a title, author or subject (early spellings are matched), or an STC, ProQuest or TCP number
+ * @param {{ from?: number, to?: number }} [years] only books printed within these years (a book dated 1685-1688? is within 1686 to 1686)
  * @returns {Promise<import('./index.js').SourceResult[]>}
  */
-export async function search(q) {
+export async function search(q, { from, to } = {}) {
 	const words = plain(q).split(/\s+/).filter(Boolean).slice(0, 8);
 	if (!words.length) return [];
 	const phrase = words.join(' ');
 	const typed = q.trim().toLowerCase();
 	/** @type {Row[]} */
 	const rows = await catalogue(sql`
-		select id, eebo, stc, author, date, title, pages
+		select id, eebo, stc, author, date, title, pages, year_from, year_to
 		from eebo_text
 		where ${sql.join(
-			words.map((w) => sql`haystack like ${like(w)}`),
+			[
+				...words.map((w) => sql`haystack like ${like(w)}`),
+				...(Number.isInteger(from) ? [sql`year_to >= ${from}`] : []),
+				...(Number.isInteger(to) ? [sql`year_from <= ${to}`] : [])
+			],
 			sql` and `
 		)}
 		order by
@@ -73,13 +79,14 @@ export async function search(q) {
 		title: r.title,
 		author: authorLine(r.author) || null,
 		detail: [r.date, r.pages ? `${r.pages.toLocaleString('en')} ${r.pages === 1 ? 'page' : 'pages'}` : '', r.stc, r.eebo ? `ProQuest ${r.eebo}` : ''].filter(Boolean).join(' · '),
-		url: `${SITE}${r.id}`
+		url: `${SITE}${r.id}`,
+		...(r.year_from != null && r.year_to != null ? { years: /** @type {[number, number]} */ ([r.year_from, r.year_to]) } : {})
 	}));
 }
 
-/** @param {string} id a TCP number such as "A00002" */
+/** @param {string} id a TCP number such as "A00002" (early English), "N00001" (Evans) or "K000039.000" (ECCO) */
 export async function text(id) {
-	if (!/^[AB]\d{5}$/.test(id)) throw new SourceError(400, `That is not an ${NAME} book.`);
+	if (!TCP_ID.test(id)) throw new SourceError(400, `That is not an ${NAME} book.`);
 	/** @type {Row[]} */
 	const [entry] = await catalogue(sql`select id, eebo, stc, author, date, title, pages from eebo_text where id = ${id}`);
 	if (!entry) throw new SourceError(404, `${NAME} has no such book.`);

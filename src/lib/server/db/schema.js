@@ -1218,11 +1218,11 @@ export const hathiVolume = pgTable(
   ],
 );
 
-// Early English books (EEBO-TCP): one row for each book of the Partnership's index, loaded by scripts/eebo-catalogue.mjs
+// Early English, early American and eighteenth-century books (EEBO-, Evans- and ECCO-TCP): one row for each book of the Partnership's index, loaded by scripts/eebo-catalogue.mjs
 export const eeboText = pgTable(
   "eebo_text",
   {
-    // the TCP number, which names the book's repository on GitHub
+    // the TCP number (A00002, N00001, K000039.000), which names the book's repository on GitHub
     id: text("id").primaryKey(),
     // ProQuest's record number
     eebo: text("eebo").default("").notNull(),
@@ -1235,6 +1235,9 @@ export const eeboText = pgTable(
     pages: integer("pages").default(0).notNull(),
     // what a search looks in: title, author, subjects and numbers, with early spellings folded together
     haystack: text("haystack").notNull(),
+    // the years `date` covers (null where it names none), for narrowing a search to a period
+    yearFrom: integer("year_from"),
+    yearTo: integer("year_to"),
   },
-  (table) => [index("eebo_text_haystack_idx").using("gin", table.haystack.op("gin_trgm_ops"))],
+  (table) => [index("eebo_text_haystack_idx").using("gin", table.haystack.op("gin_trgm_ops")), index("eebo_text_years_idx").on(table.yearFrom, table.yearTo)],
 );

@@ -2,6 +2,7 @@ import { SourceError, fetchSource } from './http.js';
 import { xmlToHtml } from './xml.js';
 import { htmlToMarkdown, decodeEntities } from './html.js';
 import { reflow } from './reflow.js';
+import { datedAs, dayRange } from './years.js';
 
 const API = 'https://www.federalregister.gov/api/v1';
 const HOST = 'www.federalregister.gov';
@@ -11,9 +12,12 @@ const DOC_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{3,24}$/;
 /** @param {string} q the user's words, with search syntax taken out */
 const words = (q) => q.replace(/["():[\]{}^~*?\\/!&|]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only documents published in these years */
+export async function search(q, { from, to } = {}) {
 	const params = new URLSearchParams({ 'conditions[term]': words(q), per_page: '20', order: 'relevance' });
+	const days = dayRange(from, to);
+	if (days.from) params.set('conditions[publication_date][gte]', days.from);
+	if (days.to) params.set('conditions[publication_date][lte]', days.to);
 	for (const f of ['title', 'document_number', 'type', 'publication_date', 'agency_names', 'html_url']) params.append('fields[]', f);
 	const data = await fetchSource(`${API}/documents.json?${params}`, { label: 'The Federal Register' });
 	return (data?.results ?? []).map((/** @type {any} */ d) => ({
@@ -21,7 +25,8 @@ export async function search(q) {
 		title: d.title,
 		author: [].concat(d.agency_names ?? []).join('; ') || null,
 		detail: [d.type, d.publication_date].filter(Boolean).join(' · '),
-		url: d.html_url
+		url: d.html_url,
+		...datedAs(d.publication_date)
 	}));
 }
 

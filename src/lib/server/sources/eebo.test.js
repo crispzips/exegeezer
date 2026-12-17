@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCsv, parseRow, plain, readAuthor, readAuthors } from './eebo-rows.js';
+import { parseCsv, parseRow, plain, readAuthor, readAuthors, yearsOf } from './eebo-rows.js';
 import { toMarkdown, readHeader } from './eebo-tei.js';
 
 test('the index is read with its quoted commas, quotes and line breaks', () => {
@@ -10,7 +10,7 @@ test('the index is read with its quoted commas, quotes and line breaks', () => {
 	]);
 });
 
-test('a row keeps its whole title and both numbers; Evans and ECCO rows are left out', () => {
+test('a row keeps its whole title and both numbers; Evans and ECCO rows are kept', () => {
 	const title = `The brides ornaments ${'viz. fiue meditations '.repeat(40)}`.trim();
 	const row = ['A00002', '99850634', '15849', 'STC 1000.5; ESTC S115415', 'Restricted', 'Aylett, Robert, 1583-1655?', '1625', title, '', '134'];
 	const book = parseRow(row);
@@ -18,8 +18,9 @@ test('a row keeps its whole title and both numbers; Evans and ECCO rows are left
 	assert.equal(book?.stc, 'STC 1000.5; ESTC S115415');
 	assert.equal(book?.eebo, '99850634');
 	assert.ok(book?.haystack.includes('99850634'));
-	assert.equal(parseRow(['N00001', ...row.slice(1)]), null);
-	assert.equal(parseRow(['K000123.000', ...row.slice(1)]), null);
+	assert.equal(parseRow(['N00001', ...row.slice(1)])?.id, 'N00001');
+	assert.equal(parseRow(['K000123.000', ...row.slice(1)])?.id, 'K000123.000');
+	assert.equal(parseRow(['X00001', ...row.slice(1)]), null);
 });
 
 test('early spellings are found by modern ones', () => {
@@ -85,4 +86,16 @@ test('numbered lines stay one paragraph each, with no backslash where they are r
 test('the header says whether the transcription is free, and where the book was printed', () => {
 	assert.deepEqual(readHeader(TEI), { cc0: true, title: 'A book.', printed: 'London : Printed by W. Stansby, 1625.', date: '1625.', languages: ['eng'] });
 	assert.equal(readHeader(TEI.replace('publicdomain/zero', 'licenses/by')).cc0, false);
+});
+
+test('an index date is read as the years it covers', () => {
+	assert.deepEqual(yearsOf('1625'), { from: 1625, to: 1625 });
+	assert.deepEqual(yearsOf('1500-1599?'), { from: 1500, to: 1599 });
+	assert.deepEqual(yearsOf('1uuu-1672?', 1839), { from: 1672, to: 1672 });
+	assert.deepEqual(yearsOf('1690-1998?', 1839), { from: 1690, to: 1690 });
+	assert.deepEqual(yearsOf('1690-1998?'), { from: 1690, to: 1998 });
+	assert.deepEqual(yearsOf('16uu'), { from: 1600, to: 1699 });
+	assert.deepEqual(yearsOf('179-?'), { from: 1790, to: 1799 });
+	assert.deepEqual(yearsOf('1695 [1696]'), { from: 1695, to: 1696 });
+	assert.equal(yearsOf(''), null);
 });

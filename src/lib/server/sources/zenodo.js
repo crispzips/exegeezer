@@ -4,6 +4,7 @@ import { reflow } from './reflow.js';
 import { correctOcr } from './ocrCorrect.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
 import { ocrPdf, OcrError } from '../ocrPdf.js';
+import { datedAs, dayRange } from './years.js';
 
 /**
  * Zenodo, the open repository of CERN and OpenAIRE: datasets, papers, editions and corpora deposited by researchers. Only records
@@ -88,14 +89,16 @@ const plainText = (s) => htmlToMarkdown(s, { baseLevel: 6 }).replace(/\s+/g, ' '
 /** a record id, then a colon, then a file name: `20925175:PMR87.txt` */
 const ID = /^(\d{1,12}):([^/\\\0]{1,250})$/;
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only records published in these years */
+export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
-	const hit = remembered.get(w.toLowerCase());
+	const days = dayRange(from, to);
+	const key = `${w.toLowerCase()}|${days.from}|${days.to}`;
+	const hit = remembered.get(key);
 	if (hit && Date.now() - hit.at < REMEMBER_MS) return hit.results;
 	const params = new URLSearchParams({
-		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html OR filetype:pdf)`,
+		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html OR filetype:pdf)${days.from || days.to ? ` AND publication_date:[${days.from ?? '*'} TO ${days.to ?? '*'}]` : ''}`,
 		size: '25',
 		access_status: 'open',
 		sort: 'bestmatch'
@@ -127,13 +130,14 @@ export async function search(q) {
 			]
 				.filter(Boolean)
 				.join(' · '),
-			url: h.links?.self_html ?? `https://zenodo.org/records/${h.id}`
+			url: h.links?.self_html ?? `https://zenodo.org/records/${h.id}`,
+			...datedAs(String(m.publication_date ?? '').slice(0, 4))
 		});
 		if (out.length >= SEARCH_LIMIT) break;
 	}
 	if (remembered.size >= 100)
 		remembered.delete(/** @type {string} */ (remembered.keys().next().value));
-	remembered.set(w.toLowerCase(), { at: Date.now(), results: out });
+	remembered.set(key, { at: Date.now(), results: out });
 	return out;
 }
 

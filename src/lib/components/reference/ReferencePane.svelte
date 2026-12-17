@@ -1,6 +1,7 @@
 <!-- Reading mode's reference submode, when one is on: it works on the text above, and says here how it is getting on -->
 <script>
     import ArchaicReference from './ArchaicReference.svelte';
+    import GlossaryReference from './GlossaryReference.svelte';
     import WikipediaReference from './WikipediaReference.svelte';
     import WordReference from './WordReference.svelte';
     import { reference } from '#lib/reference.svelte.js';
@@ -19,6 +20,8 @@
                 <WikipediaReference {monocle} />
             {:else if sub === 'archaic'}
                 <ArchaicReference {monocle} />
+            {:else if sub === 'glossary'}
+                <GlossaryReference {monocle} />
             {:else}
                 <WordReference {monocle} kind={sub} hint />
             {/if}

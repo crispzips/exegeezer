@@ -1,5 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { STOPWORDS } from '#lib/utilities/stopwords.js';
+import { modernize } from '#lib/server/modernize.js';
 
 /** the most synonyms offered */
 const SHOWN = 5;
@@ -7,10 +8,11 @@ const SHOWN = 5;
 const KNOWN = new Map();
 const KEPT = 5000;
 
-/** Synonyms of one word, from Datamuse (https://www.datamuse.com/api/, "means like"): `?word=`. Up to five, the word itself and stop words left out. */
+/** Synonyms of one word (early spellings read as modern: ſ, macrons, u/v, i/j), from Datamuse (https://www.datamuse.com/api/, "means like"): `?word=`. Up to five, the word itself and stop words left out. */
 export async function GET({ url, locals }) {
 	if (!locals.user) error(401, 'Sign in to use the thesaurus');
-	const word = (url.searchParams.get('word') ?? '').toLowerCase();
+	// (the word as it is read in the text may be an old spelling: Datamuse is asked the modern one)
+	const word = modernize(url.searchParams.get('word') ?? '').toLowerCase();
 	if (!/^[a-z][a-z'-]{0,29}$/.test(word)) error(400, 'One word');
 	let found = KNOWN.get(word);
 	if (!found) {

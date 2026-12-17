@@ -4,13 +4,12 @@
 
 	/**
 	 * A dropdown that is searched by typing, for a long list of options. Typing narrows what the list offers; choosing an option runs `onchange` with its value
-	 * (the `value` shown; '' is no choice: "Any"). The list shows `LIMIT` options at most, and says how many more there are.
+	 * (the `value` shown; '' is no choice: "Any"). The list shows `limit` options at most, and says how many more there are.
 	 *
-	 * @type {{ options: { value: string, name: string }[], value: string, label: string, anyLabel?: string, onchange: (value: string) => void }}
+	 * @type {{ options: { value: string, name: string }[], value: string, label: string, anyLabel?: string, limit?: number, onchange: (value: string) => void }}
 	 */
-	let { options, value, label, anyLabel = 'Any', onchange } = $props();
+	let { options, value, label, anyLabel = 'Any', limit = 100, onchange } = $props();
 
-	const LIMIT = 100;
 	/** @type {HTMLInputElement | undefined} */
 	let input = $state();
 	/** @type {HTMLElement | undefined} */
@@ -24,7 +23,7 @@
 	const chosen = $derived(options.find((o) => o.value === value)?.name ?? '');
 	const wanted = $derived(matchForm(cleanTagName(typed)));
 	const found = $derived(wanted ? options.filter((o) => matchForm(o.name).includes(wanted)) : options);
-	const offered = $derived(found.slice(0, LIMIT));
+	const offered = $derived(found.slice(0, limit));
 
 	function show() {
 		if (!input || !pop) return;
@@ -85,6 +84,6 @@
 	{#each offered as o, i (o.value)}
 		<button type="button" role="option" aria-selected={o.value === value} onmousedown={(e) => e.preventDefault()} onclick={() => pick(o.value)} class="block w-full rounded-md px-2 py-1.5 text-left hover:bg-taupe2 {at === i || o.value === value ? 'bg-taupe2' : ''}">{o.name}</button>
 	{/each}
-	{#if found.length > LIMIT}<p class="px-2 py-1.5 text-xs text-grey3">{found.length - LIMIT} more: keep typing to narrow the list.</p>{/if}
+	{#if found.length > limit}<p class="px-2 py-1.5 text-xs text-grey3">{found.length - limit} more: keep typing to narrow the list.</p>{/if}
 	{#if !found.length}<p class="px-2 py-1.5 text-xs text-grey3">No match.</p>{/if}
 </div>

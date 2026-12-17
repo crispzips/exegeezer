@@ -1,5 +1,6 @@
 import { SourceError, getContact } from './http.js';
 import { OPEN_SOURCES, HUMAN_SOURCES } from './catalog.js';
+import LANGUAGES from './source-languages.json' with { type: 'json' };
 import * as internetArchive from './internetArchive.js';
 import * as wikisource from './wikisource.js';
 import * as poetrydb from './poetrydb.js';
@@ -43,11 +44,12 @@ const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wi
 
 /**
  * The sources, each with whether it can be used on this server right now.
- * @returns {Promise<(import('./catalog.js').OpenSource & { available: boolean, unavailableReason?: string })[]>}
+ * @returns {Promise<(import('./catalog.js').OpenSource & { languages: string[], available: boolean, unavailableReason?: string })[]>}
  */
 export async function listOpenSources() {
 	const hasContact = !!(await getContact()).trim();
-	return OPEN_SOURCES.map((s) => (s.needsContact && !hasContact ? { ...s, available: false, unavailableReason: `${s.name} asks automated clients to identify their operator. Set SOURCES_CONTACT (an email or web address) on the server to turn it on.` } : { ...s, available: true }));
+	const all = OPEN_SOURCES.map((s) => ({ ...s, languages: /** @type {Record<string, string[]>} */ (LANGUAGES)[s.id] ?? [] }));
+	return all.map((s) => (s.needsContact && !hasContact ? { ...s, available: false, unavailableReason: `${s.name} asks automated clients to identify their operator. Set SOURCES_CONTACT (an email or web address) on the server to turn it on.` } : { ...s, available: true }));
 }
 
 /** @param {string} source */

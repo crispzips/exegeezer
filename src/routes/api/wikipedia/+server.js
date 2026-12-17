@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { fetchSource } from '#lib/server/sources/http.js';
 import { isAdvanced } from '#lib/server/wordAges.js';
+import { modernize as modern } from '#lib/server/modernize.js';
 
 const WIKIPEDIA = 'https://en.wikipedia.org';
 /** the most terms in one request */
@@ -25,7 +26,7 @@ function keep(map, key, value) {
 async function isNoun(word, det) {
 	let tags = NOUNS.get(word);
 	if (!tags) {
-		const rows = await fetchSource(`https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=p&max=1`, { timeoutMs: 6000, label: 'Datamuse' });
+		const rows = await fetchSource(`https://api.datamuse.com/words?sp=${encodeURIComponent(modern(word))}&md=p&max=1`, { timeoutMs: 6000, label: 'Datamuse' });
 		tags = /** @type {string[]} */ ((rows?.[0]?.tags ?? []).filter((/** @type {string} */ t) => ['n', 'N', 'v', 'adj', 'adv', 'u'].includes(t)));
 		keep(NOUNS, word, tags);
 	}
@@ -35,7 +36,7 @@ async function isNoun(word, det) {
 
 /** Ask Wikipedia which of the terms (at most 50) are titles of articles, following redirects. @param {string[]} terms */
 async function lookUp(terms) {
-	const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', prop: 'pageprops', ppprop: 'disambiguation', titles: terms.join('|') });
+	const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', prop: 'pageprops', ppprop: 'disambiguation', titles: terms.map(modern).join('|') });
 	const data = (await fetchSource(`${WIKIPEDIA}/w/api.php?${query}`, { label: 'Wikipedia' }))?.query ?? {};
 	const step = (/** @type {{ from: string, to: string }[] | undefined} */ list) => new Map((list ?? []).map((r) => [r.from, r.to]));
 	const normalized = step(data.normalized);
@@ -43,7 +44,7 @@ async function lookUp(terms) {
 	// (a page listing several meanings is not an article on the term)
 	const articles = new Set((data.pages ?? []).filter((/** @type {any} */ p) => !p.missing && !p.invalid && p.ns === 0 && !(p.pageprops && 'disambiguation' in p.pageprops)).map((/** @type {any} */ p) => p.title));
 	for (const term of terms) {
-		let title = normalized.get(term) ?? term;
+		let title = normalized.get(modern(term)) ?? modern(term);
 		title = redirects.get(title) ?? title;
 		keep(TITLES, term, articles.has(title) ? title : null);
 	}
@@ -67,12 +68,12 @@ export async function POST({ request, locals }) {
 			while (next < asked.length) {
 				const { term, proper, det } = asked[next++];
 				// only words learned late are looked up (names always are)
-				if (!proper && !isAdvanced(term)) {
+				if (!proper && !isAdvanced(modern(term))) {
 					titles[term] = null;
 					continue;
 				}
 				try {
-					if (proper || (await isNoun(term.split(' ').pop() ?? '', det))) wanted.push(term);
+					if (proper || (await isNoun(modern(term).split(' ').pop() ?? '', det))) wanted.push(term);
 					else titles[term] = null;
 				} catch {
 					failed = true;
@@ -93,7 +94,7 @@ export async function POST({ request, locals }) {
 /** One article's blurb and picture: `?title=` */
 export async function GET({ url, locals }) {
 	if (!locals.user) error(401, 'Sign in to use Wikipedia');
-	const title = url.searchParams.get('title') ?? '';
+	const title = modern(url.searchParams.get('title') ?? '');
 	if (!title || title.length > 300) error(400, 'A title is needed');
 	let card = CARDS.get(title);
 	if (!card) {

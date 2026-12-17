@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { modernize } from '#lib/server/modernize.js';
 
 /** the most senses shown */
 const SHOWN = 3;
@@ -11,7 +12,9 @@ const PARTS = /** @type {Record<string, string>} */ ({ n: 'noun', v: 'verb', adj
 /** A word's definition, from Datamuse (https://www.datamuse.com/api/, which has them from Wiktionary and WordNet): `?word=`. */
 export async function GET({ url, locals }) {
 	if (!locals.user) error(401, 'Sign in to use the dictionary');
-	const word = (url.searchParams.get('word') ?? '').toLowerCase();
+	const typed = (url.searchParams.get('word') ?? '').toLowerCase();
+	// the word as it is read in the text may be an old spelling: Datamuse is asked the modern one, and the card still names the word as written
+	const word = modernize(typed).toLowerCase();
 	if (!/^[a-z][a-z'-]{0,29}$/.test(word)) error(400, 'One word');
 	let found = KNOWN.get(word);
 	if (!found) {
@@ -19,7 +22,7 @@ export async function GET({ url, locals }) {
 			const res = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=d&max=1`, {
 				signal: AbortSignal.timeout(4000)
 			});
-			if (!res.ok) return json({ word, senses: [] });
+			if (!res.ok) return json({ word: typed, senses: [] });
 			const [row] = /** @type {{ word: string, defs?: string[], defHeadword?: string }[]} */ (await res.json());
 			const same = row?.word === word;
 			found = {
@@ -30,10 +33,10 @@ export async function GET({ url, locals }) {
 				})
 			};
 		} catch {
-			return json({ word, senses: [] }); // Datamuse is down or slow (and nothing is remembered)
+			return json({ word: typed, senses: [] }); // Datamuse is down or slow (and nothing is remembered)
 		}
 		if (KNOWN.size >= KEPT) KNOWN.delete(KNOWN.keys().next().value);
 		KNOWN.set(word, found);
 	}
-	return json(found);
+	return json(word === typed ? found : { ...found, word: typed });
 }

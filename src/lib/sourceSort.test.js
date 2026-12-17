@@ -20,3 +20,11 @@ test('rows sort by size and by category, unknown sizes last', () => {
 	assert.deepEqual(ids(sortRows(rows, { by: 'category', up: true })), ['Classicalundefined', 'Coding1', 'Misc5', 'Misc50']);
 	assert.equal(sortRows(rows, null), rows);
 });
+
+test('rows sort by years, earliest first, open-ended last among equals, unknown last', () => {
+	const r = (/** @type {string} */ id, /** @type {[number, number | null] | undefined} */ years) => ({ s: { id, years }, g: { name: 'x' } });
+	const list = [r('now', [1990, null]), r('none', undefined), r('old', [-800, 600]), r('mid', [1473, 1800])];
+	assert.deepEqual(sortRows(list, { by: 'years', up: true }).map((x) => x.s.id), ['old', 'mid', 'now', 'none']);
+	assert.deepEqual(sortRows(list, { by: 'years', up: false }).map((x) => x.s.id), ['now', 'mid', 'old', 'none']);
+	assert.deepEqual(nextSort(null, 'years'), { by: 'years', up: true });
+});

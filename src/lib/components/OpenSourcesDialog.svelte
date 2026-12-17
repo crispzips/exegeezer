@@ -1,5 +1,5 @@
 <script>
-	import { WindAlt, ArrowUpRightSquare, ArrowOutDownCircleHalf, GlassesAlt, Search, CaretUp, CaretDown, Scroll, ShapesAlt2 } from '@boxicons/svelte';
+	import { WindAlt, ArrowUpRightSquare, ArrowOutDownCircleHalf, GlassesAlt, Search, CaretUp, CaretDown, Scroll, ShapesAlt2, Calendar } from '@boxicons/svelte';
 	import RainLoader from './RainLoader.svelte';
 	import IconButton from './IconButton.svelte';
 	import SearchSelect from './SearchSelect.svelte';
@@ -7,6 +7,7 @@
 	import { sourceIcon, standInIcon } from '#lib/sourceIcons.js';
 	import { groupSources } from '#lib/sourceGroups.js';
 	import { formatSize } from '#lib/formatSize.js';
+	import { formatYears } from '#lib/formatYears.js';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { combineTexts } from '#lib/utilities/combineTexts.js';
 	import { searchMemory } from '#lib/searchMemory.js';
@@ -56,6 +57,9 @@
 	let wholeOnly = $state(was?.wholeOnly ?? false);
 	/** narrow the results of sources that know their texts' languages to one language ('' for any) */
 	let language = $state(was?.language ?? '');
+	/** narrow every source's results to these years ('' for no limit); a source that can search by date is asked to, and results that carry a date are kept or dropped by it */
+	let yearFrom = $state(was?.yearFrom ?? '');
+	let yearTo = $state(was?.yearTo ?? '');
 	/** each such source's languages, loaded when it is first ticked */
 	/** @type {Record<string, { language: string, texts: number }[]>} */
 	let languagesOf = $state(was?.languagesOf ?? {});
@@ -64,7 +68,7 @@
 	/** how the source list is sorted; null for its own order, by category as grouped */
 	let sort = $state(/** @type {import('#lib/sourceSort.js').Sort} */ (was?.sort ?? null));
 	/** the source list's columns that can be sorted, in the order shown */
-	const sortable = /** @type {const} */ ([{ by: 'category', icon: ShapesAlt2 }, { by: 'size', icon: Scroll }]);
+	const sortable = /** @type {const} */ ([{ by: 'category', icon: ShapesAlt2 }, { by: 'years', icon: Calendar }, { by: 'size', icon: Scroll }]);
 	/** the ticked texts, in the order they were ticked */
 	/** @type {{ source: string, sourceName: string, id: string, title: string }[]} */
 	let picked = $state(was?.picked ?? []);
@@ -161,7 +165,7 @@
 	}
 
 	onDestroy(() => {
-		if (inline) searchMemory.outside = $state.snapshot({ sources, human, chosen, sourceLanguage, sort, structuredOnly, wholeOnly, language, languagesOf, picked, query, results, searchedIds, showOthers });
+		if (inline) searchMemory.outside = $state.snapshot({ sources, human, chosen, sourceLanguage, sort, structuredOnly, wholeOnly, language, yearFrom, yearTo, languagesOf, picked, query, results, searchedIds, showOthers });
 	});
 
 	/** the main pane shows the libraries exegeezer does not fetch from, in place of the search */
@@ -222,7 +226,7 @@
 		const answers = await Promise.all(
 			active.map(async (src) => {
 				try {
-					const res = await fetch(`/api/sources/${src.id}/search?q=${q}${wholeOnly ? '&whole=1' : ''}${language && src.byLanguage ? `&language=${encodeURIComponent(language)}` : ''}`);
+					const res = await fetch(`/api/sources/${src.id}/search?q=${q}${wholeOnly ? '&whole=1' : ''}${language && src.byLanguage ? `&language=${encodeURIComponent(language)}` : ''}${yearFrom !== '' ? `&from=${encodeURIComponent(yearFrom)}` : ''}${yearTo !== '' ? `&to=${encodeURIComponent(yearTo)}` : ''}`);
 					if (!res.ok) return { src, error: await failure(res), soft: res.status === 404, list: [] };
 					const list = (await res.json()).results.map((/** @type {any} */ r) => ({ ...r, source: src.id, sourceName: short(src) }));
 					return { src, error: '', list };
@@ -239,7 +243,9 @@
 		searchedIds = answers.map((a) => a.src.id);
 		const word = (/** @type {{ src: { name: string }, error: string }} */ a) => `${short(a.src)}: ${a.error}`;
 		const failed = answers.filter((a) => a.error && !('soft' in a && a.soft)).map(word);
-		notice = answers.filter((a) => a.error && 'soft' in a && a.soft).map(word).join(' ');
+		// with years asked for, results that carry no date could not be narrowed: say which sources they came from
+		const undated = yearFrom === '' && yearTo === '' ? [] : answers.filter((a) => a.list.some((/** @type {any} */ r) => !r.years)).map((a) => short(a.src));
+		notice = [...answers.filter((a) => a.error && 'soft' in a && a.soft).map(word), ...(undated.length ? [`Some results from ${undated.join(', ')} have no date, so the years do not narrow them.`] : [])].join(' ');
 		message = failed.length ? failed.join(' ') : '';
 		searching = false;
 	}
@@ -341,7 +347,7 @@
 			<SearchSelect options={sourceLanguages} value={sourceLanguage} label="Language" anyLabel="Any language" limit={Infinity} onchange={(v) => ((sourceLanguage = v), refit())} />
 			</div>
 			<div class="flex flex-col items-stretch gap-0.5" role="group" aria-label="Sources to search">
-			<!-- one row for each source: what it is, its category (which chooses all the sources of that category) and its size -->
+			<!-- one row for each source: what it is, its category (which chooses all the sources of that category), the estimated years of its texts and its size -->
 			<table class="w-full border-separate border-spacing-x-0 border-spacing-y-0.5">
 				<thead>
 					<!-- no headings in words: each sortable column has its icon over it, which sorts, with a caret beside it while it does -->
@@ -364,14 +370,15 @@
 							{@const on = chosen.includes(s.id) && usable(s) && !showOthers}
 							<tr class="{on ? 'bg-taupe2' : ''} {usable(s) ? '' : 'opacity-50'} *:border-y {on ? '*:border-accent' : '*:border-transparent'}">
 								<td class="rounded-l-md border-l p-0">
-									<button onclick={(e) => toggleSource(s.id, e)} disabled={!usable(s)} aria-pressed={chosen.includes(s.id)} class="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm {on ? 'font-medium' : 'hover:bg-taupe2'} disabled:cursor-not-allowed disabled:hover:bg-transparent">
+									<button onclick={(e) => toggleSource(s.id, e)} disabled={!usable(s)} aria-pressed={chosen.includes(s.id)} class="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-sm {on ? 'font-medium' : 'hover:bg-taupe2'} disabled:cursor-not-allowed disabled:hover:bg-transparent">
 										{@render mark(s)}<span class="min-w-0">{@render named(s)}</span>
 									</button>
 								</td>
 								<td class="w-px p-0 text-right whitespace-nowrap">
-									<button onclick={(e) => toggleGroup(g, e)} disabled={!members.length} aria-pressed={all && !showOthers} aria-label="{g.name}: choose this category" class="rounded-md px-1 py-1 text-xs lowercase text-taupe4 hover:bg-taupe2 disabled:cursor-not-allowed">{g.name}</button>
+									<button onclick={(e) => toggleGroup(g, e)} disabled={!members.length} aria-pressed={all && !showOthers} aria-label="{g.name}: choose this category" class="rounded-md px-0.5 py-1 text-xs lowercase text-taupe4 hover:bg-taupe2 disabled:cursor-not-allowed">{g.name}</button>
 								</td>
-								<td class="w-px rounded-r-md border-r py-0 pr-2 pl-1 text-right text-xs tabular-nums whitespace-nowrap text-taupe4">{s.size === undefined ? '' : formatSize(s.size)}</td>
+								<td class="w-px py-0 pl-0 text-right text-[11px] tabular-nums whitespace-nowrap text-taupe4">{s.years ? formatYears(s.years) : ''}</td>
+								<td class="w-px rounded-r-md border-r py-0 pr-1.5 pl-1 text-right text-xs tabular-nums whitespace-nowrap text-taupe4">{s.size === undefined ? '' : formatSize(s.size)}</td>
 							</tr>
 					{/each}
 				</tbody>
@@ -467,6 +474,13 @@
 			<input type="search" bind:value={query} disabled={!active.length} placeholder={active.length === 1 ? active[0].searchHint : active.length ? 'Title, author or topic' : 'Choose a source first'} aria-label={active.length ? `Search ${active.map(short).join(', ')}` : 'Search (choose a source first)'} class="min-w-0 flex-1 rounded-md px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50" />
 			<IconButton type="submit" icon={Search} variant="primary" label="Search" disabled={!active.length || searching || !query.trim()} />
 		</form>
+		{#if active.length}
+			<div class="mt-3 flex shrink-0 flex-wrap items-center gap-2 text-sm">
+				Years
+				<label class="flex items-center gap-1">from <input type="number" bind:value={yearFrom} min="1" max="2100" placeholder="any year" aria-label="From year" class="w-24 rounded-md px-2 py-1 text-sm" /></label>
+				<label class="flex items-center gap-1">to <input type="number" bind:value={yearTo} min="1" max="2100" placeholder="any year" aria-label="To year" class="w-24 rounded-md px-2 py-1 text-sm" /></label>
+			</div>
+		{/if}
 		{#if byLanguage.length && languageChoices.length}
 			<label class="mt-3 flex shrink-0 flex-wrap items-center gap-2 text-sm">
 				Language ({#each byLanguage as s, i (s.id)}{i ? ', ' : ''}{@render named(s)}{/each})

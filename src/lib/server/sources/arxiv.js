@@ -1,6 +1,7 @@
 import { SourceError, fetchSource, sleep } from './http.js';
 import { htmlToMarkdown, decodeEntities } from './html.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
+import { datedAs, dayRange } from './years.js';
 
 /**
  * arXiv, Cornell's open archive of preprints in physics, mathematics, computer science, biology, statistics, finance and economics.
@@ -133,12 +134,20 @@ export function parseFeed(xml) {
 const authorLine = (names) =>
 	names.length ? `${names.slice(0, 4).join(', ')}${names.length > 4 ? ', et al.' : ''}` : null;
 
-/** @param {string} q */
-export async function search(q) {
+/** arXiv's own way to bound a search by the day a paper was submitted @param {string} query @param {number} [from] @param {number} [to] */
+function submittedIn(query, from, to) {
+	const r = dayRange(from, to);
+	if (!r.from && !r.to) return query;
+	const stamp = (/** @type {string | null} */ d, /** @type {string} */ open, /** @type {string} */ time) => (d ? d.replaceAll('-', '') + time : open);
+	return `(${query}) AND submittedDate:[${stamp(r.from, '000101010000', '0000')} TO ${stamp(r.to, '999912312359', '2359')}]`;
+}
+
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only papers submitted in these years */
+export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
 	const params = new URLSearchParams({
-		search_query: terms(w),
+		search_query: submittedIn(terms(w), from, to),
 		max_results: String(SEARCH_LIMIT),
 		sortBy: 'relevance'
 	});
@@ -150,7 +159,8 @@ export async function search(q) {
 			title: p.title,
 			author: authorLine(p.authors),
 			detail: [p.published.slice(0, 4), p.category].filter(Boolean).join(' · '),
-			url: `https://arxiv.org/abs/${p.id}`
+			url: `https://arxiv.org/abs/${p.id}`,
+			...datedAs(p.published.slice(0, 4))
 		}));
 }
 

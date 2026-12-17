@@ -1,6 +1,7 @@
 import { SourceError, fetchSource } from './http.js';
 import { xmlToHtml } from './xml.js';
 import { htmlToMarkdown, decodeEntities } from './html.js';
+import { datedAs, dayRange } from './years.js';
 
 /**
  * PubMed Central (PMC): the full text of open-access biomedical and life-science articles, from NCBI's own
@@ -16,10 +17,16 @@ const words = (q) => q.replace(/["():[\]{}^~*?\\/!&|]/g, ' ').replace(/\s+/g, ' 
 /** @param {string | null | undefined} html */
 const plain = (html) => decodeEntities((html ?? '').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only articles published in these years */
+export async function search(q, { from, to } = {}) {
 	// the open-access subset only: those are the articles whose text may be copied
 	const params = new URLSearchParams({ db: 'pmc', term: `(${words(q)}) AND open access[filter]`, retmax: '20', retmode: 'json', sort: 'relevance' });
+	// only papers published in these years (PubMed Central's mindate and maxdate take both or neither)
+	if (Number.isInteger(from) || Number.isInteger(to)) {
+		params.set('datetype', 'pdat');
+		params.set('mindate', String(Number.isInteger(from) && /** @type {number} */ (from) >= 1 ? from : 1));
+		params.set('maxdate', String(Number.isInteger(to) && /** @type {number} */ (to) <= 9999 ? to : 9999));
+	}
 	const found = await fetchSource(`${API}/esearch.fcgi?${params}&${TOOL}`, { label: 'PubMed' });
 	/** @type {string[]} */
 	const ids = found?.esearchresult?.idlist ?? [];
@@ -35,7 +42,8 @@ export async function search(q) {
 				title: plain(r.title).replace(/\.$/, ''),
 				author: names.length ? `${names.slice(0, 4).join(', ')}${names.length > 4 ? ', et al.' : ''}` : null,
 				detail: [r.fulljournalname || r.source, String(r.pubdate ?? '').slice(0, 4)].filter(Boolean).join(' · '),
-				url: `https://pmc.ncbi.nlm.nih.gov/articles/PMC${r.uid}/`
+				url: `https://pmc.ncbi.nlm.nih.gov/articles/PMC${r.uid}/`,
+				...datedAs(String(r.pubdate ?? '').slice(0, 4))
 			};
 		});
 }

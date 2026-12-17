@@ -1,6 +1,7 @@
 import { SourceError, fetchSource } from './http.js';
 import { reflow } from './reflow.js';
 import { correctOcr } from './ocrCorrect.js';
+import { datedAs } from './years.js';
 
 const MAX_TEXT_BYTES = 8_000_000;
 
@@ -10,12 +11,12 @@ const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 /** @param {string} q the user's words, with the search syntax taken out */
 const words = (q) => q.replace(/["():[\]{}^~*?\\/!&|+-]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] */
+export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
 	// openly readable texts only: lending-library scans can not be downloaded
-	const query = `(title:(${w}) OR creator:(${w})) AND mediatype:texts AND NOT collection:inlibrary AND NOT collection:printdisabled AND NOT access-restricted-item:true AND (format:DjVuTXT OR format:Text)`;
+	const query = `(title:(${w}) OR creator:(${w})) AND mediatype:texts AND NOT collection:inlibrary AND NOT collection:printdisabled AND NOT access-restricted-item:true AND (format:DjVuTXT OR format:Text)${Number.isInteger(from) || Number.isInteger(to) ? ` AND year:[${Number.isInteger(from) ? from : 0} TO ${Number.isInteger(to) ? to : 9999}]` : ''}`;
 	const params = new URLSearchParams({ q: query, rows: '20', output: 'json', sort: 'downloads desc' });
 	for (const f of ['identifier', 'title', 'creator', 'year', 'language']) params.append('fl[]', f);
 	const data = await fetchSource(`https://archive.org/advancedsearch.php?${params}`, { label: 'The Internet Archive' });
@@ -24,7 +25,8 @@ export async function search(q) {
 		title: String(d.title ?? d.identifier),
 		author: [].concat(d.creator ?? []).join('; ') || null,
 		detail: [d.year, [].concat(d.language ?? []).join(', ')].filter(Boolean).join(' · '),
-		url: `https://archive.org/details/${d.identifier}`
+		url: `https://archive.org/details/${d.identifier}`,
+		...datedAs(d.year)
 	}));
 }
 

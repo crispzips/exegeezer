@@ -4,9 +4,10 @@
     Only the blocks on view are scanned; more are scanned as they scroll into sight.
 -->
 <script>
-    import { onMount } from 'svelte';
+    import { onMount, untrack } from 'svelte';
     import { BLOCKS, readBlock } from '#lib/utilities/blockText.js';
     import { chosen } from '#lib/utilities/wikiTerms.js';
+    import { dropPart, onClose, setPart } from './termCards.svelte.js';
 
     /** @typedef {import('#lib/utilities/wikiTerms.js').Candidate} Term */
     /**
@@ -16,12 +17,16 @@
      *     find: (text: string) => Term[],
      *     ask: (terms: Term[]) => Promise<{ keys: Record<string, string | null>, failed?: boolean }>,
      *     most: number,
+     *     show?: (key: string) => boolean,
+     *     order?: number,
      *     open: (key: string) => Promise<any>,
      *     done: string,
      *     children: import('svelte').Snippet<[any]>
      * }}
      */
-    let { monocle, highlight, find, ask, most, open, done, children } = $props();
+    let { monocle, highlight, find, ask, most, show, order = 0, open, done, children } = $props();
+    /** this submode's part of the shared card */
+    const id = highlight;
 
     /** term to what it is looked up by (null: nothing to show), for as long as the pane shows */
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache: nothing shows from it directly
@@ -30,8 +35,6 @@
     let status = $state('Looking through the text…');
     /** @type {{ range: Range, key: string }[]} */
     let marks = [];
-    /** @type {{ data: any, x: number, y: number, below: boolean } | null} */
-    let card = $state(null);
     /** the term under the pointer */
     let over = '';
     /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -48,12 +51,18 @@
         });
     }
 
+    /** the keys of the terms found, less those the `show` setting leaves out @param {Term[]} found */
+    function visible(found) {
+        if (!show) return keys;
+        return new Map(found.flatMap((c) => { const key = keys.get(c.term); return key && show(key) ? [[c.term, key]] : []; }));
+    }
+
     function paint() {
         const passages = onView().map((el) => {
             const { text, range } = readBlock(el);
             return { found: find(text), range };
         });
-        marks = passages.flatMap(({ found, range }) => chosen(found, keys).map((c) => ({ range: range(c.start, c.end), key: c.title })));
+        marks = passages.flatMap(({ found, range }) => chosen(found, visible(found)).map((c) => ({ range: range(c.start, c.end), key: c.title })));
         CSS.highlights?.set(highlight, new Highlight(...marks.map((m) => m.range)));
         return passages;
     }
@@ -92,7 +101,7 @@
     function close() {
         clearTimeout(openTimer);
         clearTimeout(closeTimer);
-        closeTimer = setTimeout(() => (card = null), 200);
+        closeTimer = setTimeout(() => dropPart(id), 200);
     }
 
     /** the mark under a point @param {number} x @param {number} y */
@@ -114,11 +123,21 @@
             if (!data || over !== key) return;
             clearTimeout(closeTimer);
             const below = rect.top < window.innerHeight / 2;
-            card = { data, x: rect.left + rect.width / 2, y: below ? rect.bottom : rect.top, below };
+            setPart(id, { order, data, render: children, x: rect.left + rect.width / 2, y: below ? rect.bottom : rect.top, below });
         }, 250);
     }
 
+    // the marks are drawn again when the setting that decides which show is changed
+    $effect(() => {
+        void show;
+        untrack(paint);
+    });
+
     onMount(() => {
+        const forget = onClose(() => {
+            over = '';
+            close();
+        });
         /** @type {ReturnType<typeof setTimeout> | undefined} */
         let timer;
         const later = () => {
@@ -128,7 +147,7 @@
         /** @param {Event} e */
         const scrolled = (e) => {
             if (e.target instanceof Element && e.target.closest('[data-term-card]')) return;
-            card = null;
+            dropPart(id);
             over = '';
             later();
         };
@@ -143,6 +162,8 @@
         scan();
         return () => {
             gone = true;
+            dropPart(id);
+            forget();
             watcher.disconnect();
             window.removeEventListener('scroll', scrolled, true);
             window.removeEventListener('resize', later);
@@ -154,15 +175,3 @@
 </script>
 
 <p role="status">{status}</p>
-
-{#if card}
-    <div
-        data-term-card
-        role="tooltip"
-        onpointerleave={close}
-        class="fixed z-[60] w-80 overflow-y-auto rounded-2xl border border-taupe3 bg-taupe1 p-4 text-sm text-taupe5 shadow-lg"
-        style="max-height: {(card.below ? window.innerHeight - card.y : card.y) - 12}px; left: clamp(8px, calc({card.x}px - 10rem), calc(100vw - 20.5rem)); {card.below ? `top: ${card.y + 4}px` : `bottom: ${window.innerHeight - card.y + 4}px`}"
-    >
-        {@render children(card.data)}
-    </div>
-{/if}

@@ -30,7 +30,7 @@
     }
 </script>
 
-<TermMarks {monocle} highlight="glossary" find={candidates} {ask} most={2000} open={async (word) => entries.get(word)} done="Hover an underlined word to see which glossaries list it.">
+<TermMarks {monocle} highlight="glossary" find={candidates} {ask} most={2000} order={2} open={async (word) => entries.get(word)} done="Hover an underlined word to see which glossaries list it.">
     {#snippet children(/** @type {Entry} */ entry)}
         <p class="mb-1 font-bold">{entry.word}</p>
         <p class="text-grey3">Listed in:</p>

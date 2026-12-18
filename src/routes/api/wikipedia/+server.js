@@ -2,6 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import { fetchSource } from '#lib/server/sources/http.js';
 import { isAdvanced } from '#lib/server/wordAges.js';
 import { modernize as modern } from '#lib/server/modernize.js';
+import { TITLES, lookUp } from '#lib/server/wikipediaTitles.js';
 
 const WIKIPEDIA = 'https://en.wikipedia.org';
 /** the most terms in one request */
@@ -9,7 +10,6 @@ const MOST = 200;
 const KEPT = 20000;
 /** what has already been asked, so that nothing is asked twice */
 const NOUNS = /** @type {Map<string, string[]>} */ (new Map());
-const TITLES = /** @type {Map<string, string | null>} */ (new Map());
 const CARDS = /** @type {Map<string, object>} */ (new Map());
 
 /** @template T @param {Map<string, T>} map @param {string} key @param {T} value */
@@ -32,22 +32,6 @@ async function isNoun(word, det) {
 	}
 	const noun = (/** @type {string | undefined} */ t) => t === 'n' || (t === 'N' && word.endsWith('s'));
 	return det ? tags.some(noun) : noun(tags[0]);
-}
-
-/** Ask Wikipedia which of the terms (at most 50) are titles of articles, following redirects. @param {string[]} terms */
-async function lookUp(terms) {
-	const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', prop: 'pageprops', ppprop: 'disambiguation', titles: terms.map(modern).join('|') });
-	const data = (await fetchSource(`${WIKIPEDIA}/w/api.php?${query}`, { label: 'Wikipedia' }))?.query ?? {};
-	const step = (/** @type {{ from: string, to: string }[] | undefined} */ list) => new Map((list ?? []).map((r) => [r.from, r.to]));
-	const normalized = step(data.normalized);
-	const redirects = step(data.redirects);
-	// (a page listing several meanings is not an article on the term)
-	const articles = new Set((data.pages ?? []).filter((/** @type {any} */ p) => !p.missing && !p.invalid && p.ns === 0 && !(p.pageprops && 'disambiguation' in p.pageprops)).map((/** @type {any} */ p) => p.title));
-	for (const term of terms) {
-		let title = normalized.get(modern(term)) ?? modern(term);
-		title = redirects.get(title) ?? title;
-		keep(TITLES, term, articles.has(title) ? title : null);
-	}
 }
 
 /** Which terms are nouns with articles: `{ terms: [{ term, proper, det }] }` to `{ titles: { term: title | null } }`. A term that could not be checked is left out. */

@@ -1,6 +1,6 @@
 <!--
-    Thesaurus and dictionary submodes, in every mode: a click on any word of the text shows its synonyms, or its definition, in a card
-    beside it. A click elsewhere, a scroll or Escape puts the card away. Where the click turns the text into an editor (writing mode),
+    Thesaurus and dictionary submodes, while writing or commenting (while reading, hovering a rare word shows them: see WeirdReference): a click on any word of the text shows its synonyms, or its definition, or both when both
+    are on, in a card beside it. A click elsewhere, a scroll or Escape puts the card away. Where the click turns the text into an editor (writing mode),
     the word is handed to the editor instead (see writingReference.js), which can put a synonym in its place.
 -->
 <script>
@@ -9,8 +9,10 @@
     import { definitionOf, synonymsOf } from '#lib/utilities/lookUp.js';
     import { wordAt } from '#lib/utilities/words.js';
 
-    /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle, kind: 'thesaurus' | 'dictionary', hint?: boolean }} */
-    let { monocle, kind, hint = false } = $props();
+    /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle, kinds: ('thesaurus' | 'dictionary')[], hint?: boolean }} */
+    let { monocle, kinds, hint = false } = $props();
+    const thesaurus = $derived(kinds.includes('thesaurus'));
+    const dictionary = $derived(kinds.includes('dictionary'));
 
     /** @type {{ word: string, x: number, y: number, below: boolean, asking: boolean, words: string[], entry: import('#lib/utilities/lookUp.js').Definition | null } | null} */
     let card = $state(null);
@@ -65,10 +67,10 @@
         }
         const below = rect.top < window.innerHeight / 2;
         card = { word, x: rect.left + rect.width / 2, y: below ? rect.bottom : rect.top, below, asking: true, words: [], entry: null };
-        const found = kind === 'thesaurus' ? await synonymsOf(word).catch(() => []) : await definitionOf(word).catch(() => null);
+        const [words, entry] = await Promise.all([thesaurus ? synonymsOf(word).catch(() => []) : [], dictionary ? definitionOf(word).catch(() => null) : null]);
         if (mine !== turn || !card) return;
-        if (Array.isArray(found)) card.words = found;
-        else card.entry = found;
+        card.words = words;
+        card.entry = entry;
         card.asking = false;
     }
 
@@ -91,7 +93,7 @@
     });
 </script>
 
-{#if hint}<p role="status">Click a word to see {kind === 'thesaurus' ? 'others like it' : 'what it means'}.</p>{/if}
+{#if hint}<p role="status">Click a word to see {thesaurus && dictionary ? 'what it means and others like it' : thesaurus ? 'others like it' : 'what it means'}.</p>{/if}
 
 {#if card}
     <div
@@ -104,18 +106,22 @@
         <p class="mb-1 font-bold">{card.entry?.word ?? card.word}</p>
         {#if card.asking}
             <p class="text-grey3">Looking it up…</p>
-        {:else if kind === 'thesaurus'}
-            {#each card.words as word (word)}
-                <p>{word}</p>
-            {:else}
-                <p class="text-grey3">No synonyms found.</p>
-            {/each}
         {:else}
-            {#each card.entry?.senses ?? [] as [pos, gloss] (gloss)}
-                <p class="mt-1"><span class="text-grey3">{pos}</span> {gloss}</p>
-            {:else}
-                <p class="text-grey3">No definition found.</p>
-            {/each}
+            {#if dictionary}
+                {#each card.entry?.senses ?? [] as [pos, gloss] (gloss)}
+                    <p class="mt-1"><span class="text-grey3">{pos}</span> {gloss}</p>
+                {:else}
+                    <p class="text-grey3">No definition found.</p>
+                {/each}
+            {/if}
+            {#if thesaurus}
+                {#if dictionary}<p class="mt-3 mb-1 font-bold">Others like it</p>{/if}
+                {#each card.words as word (word)}
+                    <p>{word}</p>
+                {:else}
+                    <p class="text-grey3">No synonyms found.</p>
+                {/each}
+            {/if}
         {/if}
     </div>
 {/if}

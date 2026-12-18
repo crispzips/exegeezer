@@ -25,7 +25,7 @@
     }
 </script>
 
-<TermMarks {monocle} highlight="wikipedia" find={candidates} {ask} most={100} {open} done="Hover an underlined word to read about it.">
+<TermMarks {monocle} highlight="wikipedia" find={candidates} {ask} most={100} order={0} {open} done="Hover an underlined word to read about it.">
     {#snippet children(/** @type {{ title: string, extract: string, image: string | null, url: string }} */ article)}
         {#if article.image}<img src={article.image} alt="" class="mb-3 max-h-36 w-full rounded-lg object-contain" />{/if}
         <p class="mb-1 font-bold">{article.title}</p>

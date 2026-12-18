@@ -1,6 +1,6 @@
 import { onMount } from 'svelte';
 import { emphasis } from '#lib/emphasis.svelte.js';
-import { reference, SUBMODES } from '#lib/reference.svelte.js';
+import { reference, restore as restoreReference, stored as storedReference } from '#lib/reference.svelte.js';
 import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
@@ -95,7 +95,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, reference: reference.sub };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, reference: storedReference(), weirdness: reference.weirdness };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -126,8 +126,8 @@ export class Settings {
             const found = SIZES.indexOf(saved.rallySizeRem);
             if (found >= 0) this.rallySize = found;
             if (typeof saved.emphasizeFirst === 'boolean') emphasis.first = saved.emphasizeFirst;
-            if (saved.reference === null || SUBMODES.includes(saved.reference)) reference.sub = saved.reference;
-            else if (saved.thesaurus === true) reference.sub = 'thesaurus'; // (the thesaurus's own setting, before there were submodes)
+            restoreReference(saved.thesaurus === true ? 'thesaurus' : saved.reference); // (the thesaurus's own setting, before there were submodes)
+            if (Number.isInteger(saved.weirdness) && saved.weirdness >= 0 && saved.weirdness <= 100) reference.weirdness = saved.weirdness;
             if (Number.isInteger(saved.rallySpeed) && saved.rallySpeed >= 0 && saved.rallySpeed < READ_WPM.length) this.rallySpeed = saved.rallySpeed;
         } catch {
             // no saved settings (or storage is blocked): the defaults stand

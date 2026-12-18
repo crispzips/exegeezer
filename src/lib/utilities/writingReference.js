@@ -1,4 +1,4 @@
-import { reference } from '#lib/reference.svelte.js';
+import { isOn } from '#lib/reference.svelte.js';
 import { definitionOf, synonymsOf } from './lookUp.js';
 import { wordToLookUp } from './thesaurusWord.js';
 import { lastCompletedWord, nearestWord, wordAt } from './words.js';
@@ -185,10 +185,10 @@ export function writingReference(node) {
 
 	/** the text or the caret has moved: drop the options (they were for the word as it was) and, after a pause, look up the word now before the caret */
 	function moved() {
-		if (reference.sub === 'dictionary') return void define(); // (the definition stays while the next word is typed)
+		if (isOn('writing', 'dictionary')) return void define(); // (the definition stays while the next word is typed)
 		hide();
 		current = null;
-		if (reference.sub !== 'thesaurus') return;
+		if (!isOn('writing', 'thesaurus')) return;
 		const caret = caretOffset();
 		if (caret < 0) return;
 		const found = wordToLookUp(node.textContent ?? '', caret);
@@ -217,8 +217,8 @@ export function writingReference(node) {
 
 	/** a word that was clicked: whatever it is, it is looked up @param {{ word: string, start: number, end: number }} found */
 	function clicked(found) {
-		if (reference.sub === 'dictionary') return void lookUpDefinition(found, true);
-		if (reference.sub !== 'thesaurus') return;
+		if (isOn('writing', 'dictionary')) return void lookUpDefinition(found, true);
+		if (!isOn('writing', 'thesaurus')) return;
 		hide();
 		current = null;
 		ask({ ...found, clicked: true });

@@ -644,12 +644,14 @@ input[type='range'].form-range::-moz-range-thumb {
 	text-decoration: underline dotted;
 }
 
-/* Reference mode's Archaic words submode: the old words and phrases */
-::highlight(archaic) {
-	text-decoration: underline dashed;
-}
 
 /* Reference mode's Glossary submode: the words of the old Shakespeare, Bible and Trench glossaries */
 ::highlight(glossary) {
 	text-decoration: underline double;
 }
+
+/* Reference mode's Rare words submode: the words that are rare in English */
+::highlight(weird) {
+	text-decoration: underline wavy;
+}
+

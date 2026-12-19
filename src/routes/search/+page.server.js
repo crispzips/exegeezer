@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { character, characterText, personaCharacter, text_ } from '#lib/server/db/schema.js';
+import { character, characterText, persona, personaCharacter, tag, tagSet, tagSetTag, text_, userPersona } from '#lib/server/db/schema.js';
+import { exegeezerId } from '#lib/server/exegeezer.js';
 import { everything } from '#lib/server/admin.js';
 import { tagsOnEach } from '#lib/server/tags.js';
 
@@ -36,10 +37,37 @@ async function publicCharacters(personae) {
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * The Exegeezer's account and its personae: the authority personae (real authors, which belong to no user) and any
+ * persona it has of its own.
+ */
+async function exegeezerHolds() {
+	const id = await exegeezerId(db);
+	if (!id) return { id: null, personaIds: /** @type {string[]} */ ([]) };
+	const own = db.select({ id: userPersona.personaId }).from(userPersona).where(eq(userPersona.userId, id));
+	const rows = await db.select({ id: persona.id }).from(persona).where(or(eq(persona.authority, true), inArray(persona.id, own)));
+	return { id, personaIds: rows.map((r) => r.id) };
+}
+
+/**
+ * The tags of the global tag sets (Thema and the like): the authoritative ones, which belong to The Exegeezer whether or not
+ * anything is tagged with them. Each with the set it is in (a tag in two sets is listed once, naming the first).
+ */
+async function globalTags() {
+	const rows = await db
+		.select({ id: tag.id, name: tag.name, set: tagSet.name })
+		.from(tagSetTag)
+		.innerJoin(tag, eq(tag.id, tagSetTag.tagId))
+		.innerJoin(tagSet, eq(tagSet.id, tagSetTag.tagSetId))
+		.where(eq(tagSet.kind, 'global'))
+		.orderBy(asc(tagSet.name), asc(tag.name));
+	return [...new Map(rows.map((r) => [r.id, r])).values()];
+}
+
 // for now every signed-in user is given the lists an admin has, without private texts or circulation (groups included),
 // and without anyone's email address, role or whether their email is confirmed
 export const load = async ({ locals }) => {
 	if (!locals.user) redirect(302, '/login');
 	const { users, circulated, groups, ...lists } = await everything(locals.user.id, { publicOnly: true });
-	return { ...lists, users: users.map(({ email, emailVerified, admin, ...u }) => u), characters: await publicCharacters(lists.personae) };
+	return { ...lists, users: users.map(({ email, emailVerified, admin, ...u }) => u), characters: await publicCharacters(lists.personae), exegeezer: await exegeezerHolds(), globalTags: await globalTags() };
 };

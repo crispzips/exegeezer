@@ -19,14 +19,14 @@ import { isHeld } from '#lib/server/holding.js';
 import { destroyText } from '#lib/server/repression.js';
 import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
-import { comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
+import { character, characterText, comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
  * paragraph; a level of 1-6 is a section header (`text` is "## Title").
  * Paragraphs may also carry an optional `title` and `description`; a section's `description` is its essence, and its `tags` are the
  * names of its tags.
- * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[] }} Item
+ * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, characterId?: string, title?: string, description?: string, tags?: string[] }} Item
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,12 +47,13 @@ export function parseItems(raw) {
 	const items = [];
 	for (const it of raw) {
 		if (!it || typeof it !== 'object') return null;
-		const { id, text, level, frontmatter, backmatter, sectionType, title, description, tags } = /** @type {Record<string, unknown>} */ (it);
+		const { id, text, level, frontmatter, backmatter, sectionType, characterId, title, description, tags } = /** @type {Record<string, unknown>} */ (it);
 		if (typeof id !== 'string' || !UUID.test(id) || seen.has(id)) return null;
 		if (typeof text !== 'string' || !Number.isInteger(level) || /** @type {number} */ (level) < 0 || /** @type {number} */ (level) > 6) return null;
 		seen.add(id);
 		if ((title !== undefined && typeof title !== 'string') || (description !== undefined && typeof description !== 'string')) return null;
 		if (tags !== undefined && (!Array.isArray(tags) || tags.length > 50 || tags.some((t) => typeof t !== 'string'))) return null;
+		if (characterId !== undefined && (typeof characterId !== 'string' || !UUID.test(characterId))) return null;
 		items.push({
 			id,
 			text,
@@ -61,6 +62,8 @@ export function parseItems(raw) {
 			backmatter: backmatter === true,
 			// only sections have a type (a known one)
 			...(/** @type {number} */ (level) > 0 && isSectionType(sectionType) ? { sectionType } : {}),
+			// only paragraphs have a voice: the character who speaks it (at most one)
+			...(level === 0 && characterId ? { characterId: /** @type {string} */ (characterId) } : {}),
 			// only paragraphs have them; empty means none
 			...(level === 0 && title ? { title: /** @type {string} */ (title) } : {}),
 			// (a section's description is its essence)
@@ -174,7 +177,7 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], tessellation: string | null, fog: string, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], characters: { id: string, name: string, story: string | null, speeches: number }[], tessellation: string | null, fog: string, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
  * (a beadwork has beads, linkages and regions, and no items)
  */
 export async function loadText(id, locals) {
@@ -197,6 +200,14 @@ export async function loadText(id, locals) {
 	const beadwork = row.tessellation ? await beadworkOf(id, /** @type {string} */ (owner(locals)), s.content && row.productionStatus !== 'burned') : { beads: [], linkages: [], regions: [] };
 	if (row.tessellation) items = [];
 	const [left] = await db.select({ id: renunciation.textId }).from(renunciation).innerJoin(userPersona, eq(userPersona.personaId, renunciation.personaId)).where(and(eq(renunciation.textId, id), eq(userPersona.userId, /** @type {string} */ (owner(locals))))).limit(1);
+	// the characters who appear in the text, with how many of its paragraphs each speaks
+	const characters = (
+		await db
+			.select({ id: character.id, name: character.name, story: character.story, speeches: sql`(select count(*) from ${textItem} where ${textItem.textId} = ${id} and ${textItem.characterId} = ${character.id})`.mapWith(Number) })
+			.from(characterText)
+			.innerJoin(character, eq(character.id, characterText.characterId))
+			.where(eq(characterText.textId, id))
+	).sort((a, b) => b.speeches - a.speeches || a.name.localeCompare(b.name));
 	return {
 		id: row.id,
 		// (read before the items: if they change in between, the page's save is refused, and nothing is written over)
@@ -218,6 +229,7 @@ export async function loadText(id, locals) {
 		authors: await authorNames(id),
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
 		items,
+		characters,
 		tessellation: row.tessellation,
 		fog: row.fog,
 		...beadwork
@@ -259,7 +271,8 @@ async function itemsOf(id, conn = db) {
 			level: textItem.level,
 			frontmatter: textItem.frontmatter,
 			backmatter: textItem.backmatter,
-			sectionType: textItem.sectionType
+			sectionType: textItem.sectionType,
+			characterId: textItem.characterId
 		})
 		.from(textItem)
 		.leftJoin(paragraph, eq(paragraph.id, textItem.paragraphId))
@@ -274,6 +287,7 @@ async function itemsOf(id, conn = db) {
 					id: /** @type {string} */ (r.paragraphId),
 					text: r.body ?? '',
 					level: 0,
+					...(r.characterId ? { characterId: r.characterId } : {}),
 					...(r.paragraphTitle ? { title: r.paragraphTitle } : {}),
 					...(r.description ? { description: r.description } : {})
 				}
@@ -353,7 +367,8 @@ async function writeItems(tx, id, items, uid) {
 		level: i.level > 0 ? i.level : null,
 		frontmatter: i.level > 0 && i.frontmatter === true,
 		backmatter: i.level > 0 && i.backmatter === true,
-		sectionType: i.level > 0 ? (i.sectionType ?? null) : null
+		sectionType: i.level > 0 ? (i.sectionType ?? null) : null,
+		characterId: i.level === 0 ? (i.characterId ?? null) : null
 	}));
 
 	// rows this text already had are rewritten where their words differ (edits); new ids are
@@ -403,6 +418,12 @@ async function writeItems(tx, id, items, uid) {
 		await setSectionTags(tx, uid, retag);
 		for (const sid of retag.keys()) if (!edited.sections.includes(sid)) edited.sections.push(sid);
 	}
+	// a character who speaks a paragraph appears in the text; one that doesn't exist (any more) speaks nothing
+	const voices = [...new Set(arranged.map((a) => a.characterId).filter((c) => c !== null))];
+	const known = new Set();
+	for (let k = 0; k < voices.length; k += CHUNK) for (const r of await tx.select({ id: character.id }).from(character).where(inArray(character.id, voices.slice(k, k + CHUNK)))) known.add(r.id);
+	for (const a of arranged) if (a.characterId && !known.has(a.characterId)) a.characterId = null;
+	if (known.size) await tx.insert(characterText).values([...known].map((characterId) => ({ characterId, textId: id }))).onConflictDoNothing();
 	for (let k = 0; k < arranged.length; k += CHUNK) await tx.insert(textItem).values(arranged.slice(k, k + CHUNK));
 	await raiseVersionsUsing(tx, textItem.paragraphId, edited.paragraphs, id);
 	await raiseVersionsUsing(tx, textItem.sectionId, edited.sections, id);

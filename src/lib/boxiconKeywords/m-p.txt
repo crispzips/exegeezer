@@ -1,0 +1,191 @@
+mac|apple|computer|macintosh|desktop|macos
+magento|ecommerce|online shop|platform|adobe|brand
+magic|spell|wizard|trick|sorcery|enchant
+magnet|attract|magnetic|pull|poles|horseshoe
+mail|post|email|letter|message|inbox
+mailchimp|email marketing|newsletter|campaigns|monkey|brand
+male|man|boy|masculine|gentleman|he
+man|male|gentleman|person|guy|adult
+many|multiple|lots|numerous|several|plenty
+map|chart|plan|geography|navigation|atlas
+margin|edge|border|space|spacing|allowance
+mark|sign|stamp|note|grade|label
+markdown|formatting|text|plain text|writing|syntax
+marked|noted|flagged|labelled|highlighted|selected
+martini|cocktail|drink|olive|bar|glass
+mask|face covering|disguise|hide|cover|costume
+mastercard|credit card|payment|bank|finance|brand
+mastodon|social network|fediverse|decentralised|microblog|brand
+math|mathematics|numbers|arithmetic|sums|calculation
+mcp|model context protocol|ai|tools|protocol|anthropic
+me|myself|self|profile|account|user
+meat|beef|steak|protein|butcher|food
+medal|award|prize|honour|winner|trophy
+medical|health|doctor|clinical|medicine|healthcare
+megaphone|loudspeaker|announce|shout|bullhorn|promote
+meh|indifferent|neutral|unimpressed|shrug|emoji
+menorah|jewish|hanukkah|candles|judaism|religion
+menu|list|options|navigation|food|hamburger
+merge|combine|join|unite|git|blend
+mesh|net|network|grid|3d|lattice
+message|note|text|communication|chat|email
+messenger|chat|facebook|courier|instant messaging|text
+meta|facebook|about itself|company|infinity|data
+meteor|shooting star|space|asteroid|framework|fireball
+mic|microphone|record|audio|speak|podcast
+microchip|processor|chip|electronics|circuit|silicon
+microphone|mic|record|audio|speak|podcast
+microscope|science|magnify|laboratory|biology|research
+microsoft|windows|software|company|office|brand
+microwave|oven|kitchen|heat|appliance|cooking
+midjourney|ai|image generator|art|prompt|brand
+milk|dairy|drink|cow|carton|white
+minimize|shrink|reduce|window|smaller|collapse
+minus|subtract|negative|less|remove|take away
+mobile|phone|cell|smartphone|portable|handset
+mongodb|database|nosql|documents|data|brand
+monitor|screen|display|watch|observe|computer
+monochrome|black and white|greyscale|single colour|mono|one colour
+moon|lunar|night|satellite|crescent|dark mode
+mosque|muslim|islam|worship|minaret|building
+motion|movement|animation|moving|action|gesture
+motorcycle|motorbike|bike|vehicle|ride|scooter
+mountain|peak|hill|climb|summit|alpine
+mouse|pointer|rodent|computer|click|cursor
+moustache|facial hair|whiskers|gentleman|stache|hair
+move|shift|relocate|transfer|motion|go
+movie|film|cinema|picture|flick|video
+mozilla|firefox|browser|open source|web|brand
+music|songs|audio|melody|tunes|notes
+mute|silence|quiet|sound off|no sound|speaker
+my|mine|personal|own|belonging to me|profile
+navigation|directions|route|compass|menu|wayfinding
+neon|glow|light|sign|bright|nightlife
+neovim|editor|vim|text editor|terminal|programming
+nest|bird|home|thermostat|framework|cradle
+netlify|hosting|web|deploy|jamstack|brand
+network|connection|web|nodes|internet|system
+news|headlines|current events|media|press|bulletin
+newspaper|press|paper|journalism|headlines|print
+night|dark|evening|moon|bedtime|after dark
+nodejs|javascript|server|runtime|backend|brand
+noise|sound|static|din|grain|interference
+none|nothing|empty|zero|no|blank
+noodles|pasta|ramen|food|asian|bowl
+north|up|compass|direction|arctic|top
+note|memo|message|reminder|jotting|music note
+notes|memos|messages|reminders|jottings|writing
+notification|alert|alarm|notice|bell|reminder
+notion|note taking|productivity|workspace|wiki|brand
+npm|node package manager|javascript|packages|developer|registry
+nut|snack|bolt|seed|walnut|fastener
+nuxt|vue|framework|web|javascript|brand
+oceania|region|australia|pacific|map|islands
+octopus|tentacles|sea|animal|cephalopod|squid
+off|disabled|inactive|switched off|away|stop
+ok|okay|fine|approve|agreement|all right
+ol|ordered list|numbered|html|list|sequence
+old|elderly|aged|ancient|former|ageing
+ollama|ai|local models|llm|llama|brand
+omega|greek letter|end|ohm|last|symbol
+open|unlocked|available|unclosed|public|start
+openai|ai|chatgpt|artificial intelligence|company|brand
+opensea|nft|marketplace|crypto|digital art|brand
+opera|browser|music|theatre|singing|web
+option|choice|alternative|selection|preference|possibility
+orm|object relational mapping|database|code|models|developer
+os|operating system|software|system|computer|platform
+outdoor|outside|nature|open air|exterior|alfresco
+outgoing|sent|outbound|extrovert|leaving|call
+oval|ellipse|egg shaped|shape|round|stadium
+oven|bake|kitchen|cooking|appliance|roast
+overflow|spill|excess|too much|flood|hidden content
+owl|bird|wise|night|owl|knowledge
+pacifism|peace|nonviolence|anti war|harmony|symbol
+package|parcel|box|bundle|delivery|software
+pacman|arcade|game|retro|video game|yellow
+paddle|oar|row|canoe|table tennis|bat
+paint|colour|brush|decorate|art|coat
+palette|colours|artist|swatches|paints|colour scheme
+panel|board|section|pane|dashboard|sheet
+pant|trousers|clothing|legs|jeans|breathe
+paper|sheet|document|page|newspaper|stationery
+paperclip|attachment|clip|fasten|office|stationery
+paragraph|text|pilcrow|passage|section|writing
+parallel|side by side|lines|simultaneous|equal distance|concurrent
+parent|mother|father|guardian|origin|top level
+party|celebration|fun|gathering|festival|politics
+paste|clipboard|insert|glue|stick|put
+path|route|trail|way|track|vector
+patreon|membership|creators|support|crowdfunding|brand
+pause|stop|wait|halt|hold|break
+paw|animal|dog|cat|pet|footprint
+pawn|chess|piece|chess piece|small|pledge
+pay|payment|money|buy|settle|purchase
+payload|data|cargo|content|package|load
+paypal|payment|online payments|money|transfer|brand
+peak|summit|top|mountain|maximum|height
+pear|fruit|green|food|orchard|juicy
+pen|write|ink|biro|stationery|draw
+pencil|write|draw|graphite|sketch|stationery
+people|persons|crowd|users|community|humans
+percentage|percent|ratio|proportion|share|rate
+periscope|submarine|look|live streaming|sight|view
+perpendicular|right angle|at ninety degrees|vertical|geometry|crossing
+perplexity|ai|search|confusion|bewilderment|brand
+perspective|viewpoint|angle|depth|outlook|3d
+petrol|gas|fuel|gasoline|station|car
+pharmacy|chemist|drugs|medicine|pills|health
+phase|stage|step|period|moon|cycle
+phone|telephone|call|mobile|ring|handset
+photo|picture|image|photograph|snapshot|shot
+php|programming language|web|server|scripting|code
+pi|maths|ratio|circle|greek letter|3.14
+piano|keyboard|music|instrument|keys|grand
+pickup|collect|truck|fetch|guitar|lift
+picture|image|photo|painting|drawing|illustration
+pie|chart|dessert|baking|slice|circle graph
+piggy|savings|bank|pig|coins|money box
+pill|tablet|medicine|capsule|drug|pharmacy
+pin|location|attach|needle|mark|fix
+pinterest|social media|boards|images|inspiration|brand
+pitch|throw|field|presentation|sound|tone
+pizza|italian|food|slice|fast food|takeaway
+plane|aeroplane|flight|travel|airport|fly
+planet|world|space|orbit|globe|solar system
+planetscale|database|mysql|serverless|cloud|brand
+plant|flora|vegetation|pot|factory|green
+play|start|run|game|video|music
+playstation|sony|console|gaming|ps5|brand
+plug|socket|electric|connect|power|outlet
+plus|add|positive|more|increase|new
+pocket|pouch|save for later|clothing|small|reading list
+podcast|audio|show|episodes|radio|broadcast
+pointer|cursor|arrow|mouse|indicator|marker
+polar|arctic|ice|opposite|pole|cold
+poll|vote|survey|ballot|election|opinion
+polygon|shape|many sided|geometry|blockchain|vertices
+pool|swimming|water|billiards|collection|lido
+poop|stool|poo|toilet|emoji|waste
+popcorn|cinema|snack|movie|corn|film
+popsicle|ice lolly|frozen|dessert|treat|summer
+portrait|vertical|picture|likeness|orientation|face
+postgresql|database|sql|postgres|data|brand
+pot|pan|cooking|plant|container|vessel
+pound|sterling|currency|money|weight|hash
+power|energy|electricity|strength|on off|force
+prawn|shrimp|seafood|crustacean|food|sea
+price|cost|value|amount|tag|charge
+print|printer|paper|output|publish|press
+printer|print|paper|office|output|machine
+prisma|orm|database|typescript|developer|brand
+product|item|goods|merchandise|thing|article
+proper|correct|right|suitable|genuine|appropriate
+psychology|mind|behaviour|brain|therapy|thinking
+puck|ice hockey|disc|sport|hockey|rubber
+pull|drag|tug|draw|request|get
+pulse|heartbeat|beat|rhythm|rate|signal
+pump|inflate|fuel|water|air|pressure
+puzzle|jigsaw|riddle|problem|game|piece
+px|pixels|size|unit|css|screen
+pyramid|egypt|triangle|tomb|shape|structure

@@ -3,13 +3,14 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, ChessPawn, Columns3, ArrowToTop, WaterDrop, Clock, ArrowDownWideNarrow } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
-    import { ZOOMS, RAW_FORMATS, VIEWS } from '#lib/monocle/settings.svelte.js';
+    import { ZOOMS, RAW_FORMATS, VIEWS, CHARACTER_SUBVIEWS, CHARACTER_SORTS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
+    import ReferenceMenu from './ReferenceMenu.svelte';
     import AppearanceMenu from './AppearanceMenu.svelte';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
@@ -22,6 +23,8 @@
     const editing = $derived(settings.editing);
     const commenting = $derived(settings.commenting);
     /** tree view's layout, by name */
+    /** the characters view's subview, by name */
+    const characterSubviewName = $derived(CHARACTER_SUBVIEWS.find(([s]) => s === settings.characterSubview)?.[1] ?? '');
     const treeName = $derived(TREE_LAYOUTS.find(([l]) => l === settings.treeLayout)?.[1] ?? '');
 
     /** a view's name @param {string} v */
@@ -39,7 +42,7 @@
 
 <!-- each view's icon -->
 {#snippet viewIcon(/** @type {import('#lib/monocle/settings.svelte.js').View} */ v)}
-    {#if v === 'hierarchical'}<Sitemap />{:else if v === 'cascading'}<StepsDown />{:else if v === 'tree'}<TreeAlt />{:else if v === 'raw'}<Code />{:else if v === 'rally'}<FlagChequered />{:else}<Queue />{/if}
+    {#if v === 'hierarchical'}<Sitemap />{:else if v === 'cascading'}<StepsDown />{:else if v === 'tree'}<TreeAlt />{:else if v === 'raw'}<Code />{:else if v === 'characters'}<Columns3 />{:else if v === 'rally'}<FlagChequered />{:else}<Queue />{/if}
 {/snippet}
 
 <!-- each tree layout's icon -->
@@ -126,15 +129,16 @@
     </button>
     {#if settings.viewsOpen}
         <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="listbox" aria-label="Views">
-            {#each VIEWS as v (v)}
+            {#each VIEWS.filter((x) => x !== 'characters' || doc.characters.length) as v (v)}
                 <button data-help-for="views view-{v}" onclick={() => settings.chooseView(v)} role="option" aria-selected={view === v} aria-label={viewName(v)} use:tip={`${viewName(v)} view`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {view === v ? 'bg-taupe3' : ''}">{@render viewIcon(v)}</button>
             {/each}
         </div>
     {/if}
 
     {#if view === 'linear'}
-        <!-- Linear settings: the zoom, a vertical slider (smallest at the bottom, a tick for every step) revealed by its icon -->
-        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+        <!-- Linear settings: the zoom (not while reading), a vertical slider (smallest at the bottom, a tick for every step) revealed by its icon -->
+        <div class="{mode !== 'reading' || settings.tocOpen ? 'submenu' : ''} flex w-full flex-col items-center gap-1 py-1">
+            {#if mode !== 'reading'}
             <button data-help-for="view-linear zoom" onclick={() => (settings.zoomOpen = !settings.zoomOpen)} aria-label="Zoom" aria-expanded={settings.zoomOpen} use:tip={'Zoom'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.zoomOpen ? 'bg-taupe3' : ''}"><Search /></button>
             {#if settings.zoomOpen}
                 <div transition:slide={{ duration: 200 }} class="flex items-stretch gap-0.5 py-1">
@@ -142,8 +146,9 @@
                     <input data-help-for="view-linear zoom" type="range" min="0" max={ZOOMS.length - 1} step="1" bind:value={settings.zoomStep} aria-label="Zoom" use:tip={'Zoom'} class="rally-speed" style="height: 5.5rem; --p: {settings.zoomStep / (ZOOMS.length - 1)}{editing ? `; --mode: var(--color-${WRITING_COLOUR})` : ''}" />
                 </div>
             {/if}
+            {/if}
             <!-- the table of contents, to the left of the text -->
-            <button data-help-for="view-linear table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
+            <button data-help-for="view-linear table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.tocOpen ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ListUl /></button>
         </div>
     {/if}
 
@@ -161,6 +166,30 @@
         </div>
     {/if}
 
+    {#if view === 'characters'}
+        <!-- Characters settings: the subview (the waterfall, for now), and for the waterfall whether its bubbles are packed upward -->
+        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+            <button data-help-for="view-characters" onclick={() => (settings.characterSubviewsOpen = !settings.characterSubviewsOpen)} aria-label="Subview: {characterSubviewName}" aria-expanded={settings.characterSubviewsOpen} use:tip={`Subview: ${characterSubviewName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubviewsOpen ? 'bg-taupe3' : ''}"><WaterDrop /></button>
+            {#if settings.characterSubviewsOpen}
+                <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="radiogroup" aria-label="Characters subview">
+                    {#each CHARACTER_SUBVIEWS as [sub, name] (sub)}
+                        <button data-help-for="view-characters" onclick={() => ((settings.characterSubview = sub), (settings.characterSubviewsOpen = false))} role="radio" aria-checked={settings.characterSubview === sub} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubview === sub ? 'bg-taupe3' : ''}"><WaterDrop /></button>
+                    {/each}
+                </div>
+            {/if}
+            <!-- the order of the columns: as the characters first speak, or the most prominent first -->
+            <div class="flex flex-col items-center gap-1" role="radiogroup" aria-label="Order of the characters">
+                {#each CHARACTER_SORTS as sort (sort)}
+                    {@const name = sort === 'appearance' ? 'In order of appearance' : 'By prominence'}
+                    <button data-help-for="view-characters" onclick={() => (settings.characterSort = sort)} role="radio" aria-checked={settings.characterSort === sort} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSort === sort ? 'bg-taupe3' : ''}">{#if sort === 'appearance'}<Clock />{:else}<ArrowDownWideNarrow />{/if}</button>
+                {/each}
+            </div>
+            {#if settings.characterSubview === 'waterfall'}
+                <button data-help-for="view-characters" onclick={() => (settings.waterfallCompact = !settings.waterfallCompact)} data-toggle aria-label="Compact" aria-pressed={settings.waterfallCompact} use:tip={settings.waterfallCompact ? 'Spread the bubbles out in sequence' : 'Compact: no gaps, the bubbles pushed upward'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.waterfallCompact ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ArrowToTop /></button>
+            {/if}
+        </div>
+    {/if}
+
     {#if view === 'raw'}
         <!-- Raw settings: the subview, md or json -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
@@ -172,7 +201,7 @@
                 {/each}
             </div>
             <!-- the table of contents, to the left of the text (the same setting as the linear view's) -->
-            <button data-help-for="view-raw table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
+            <button data-help-for="view-raw table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.tocOpen ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ListUl /></button>
         </div>
     {/if}
 
@@ -228,7 +257,16 @@
             <button data-help-for="mode-writing undo-redo" onclick={doc.redo} disabled={!doc.history.canRedo} aria-label="Redo" use:tip={doc.history.canRedo ? 'Redo' : 'Redo (nothing to redo)'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 disabled:opacity-30 disabled:hover:bg-transparent"><Redo /></button>
         </div>
     {/if}
+    {#if craft === 'stringing' && view !== 'rally' && authed && !doc.help}
+        <ReferenceMenu {monocle} />
+    {/if}
     {#if craft === 'stringing' && view !== 'rally'}
         <AppearanceMenu {monocle} />
+    {/if}
+    {#if doc.characters.length}
+        <!-- a multivocal text: the characters who speak in it, in a modal of bubbles -->
+        <div class="flex w-full flex-col items-center gap-1 py-1">
+            <button onclick={() => (settings.charactersOpen = true)} data-toggle aria-label="Characters" aria-haspopup="dialog" use:tip={'Characters'} class="inline-flex items-center justify-center rounded-md p-1 text-dark raised shadow-sm hover:bg-taupe2"><ChessPawn /></button>
+        </div>
     {/if}
 </nav>

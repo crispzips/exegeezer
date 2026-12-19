@@ -1,8 +1,11 @@
 import { SourceError, fetchSource } from './http.js';
 import { htmlToMarkdown } from './html.js';
 import { reflow } from './reflow.js';
+import { correctOcr } from './ocrCorrect.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
 import { plain, MAX_BYTES, MAX_PDF_BYTES, kindOf, pickFile, withinCap } from './zenodo-rows.js';
+import { ocrPdf, OcrError } from '../ocrPdf.js';
+import { datedAs, dayRange } from './years.js';
 
 /**
  * Zenodo, the open repository of CERN and OpenAIRE: datasets, papers, editions and corpora deposited by researchers. Only records
@@ -69,9 +72,10 @@ let catalogueState = null;
 /**
  * A search of the catalogue in the database (the `zenodo_record` table, loaded by `scripts/zenodo-catalogue.mjs`), which is
  * instant; null where the catalogue has not been loaded, so that the live search of Zenodo is used instead.
- * @param {string} q @returns {Promise<import('./index.js').SourceResult[] | null>}
+ * @param {string} q @param {number} [from] @param {number} [to] only records published in these years
+ * @returns {Promise<import('./index.js').SourceResult[] | null>}
  */
-async function catalogueSearch(q) {
+async function catalogueSearch(q, from, to) {
 	const terms = plain(q).split(/\s+/).filter(Boolean).slice(0, 8);
 	if (!terms.length) return [];
 	const [{ sql }, { db }] = await Promise.all([import('drizzle-orm'), import('../db/index.js')]);
@@ -88,6 +92,8 @@ async function catalogueSearch(q) {
 	if (!catalogueState.loaded) return null;
 	const phrase = terms.join(' ');
 	const where = terms.map((w) => sql`haystack like ${like(w)}`);
+	if (Number.isInteger(from)) where.push(sql`(year is null or year >= ${from})`);
+	if (Number.isInteger(to)) where.push(sql`(year is null or year <= ${to})`);
 	const rows = /** @type {any[]} */ (
 		await db.execute(sql`
 			select recid, file_key, size, title, author, year, lang, license,
@@ -102,20 +108,23 @@ async function catalogueSearch(q) {
 		title: r.title,
 		author: r.author || null,
 		detail: [r.year ? String(r.year) : '', r.lang, r.license, `${r.file_key} (${kb(Number(r.size))})`].filter(Boolean).join(' · '),
-		url: `https://zenodo.org/records/${r.recid}`
+		url: `https://zenodo.org/records/${r.recid}`,
+		...datedAs(r.year ? String(r.year) : '')
 	}));
 }
 
-/** @param {string} q */
-export async function search(q) {
+/** @param {string} q @param {{ from?: number, to?: number }} [years] only records published in these years */
+export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
-	const fromCatalogue = await catalogueSearch(q);
+	const fromCatalogue = await catalogueSearch(q, from, to);
 	if (fromCatalogue) return fromCatalogue;
-	const hit = remembered.get(w.toLowerCase());
+	const days = dayRange(from, to);
+	const key = `${w.toLowerCase()}|${days.from}|${days.to}`;
+	const hit = remembered.get(key);
 	if (hit && Date.now() - hit.at < REMEMBER_MS) return hit.results;
 	const params = new URLSearchParams({
-		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html OR filetype:pdf)`,
+		q: `(${w}) AND (filetype:txt OR filetype:md OR filetype:html OR filetype:pdf)${days.from || days.to ? ` AND publication_date:[${days.from ?? '*'} TO ${days.to ?? '*'}]` : ''}`,
 		size: '25',
 		access_status: 'open',
 		sort: 'bestmatch'
@@ -147,13 +156,14 @@ export async function search(q) {
 			]
 				.filter(Boolean)
 				.join(' · '),
-			url: h.links?.self_html ?? `https://zenodo.org/records/${h.id}`
+			url: h.links?.self_html ?? `https://zenodo.org/records/${h.id}`,
+			...datedAs(String(m.publication_date ?? '').slice(0, 4))
 		});
 		if (out.length >= SEARCH_LIMIT) break;
 	}
 	if (remembered.size >= 100)
 		remembered.delete(/** @type {string} */ (remembered.keys().next().value));
-	remembered.set(w.toLowerCase(), { at: Date.now(), results: out });
+	remembered.set(key, { at: Date.now(), results: out });
 	return out;
 }
 
@@ -182,12 +192,32 @@ export async function text(id) {
 	});
 	/** @type {number | undefined} */
 	let pdfPages;
+	let pdfFixed = 0;
+	let pdfOcred = false;
 	let body;
 	if (isPdf) {
 		try {
-			const pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
-			body = pdf.markdown;
+			/** @type {Awaited<ReturnType<typeof pdfToMarkdown>>} */
+			let pdf;
+			try {
+				pdf = await pdfToMarkdown(raw, { maxPages: MAX_PDF_PAGES });
+			} catch (e) {
+				if (!(e instanceof PdfError) || e.code !== 'no-text') throw e;
+				// a scan with no text layer: our own OCR gives it one
+				try {
+					const scanned = await ocrPdf(raw, { languages: [String(m.language ?? '')] });
+					pdf = await pdfToMarkdown(scanned, { maxPages: MAX_PDF_PAGES });
+					pdfOcred = true;
+				} catch (oe) {
+					if (oe instanceof OcrError && oe.code !== 'unavailable') throw new SourceError(502, oe.message);
+					throw e;
+				}
+			}
+			// a PDF's text layer is often machine-read (OCR) from a scan, so misreadings are mended
+			const mended = correctOcr(pdf.markdown);
+			body = mended.text;
 			pdfPages = pdf.pages;
+			pdfFixed = mended.changes.reduce((n, c) => n + c.count, 0);
 		} catch (e) {
 			if (e instanceof PdfError) throw new SourceError(e.code === 'too-long' ? 413 : 502, e.message);
 			throw e;
@@ -220,7 +250,7 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
-			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were read as text, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect` : ''}.`
+			`Read whole from the file ${key} of the Zenodo record ${m.doi ?? recid}${kind === 'txt' ? '; its line breaks were joined into paragraphs' : ''}${isPdf ? `; its ${pdfPages} pages were ${pdfOcred ? 'scans, read by our own OCR (so misreadings are likely), then taken as text' : 'read as text'}, with running headers and page numbers dropped, lines joined into paragraphs and larger type made headings, which may be imperfect${pdfFixed ? `; ${pdfFixed} misread words (such as “tlie” for “the”) were mended automatically, others may remain` : ''}` : ''}.`
 		],
 		body,
 		details: {

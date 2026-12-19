@@ -49,10 +49,10 @@ export async function languages() {
 
 /**
  * @param {string} q words from a title or author, or a HathiTrust id like "uc1.b3090"
- * @param {{ language?: string }} [options] language: only volumes in this language (a name as `languages` gives it)
+ * @param {{ language?: string, from?: number, to?: number }} [options] language: only volumes in this language (a name as `languages` gives it); from, to: only volumes of these years
  * @returns {Promise<import('./index.js').SourceResult[]>}
  */
-export async function search(q, { language } = {}) {
+export async function search(q, { language, from, to } = {}) {
 	const words = plain(q).split(/\s+/).filter(Boolean).slice(0, 8);
 	if (!words.length) return [];
 	const phrase = words.join(' ');
@@ -62,6 +62,7 @@ export async function search(q, { language } = {}) {
 		codes = (await db.execute(sql`select distinct lang from hathi_volume where lang <> ''`)).map((r) => String(r.lang)).filter((c) => languageName(c) === language);
 		if (!codes.length) return [];
 	}
+	const inYears = sql`${Number.isInteger(from) ? sql`and year >= ${from}` : sql``} ${Number.isInteger(to) ? sql`and year <= ${to}` : sql``}`;
 	const inLanguage = codes ? sql`and lang in (${sql.join(codes.map((c) => sql`${c}`), sql`, `)})` : sql``;
 	/** @type {Row[]} */
 	let rows;
@@ -71,7 +72,7 @@ export async function search(q, { language } = {}) {
 				select htid, title, author, year, lang, volume,
 					case when haystack like ${phrase + ' %'} then 2 when haystack like ${'%' + phrase + '%'} then 3 else 4 end as rank
 				from hathi_volume
-				where ${sql.join(where, sql` and `)} ${inLanguage}
+				where ${sql.join(where, sql` and `)} ${inLanguage} ${inYears}
 				order by (htid = ${q.trim()}) desc, rank, length(title), htid
 				limit ${SEARCH_LIMIT}`)
 		);
@@ -85,7 +86,8 @@ export async function search(q, { language } = {}) {
 		author: r.author || null,
 		detail: [languageName(r.lang), r.year ? String(r.year) : '', r.htid, 'read on HathiTrust; its text cannot be imported yet'].filter(Boolean).join(' · '),
 		url: `${SITE}${encodeURIComponent(r.htid)}`,
-		tooBig: true
+		tooBig: true,
+		...(r.year ? { years: /** @type {[number, number]} */ ([Number(r.year), Number(r.year)]) } : {})
 	}));
 }
 

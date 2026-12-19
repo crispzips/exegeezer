@@ -2,6 +2,7 @@
 	import { Eraser } from '@boxicons/svelte';
 	import { choices, dayOf } from '#lib/listView.js';
 	import IconButton from '#lib/components/IconButton.svelte';
+	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import RangeSlider from '#lib/components/RangeSlider.svelte';
 
 	/**
@@ -45,6 +46,11 @@
 					<input type={dates ? 'date' : 'number'} min={dates ? undefined : 0} value={view.filters[`${filter.key}.max`] ?? ''} oninput={(e) => set(`${filter.key}.max`, e.currentTarget.value)} aria-label="{filter.label}: {dates ? 'to' : 'most'}" class="w-full rounded-md px-2 py-1" />
 				</div>
 				{/if}
+			{:else if filter.searchable}
+				<div class="flex flex-col gap-1">
+					<span class="text-grey3">{filter.label}</span>
+					<SearchSelect label={filter.label} options={choices(rows, filter)} value={view.filters[filter.key] ?? ''} onchange={(v) => set(filter.key, v)} />
+				</div>
 			{:else}
 				<label class="flex flex-col gap-1">
 					<span class="text-grey3">{filter.label}</span>

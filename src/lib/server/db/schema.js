@@ -424,9 +424,15 @@ export const textItem = pgTable(
     // sections only: the section's type (a slug of utilities/sectionTypes.js: abstract, bibliography, argumentative...);
     // null = untyped. The front and back matter flags above follow it.
     sectionType: text("section_type"),
+    // paragraphs only: the character who speaks it (null = no one in particular). A text is multivocal when some of its
+    // paragraphs have one; each paragraph has at most one. It is kept per place in a text, not on the shared paragraph,
+    // so a text that takes up another's words can give them another voice. The character is one of the text's
+    // (`character_text`; the server keeps that), and if the character goes the paragraph goes back to no one.
+    characterId: uuid("character_id").references(() => character.id, { onDelete: "set null" }),
   },
   (table) => [
     primaryKey({ columns: [table.textId, table.position] }),
+    index("text_item_characterId_idx").on(table.characterId),
     // which texts use a given paragraph or section
     index("text_item_paragraphId_idx").on(table.paragraphId),
     index("text_item_sectionId_idx").on(table.sectionId),
@@ -435,6 +441,7 @@ export const textItem = pgTable(
       sql`(${table.paragraphId} is not null and ${table.sectionId} is null and ${table.level} is null)
         or (${table.paragraphId} is null and ${table.sectionId} is not null and ${table.level} between 1 and 6)`,
     ),
+    check("text_item_voice_check", sql`${table.characterId} is null or ${table.paragraphId} is not null`),
   ],
 );
 
@@ -1249,3 +1256,27 @@ export const zenodoCrawl = pgTable("zenodo_crawl", {
   records: integer("records").notNull(),
   doneAt: timestamp("done_at").defaultNow().notNull(),
 });
+
+// Early English, early American and eighteenth-century books (EEBO-, Evans- and ECCO-TCP): one row for each book of the Partnership's index, loaded by scripts/eebo-catalogue.mjs
+export const eeboText = pgTable(
+  "eebo_text",
+  {
+    // the TCP number (A00002, N00001, K000039.000), which names the book's repository on GitHub
+    id: text("id").primaryKey(),
+    // ProQuest's record number
+    eebo: text("eebo").default("").notNull(),
+    // STC, Wing and ESTC numbers
+    stc: text("stc").default("").notNull(),
+    author: text("author").default("").notNull(),
+    date: text("date").default("").notNull(),
+    title: text("title").notNull(),
+    terms: text("terms").default("").notNull(),
+    pages: integer("pages").default(0).notNull(),
+    // what a search looks in: title, author, subjects and numbers, with early spellings folded together
+    haystack: text("haystack").notNull(),
+    // the years `date` covers (null where it names none), for narrowing a search to a period
+    yearFrom: integer("year_from"),
+    yearTo: integer("year_to"),
+  },
+  (table) => [index("eebo_text_haystack_idx").using("gin", table.haystack.op("gin_trgm_ops")), index("eebo_text_years_idx").on(table.yearFrom, table.yearTo)],
+);

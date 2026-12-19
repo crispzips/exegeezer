@@ -1,5 +1,6 @@
 import { SourceError, getContact } from './http.js';
 import { OPEN_SOURCES, HUMAN_SOURCES } from './catalog.js';
+import LANGUAGES from './source-languages.json' with { type: 'json' };
 import * as internetArchive from './internetArchive.js';
 import * as wikisource from './wikisource.js';
 import * as poetrydb from './poetrydb.js';
@@ -21,11 +22,17 @@ import * as gutenberg from './gutenberg.js';
 import * as standardEbooks from './standard-ebooks.js';
 import * as hathitrust from './hathitrust.js';
 import * as zenodo from './zenodo.js';
+import * as arxiv from './arxiv.js';
+import * as wellcome from './wellcome.js';
+import * as eebo from './eebo.js';
+import * as dracor from './dracor.js';
 import { englishFields } from '../english.js';
+import { winnow } from './years.js';
 
 export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
 
-/** @typedef {{ id: string, title: string, author: string | null, detail: string, url: string, tooBig?: boolean }} SourceResult */
+/** @typedef {{ id: string, title: string, author: string | null, detail: string, url: string, tooBig?: boolean, years?: [number, number] }} SourceResult */
+/* `years`: the first and last year the text dates from, where the source says (so a search can be narrowed to a period whatever the source); a result without it is not dated */
 /* `tooBig`: the text cannot be imported (the detail says why), so the dialog shows it with its Import button and tick box switched off */
 /**
  * What an adapter gives back for one text. `details` is the rights and publication information that came with it
@@ -33,18 +40,19 @@ export { OPEN_SOURCES, HUMAN_SOURCES, SourceError };
  * @typedef {{ title: string, notes: string[], body: string, details: { source: string, sourceUrl: string, title: string, author?: string, authorYears?: string, published?: string, publisher?: string, citation?: string, identifier?: string, license?: string, rights?: string, language?: string } }} SourceText
  */
 
-/** @typedef {{ wholeOnly?: boolean, language?: string }} SearchOptions */
+/** @typedef {{ wholeOnly?: boolean, language?: string, from?: number, to?: number }} SearchOptions */
 
 /** @type {Record<string, { search: (q: string, options?: SearchOptions) => Promise<SourceResult[]>, text: (id: string) => Promise<SourceText> }>} */
-const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, sarit, gutenberg, 'standard-ebooks': standardEbooks, hathitrust, zenodo };
+const ADAPTERS = { 'internet-archive': internetArchive, wikisource, poetrydb, wikibooks, 'federal-register': federalRegister, ecfr, pubmed, devdocs, 'markdown-docs': markdownDocs, cairn, datasworn, perseus, openiti, suttacentral, kanripo, gretil, sarit, gutenberg, 'standard-ebooks': standardEbooks, hathitrust, zenodo, arxiv, wellcome, eebo, dracor };
 
 /**
  * The sources, each with whether it can be used on this server right now.
- * @returns {Promise<(import('./catalog.js').OpenSource & { available: boolean, unavailableReason?: string })[]>}
+ * @returns {Promise<(import('./catalog.js').OpenSource & { languages: string[], available: boolean, unavailableReason?: string })[]>}
  */
 export async function listOpenSources() {
 	const hasContact = !!(await getContact()).trim();
-	return OPEN_SOURCES.map((s) => (s.needsContact && !hasContact ? { ...s, available: false, unavailableReason: `${s.name} asks automated clients to identify their operator. Set SOURCES_CONTACT (an email or web address) on the server to turn it on.` } : { ...s, available: true }));
+	const all = OPEN_SOURCES.map((s) => ({ ...s, languages: /** @type {Record<string, string[]>} */ (LANGUAGES)[s.id] ?? [] }));
+	return all.map((s) => (s.needsContact && !hasContact ? { ...s, available: false, unavailableReason: `${s.name} asks automated clients to identify their operator. Set SOURCES_CONTACT (an email or web address) on the server to turn it on.` } : { ...s, available: true }));
 }
 
 /** @param {string} source */
@@ -70,12 +78,15 @@ export async function sourceLanguages(source) {
 /**
  * @param {string} source @param {string} query
  * @param {SearchOptions} [options] wholeOnly: complete works only, not single chapters or parts (only sources that list parts act on it);
- * language: only texts in that language (only sources that know their texts' languages act on it)
+ * language: only texts in that language (only sources that know their texts' languages act on it);
+ * from, to: only texts from these years. A source that can search by date is asked to; the results of every source are then
+ * narrowed by the years they carry, and a result that has none is kept (its date is not known, so it is not ruled out)
  */
 export async function searchSource(source, query, options = {}) {
 	const q = query.trim().slice(0, 200);
 	if (!q) throw new SourceError(400, 'Type something to search for.');
-	return (await adapter(source)).search(q, options);
+	const found = await (await adapter(source)).search(q, options);
+	return winnow(found, options.from, options.to);
 }
 
 /** the name a source's texts carry in their details @param {string} source */

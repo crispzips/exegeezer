@@ -56,9 +56,16 @@ There is no chat: people communicate only through texts and commentaries.`
 		parent: 'interfaces',
 		title: 'Search',
 		terms: ['search'],
-		body: `Looks through everything that is public, in two tabs: [Outside resources](#help-search-outside), and Exegeezer (the logo), which holds the tabs for what is on exegeezer itself: [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
+		body: `Looks through everything that is public, in two tabs: [Outside resources](#help-search-outside), and Exegeezer (the logo), which holds the tabs for what is on exegeezer itself: [Authority](#help-search-authority), [Texts](#help-search-texts), [Commentaries](#help-search-commentaries), [Personae](#help-search-personae), [Characters](#help-search-characters) and [Tags](#help-search-tags). It never lists a private text, a circulation, a group, an email address, a role or an email confirmation.
 
 Each tab's tooltip, shown when the pointer is on its icon, links to its section here.`
+	},
+	{
+		id: 'search-authority',
+		parent: 'search',
+		title: 'Search: Authority',
+		terms: [],
+		body: `Everything that belongs to The Exegeezer, the app's own account and its authoritative store, in one table: its texts, commentaries, personae (the real authors, named as their texts name them), characters and tags (every tag of the authoritative, global tag sets is the exegeezer's, used or not, and says which set it is in). The first column says which each row is. The table can be searched, and filtered and sorted every way the other tabs can, by kind, tag, tag set, author or persona, status, visibility, publication year, uses and the day made. A text or commentary opens its details; a persona, character or tag opens its own tab, narrowed to it.`
 	},
 	{
 		id: 'search-texts',
@@ -178,7 +185,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'view-linear',
 		title: 'Zoom',
 		terms: ['zoom'],
-		body: 'The magnifying glass under the view button in the linear view. It opens a vertical slider, with a tick for each step, that makes the whole text (words, comments and all) smaller toward the bottom and larger toward the top. It is not [text appearance](#help-text-appearance), which changes only how the words are set.'
+		body: 'The magnifying glass under the view button in the linear view, not offered while reading. It opens a vertical slider, with a tick for each step, that makes the whole text (words, comments and all) smaller toward the bottom and larger toward the top. It is not [text appearance](#help-text-appearance), which changes only how the words are set.'
 	},
 	{
 		id: 'table-of-contents',
@@ -264,7 +271,7 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		parent: 'superscript',
 		title: 'Modes',
 		terms: ['mode', 'modes'],
-		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing) and [commenting](#help-mode-commenting). Signed out, only reading is open. Writing is not offered for a published text, and commenting is not offered in beading.`
+		body: `The mode button in the menu moves between three modes, whichever view is showing, in stringing: [reading](#help-mode-reading), [writing](#help-mode-writing) and [commenting](#help-mode-commenting). Signed out, only reading is open. Writing is not offered for a published text, and commenting is not offered in beading. Each has its [reference submodes](#help-reference).`
 	},
 	{
 		id: 'mode-reading',
@@ -300,6 +307,41 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		title: 'Commenting mode',
 		terms: ['commenting mode'],
 		body: 'Pick paragraphs and write comments on them. The words of the text can\'t be changed while commenting, and a text can\'t be loaded over it. Who may comment on a text is decided by its [commenting](#help-commenting) setting. See also [Picked paragraphs](#help-picked-paragraphs).'
+	},
+	{
+		id: 'reference',
+		parent: 'modes',
+		title: 'Reference mode',
+		terms: ['reference mode', 'reference', 'reference submodes', 'reference submode'],
+		body: 'The Ash button (Æ) under the mode button turns Reference mode on and off, and while it is on there is a toggle for each way of looking words up. While reading, [Thesaurus](#help-reference-thesaurus), [Dictionary](#help-reference-dictionary) and [Wikipedia](#help-reference-wikipedia) are on at first and any of them may be on together, and the [rare words](#help-reference-weird) of the text are always underlined; while writing or commenting only one of the three is on at a time, and turning one on turns off the other. They need you to be signed in, and are not offered in beading or rally view.'
+	},
+	{
+		id: 'reference-thesaurus',
+		parent: 'reference',
+		title: 'Thesaurus',
+		terms: ['thesaurus', 'synonyms'],
+		body: 'While writing or commenting, click any word to see up to five others like it; while reading, hover a rare word (in a paragraph or comment open for writing, numbered, to put one in its place). While writing or commenting, a short pause in typing a word brings up to five synonyms under it, numbered; press the number\'s key, or click one, to put it in the word\'s place. Left alone while you type: words of fewer than three letters, little words such as *the* and *which*, words in italics, and capitalised words, except at the start of a sentence (so that names are not looked up). The synonyms come from [Datamuse](https://www.datamuse.com/api/), which is sent only the word.'
+	},
+	{
+		id: 'reference-dictionary',
+		parent: 'reference',
+		title: 'Dictionary',
+		terms: ['dictionary', 'definitions'],
+		body: 'While reading, hover a rare word to see what it means (with the thesaurus on too, the one card shows both); while writing or commenting, click any word. While writing or commenting, the definition of the word you last completed (with a space or punctuation) shows under it. It looks up only the words the [thesaurus](#help-reference-thesaurus) does while you type; after any other, the last definition stays. The definitions come from [Datamuse](https://www.datamuse.com/api/), which has them from Wiktionary and WordNet and is sent only the word.'
+	},
+	{
+		id: 'reference-wikipedia',
+		parent: 'reference',
+		title: 'Wikipedia',
+		terms: ['wikipedia'],
+		body: 'The nouns of the text on view that have an article in English [Wikipedia](https://en.wikipedia.org/) are underlined with dots; hovering one shows the article\'s opening and picture, with a link to the article. Only words usually learned from about age thirteen on are looked up (and two-word terms with one such word); names are always looked up. The ages are Kuperman, Stadthagen-Gonzalez and Brysbaert\'s, from the [age-of-acquisition files](https://osf.io/ch48r) of Green, Kong, Brysbaert and Keogh, CC BY 4.0. More are marked as you scroll. To find them, words and short phrases of the text are sent to [Datamuse](https://www.datamuse.com/api/) (which says what is a noun) and to Wikipedia, without your name.'
+	},
+	{
+		id: 'reference-weird',
+		parent: 'reference',
+		title: 'Rare words',
+		terms: ['rare words', 'weird words', 'word frequency', 'weirdness'],
+		body: 'While reading, with Reference mode on, the words of the text on view that are rare in English are always underlined with waves. The vertical slider in the menu, headed by a number like <16,000, sets how rare: only words past that many of the commonest words are underlined (at the top, only words in no list). Hover one to see its place among the commonest words and, if they are on, what the [dictionary](#help-reference-dictionary) and [thesaurus](#help-reference-thesaurus) say of it. Words with a [Wikipedia](#help-reference-wikipedia) article are underlined with dots, even in an early spelling. Names (capitals in mid-sentence) are left out of the rare words, and early spellings are read as the modern word. The ranking is of the 100,000 commonest words in Peter Norvig\'s [Natural Language Corpus Data](https://norvig.com/ngrams/) (counts from the Google Web Trillion Word Corpus), which is held by Exegeezer, so none of the text is sent elsewhere. As the list comes from the web, it holds some strange words that are common there.'
 	},
 	{
 		id: 'picked-paragraphs',

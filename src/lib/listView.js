@@ -7,11 +7,12 @@ import { cleanTagName, matchForm } from './tagNames.js';
  * - 'range': a smallest and a largest number;
  * - 'dates': a first and a last day, of a row's ISO time.
  *
- * `label` names it; `name` (choices only) words a value where the value itself won't do (an id, say).
+ * `label` names it; `name` (choices only) words a value where the value itself won't do (an id, say); `searchable` (choices only) makes
+ * the dropdown one that is searched by typing, for a long list of values.
  *
  * @template Row
  * @typedef {{ key: string, label: string } & (
- *   | { kind?: 'choice', value: (row: Row) => string | string[], name?: (value: string) => string }
+ *   | { kind?: 'choice', value: (row: Row) => string | string[], name?: (value: string) => string, searchable?: boolean }
  *   | { kind: 'range', value: (row: Row) => number }
  *   | { kind: 'dates', value: (row: Row) => string }
  * )} Filter

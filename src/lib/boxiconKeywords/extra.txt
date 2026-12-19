@@ -1,0 +1,3 @@
+maximize|enlarge|expand|full size|window|grow
+python|programming language|snake|scripting|code|data science
+superset|containing set|includes|maths|larger set|encompassing

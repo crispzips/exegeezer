@@ -9,6 +9,7 @@
     import BeginTree from '#lib/components/monocle/BeginTree.svelte';
     import { help } from '#lib/monocle/help.svelte.js';
     import MainViewer from '#lib/components/monocle/MainViewer.svelte';
+    import ReferencePane from '#lib/components/reference/ReferencePane.svelte';
     import ViewerMenu from '#lib/components/monocle/ViewerMenu.svelte';
     import LoadTextModal from '#lib/components/monocle/LoadTextModal.svelte';
     import RallySetup from '#lib/components/RallySetup.svelte';
@@ -17,6 +18,7 @@
     import NewTextDialog from '#lib/components/NewTextDialog.svelte';
     import TextSettingsModal from '#lib/components/TextSettingsModal.svelte';
     import TextHeadModal from '#lib/components/TextHeadModal.svelte';
+    import CharactersModal from '#lib/components/monocle/CharactersModal.svelte';
     import NewItemChooser from '#lib/components/NewItemChooser.svelte';
     import EditModal from '#lib/components/EditModal.svelte';
     import MapModal from '#lib/components/MapModal.svelte';
@@ -73,6 +75,9 @@
             {/if}
             <MainViewer {monocle} />
         </div>
+        {#if !settings.beading && settings.view !== 'rally' && monocle.authed && !doc.help}
+            <ReferencePane {monocle} />
+        {/if}
     </div>
 
     <!-- Vertical menu column -->
@@ -101,6 +106,7 @@
 <NewTextDialog bind:request={doc.newTextRequest} />
 <TextSettingsModal bind:request={whole.settingsRequest} onsaved={whole.refresh} />
 <TextHeadModal bind:request={whole.headRequest} />
+<CharactersModal bind:open={settings.charactersOpen} title={doc.title} characters={doc.characters} />
 <MapModal bind:open={edits.mapOpen} markdown={doc.markdown} onrearrange={editing ? edits.moveFromPreview : undefined} writing={editing} onmove={editing ? edits.moveFromMap : undefined} onmatter={editing ? edits.setMatter : undefined} ontype={editing ? edits.setType : undefined} onadd={editing ? edits.addSectionFromMap : undefined} onsplit={editing ? edits.splitFromMap : undefined} onundo={editing ? doc.undo : undefined} onredo={editing ? doc.redo : undefined} canundo={doc.history.canUndo} canredo={doc.history.canRedo} title={doc.title} paragraphs={editing ? doc.items : doc.shown} onnavigate={edits.goToSection} />
 <OwnTextsDialog bind:open={load.ownTextsOpen} beading={settings.beading} copying={load.copying} onchoose={load.onOwnTextChosen} />
 <OpenSourcesDialog bind:open={load.openSourcesOpen} onchoose={load.onWebTextChosen} />

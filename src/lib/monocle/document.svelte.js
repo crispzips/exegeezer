@@ -48,6 +48,9 @@ export class TextDocument {
     /** the names the loaded text is by (empty: none shown)
      * @type {string[]} */
     authors = $state([]);
+    /** the characters who appear in the text, with how many paragraphs each speaks (a multivocal text has some)
+     * @type {{ id: string, name: string, story: string | null, speeches: number }[]} */
+    characters = $state([]);
     /** 'private' | 'public', chosen in the new-text dialog before a text is first saved */
     visibility = '';
     /** the loaded text's words can't be changed by this user (it is locked, or isn't theirs), so there is no writing mode */
@@ -186,6 +189,7 @@ export class TextDocument {
         this.publicized = !!text.publicized;
         this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, held: !!text.held, lockedIds: text.lockedIds };
         this.authors = text.authors ?? [];
+        this.characters = text.characters ?? [];
         this.items = bundleDangling(text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }))); // (dangling paragraphs go into a paragraph bundle; that is saved with the next change)
         this.saved = new Saved(text.id, text.version, toItems(text.items));
         this.history = new History();

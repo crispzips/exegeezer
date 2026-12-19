@@ -11,8 +11,11 @@
  */
 
 /** @typedef {{ label: string, url: string }} Policy where a source says how its texts may be used: its terms, copyright page or licence */
-/** @typedef {{ id: string, name: string, nickname?: string, kind: string, description: string, brief: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean }} OpenSource */
+/** @typedef {{ id: string, name: string, nickname?: string, fullName?: string, size?: number, kind: string, description: string, brief: string, searchHint: string, homepage: string, docs: string, policy?: Policy, policyNote?: string, needsContact?: boolean, structured?: boolean, byLanguage?: boolean, years?: [number, number | null] }} OpenSource */
 /* `brief`: a short form of `description`, shown instead of it when several sources are chosen at once (the full description is for a single source) */
+/* `nickname`: what the page calls a source instead of `name`, with the full name (`fullName`, or else `name`) in its tooltip. `name` itself is kept in imported texts' details, so renaming it loses that link */
+/* `size`: how much there is to search, as counted on 2026-12-16; a snapshot, not kept up to date. The unit is each source's own (books, texts, files, pages, articles, documentation sets; eCFR's is its titles, Markdown docs' its listed sites) */
+/* `years`: an estimate of the years its texts were written or printed, first and last (negative before the common era; null for the present) */
 /* `byLanguage`: results can be narrowed to one language (the search takes `language`, and `/languages` lists them) */
 /* `policy`: shown with the source and with each of its search results, so users know what they may do with a text; `policyNote`: said instead, where a source publishes none */
 /* `structured`: the text is imported with real headings (chapters, sections), not just a title and plain paragraphs */
@@ -22,6 +25,8 @@
 export const OPEN_SOURCES = [
 	{
 		id: 'internet-archive',
+		size: 36_700_000,
+		years: [1500, null],
 		name: 'Internet Archive',
 		kind: 'Books and documents',
 		description:
@@ -34,6 +39,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'wikisource',
+		size: 1_145_462,
+		years: [-400, 1950],
 		name: 'Wikisource',
 		kind: 'Literature, poems, speeches, documents',
 		description:
@@ -51,6 +58,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'poetrydb',
+		size: 3_065,
+		years: [1500, 1930],
 		name: 'PoetryDB',
 		kind: 'Poetry',
 		description: 'A free database of a few thousand English poems by classic poets.',
@@ -62,6 +71,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'wikibooks',
+		size: 99_307,
+		years: [2003, null],
 		name: 'Wikibooks',
 		kind: 'Open textbooks and manuals',
 		description:
@@ -76,6 +87,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'federal-register',
+		size: 1_015_019,
+		years: [1994, null],
 		name: 'Federal Register',
 		kind: 'US rules, notices and presidential documents',
 		description:
@@ -92,6 +105,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'ecfr',
+		size: 50,
+		years: [2017, null],
 		name: 'eCFR',
 		kind: 'US federal regulations (Code of Federal Regulations)',
 		description:
@@ -108,6 +123,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'pubmed',
+		size: 8_452_889,
+		years: [1990, null],
 		name: 'PubMed',
 		kind: 'Open-access medical and life-science articles',
 		description:
@@ -121,6 +138,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'devdocs',
+		size: 870,
+		years: [2010, null],
 		name: 'DevDocs',
 		kind: 'Programming documentation',
 		description:
@@ -137,6 +156,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'markdown-docs',
+		size: 11,
+		years: [2010, null],
 		name: 'Markdown docs',
 		kind: 'Programming documentation, as the sites publish it',
 		description:
@@ -150,6 +171,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'cairn',
+		size: 194,
+		years: [2021, null],
 		name: 'Cairn',
 		kind: 'Tabletop role-playing game: adventures, setting and rules',
 		description:
@@ -166,6 +189,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'datasworn',
+		size: 106,
+		years: [2022, null],
 		name: 'Ironsworn (Datasworn)',
 		nickname: 'Ironsword',
 		kind: 'Tabletop role-playing game: settings, oracles and moves',
@@ -180,6 +205,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'perseus',
+		size: 3_860,
+		years: [-800, 600],
 		name: 'Perseus Digital Library',
 		nickname: 'Perseus',
 		kind: 'Greek and Latin classics, with translations',
@@ -198,6 +225,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'openiti',
+		size: 14_107,
+		years: [600, 1900],
 		name: 'OpenITI',
 		kind: 'Arabic and Persian texts, mostly premodern',
 		description:
@@ -215,6 +244,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'suttacentral',
+		size: 13_713,
+		years: [-500, 600],
 		name: 'SuttaCentral',
 		kind: 'Early Buddhist texts (suttas, vinaya), in many languages',
 		description:
@@ -232,6 +263,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'kanripo',
+		size: 10_000,
+		years: [-1000, 1912],
 		name: 'Kanripo',
 		kind: 'Chinese texts in the original: classics, histories, philosophy, literature, the Daoist and Buddhist canons',
 		description:
@@ -248,6 +281,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'gretil',
+		size: 802,
+		years: [-1500, 1900],
 		name: 'GRETIL',
 		kind: 'Sanskrit texts in transliteration: Vedas, epics, Purāṇas, kāvya, śāstra, philosophy',
 		description:
@@ -264,6 +299,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'sarit',
+		size: 100,
+		years: [-1500, 1700],
 		name: 'SARIT',
 		kind: 'Sanskrit texts as TEI: the Mahābhārata, Purāṇas, śāstra, Nyāya and Buddhist philosophy, Āyurveda',
 		description:
@@ -280,6 +317,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'gutenberg',
+		size: 78_518,
+		years: [-700, 1930],
 		name: 'Project Gutenberg',
 		kind: 'Literature and non-fiction',
 		description:
@@ -293,6 +332,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'standard-ebooks',
+		size: 1_552,
+		years: [-700, 1930],
 		name: 'Standard Ebooks',
 		kind: 'Carefully edited classics',
 		description:
@@ -304,7 +345,43 @@ export const OPEN_SOURCES = [
 		docs: 'https://github.com/standardebooks'
 	},
 	{
+		id: 'eebo',
+		size: 61_315,
+		years: [1473, 1800],
+		name: 'EEBO-TCP',
+		nickname: 'EEBO',
+		fullName: 'Early English Books Online (Text Creation Partnership)',
+		kind: 'Books printed in England or in English, 1473 to 1800',
+		description:
+			'The Text Creation Partnership’s transcriptions: about 54,000 early English books, pamphlets and broadsides printed between 1473 and 1700 (Early English Books Online), about 5,000 early American ones to 1800 (Evans, ids N…) and about 2,500 eighteenth-century ones (ECCO, ids K…), most in English. Search words from a title, author or subject (modern spelling finds the old: “wives” finds “VViues”), or an STC, Evans, ProQuest or TCP number. The search runs over a catalogue built from the Partnership’s own index, and a book is read from its repository on GitHub, only when you import it. Spelling is left as printed; letters that could not be read show as •; notes, mostly from the margins, are gathered at the end. The transcriptions are CC0, public domain; the page images are ProQuest’s and are not fetched.',
+		brief: 'About 61,000 early English, American and eighteenth-century books (1473–1800) in their original spelling; CC0.',
+		searchHint: 'A title, author or subject (religio medici, witchcraft), or an STC number',
+		homepage: 'https://textcreationpartnership.org/',
+		policy: { label: 'Terms (CC0, public domain)', url: 'https://www.textpartnership.net/pages/faq.html' },
+		docs: 'https://github.com/textcreationpartnership/Texts',
+		structured: true
+	},
+	{
+		id: 'dracor',
+		size: 4_972,
+		years: [-450, 1950],
+		name: 'DraCor',
+		fullName: 'DraCor, the Drama Corpora Project',
+		kind: 'Plays in TEI, from antiquity to the twentieth century, in some twenty languages',
+		description:
+			'The Drama Corpora Project: about 5,000 plays in 25 corpora (French, German, English, Dutch, Russian, Spanish, Italian, Greek, Roman, Shakespeare, Ibsen and more), encoded in TEI. Search a title, author or corpus, or a play’s address (ger/lessing-nathan-der-weise). The search runs over a catalogue of DraCor’s own list of plays, and a play is read whole from DraCor’s public API, only when you import it. Acts and scenes become headings; the cast list is a section of its own; each speech is one paragraph, the speaker in bold, the lines of verse parted by “ / ”; stage directions are in italics. Notes are left out. Licences differ by corpus and by play (many are CC0; the French corpus is CC BY-NC-SA, the Shakespeare corpus CC BY-NC, the Greek and Roman ones share-alike; some state none), and each import carries the licence its own file gives.',
+		brief: 'About 5,000 plays in some twenty languages, in TEI; licences differ by corpus.',
+		searchHint: 'A title or author (nathan der weise, moliere), or a play’s address',
+		homepage: 'https://dracor.org/',
+		policy: { label: 'Licences differ by corpus and play (robots.txt allows all)', url: 'https://dracor.org/robots.txt' },
+		docs: 'https://dracor.org/api/v1/openapi.yaml',
+		structured: true,
+		byLanguage: true
+	},
+	{
 		id: 'hathitrust',
+		size: 5_948_376,
+		years: [1500, 1930],
 		name: 'HathiTrust Digital Library',
 		nickname: 'HathiTrust',
 		kind: 'Scanned library books',
@@ -319,6 +396,8 @@ export const OPEN_SOURCES = [
 	},
 	{
 		id: 'zenodo',
+		size: 1_087_075,
+		years: [2000, null],
 		name: 'Zenodo',
 		kind: 'Research deposits: editions, corpora, transcriptions, papers',
 		description:
@@ -328,6 +407,36 @@ export const OPEN_SOURCES = [
 		homepage: 'https://zenodo.org/',
 		policy: { label: 'Terms of use', url: 'https://about.zenodo.org/terms/' },
 		docs: 'https://developers.zenodo.org/'
+	},
+	{
+		id: 'arxiv',
+		size: 3_302_208,
+		years: [1991, null],
+		name: 'arXiv',
+		kind: 'Preprints in physics, mathematics, computer science and more',
+		description:
+			'Cornell’s open archive of research preprints in physics, mathematics, computer science, quantitative biology, statistics, finance and economics. A paper is read whole: from arXiv’s HTML edition where it has one (so sections and formulas are kept, formulas as TeX), else from the PDF’s text layer (a scan cannot be read, and its paragraphs and headings may be imperfect). Figures, tables and the reference list are left out. Search a title, an author or a subject. Each paper’s author chooses its licence, which is shown with it and kept with the text.',
+		brief: 'Open research preprints in the physical and computing sciences; each keeps its own licence.',
+		searchHint: 'A title, author or subject',
+		homepage: 'https://arxiv.org/',
+		policy: { label: 'Terms of use', url: 'https://info.arxiv.org/help/api/tou.html' },
+		docs: 'https://info.arxiv.org/help/api/user-manual.html',
+		structured: true
+	},
+	{
+		id: 'wellcome',
+		size: 204_960,
+		years: [1500, 1950],
+		name: 'Wellcome Collection',
+		nickname: 'Wellcome',
+		kind: 'Digitised books of medicine and health history',
+		description:
+			'The London library and museum of the history of medicine and health. Its digitised books are searched through the catalogue, and only those that are open online under a free licence (Public Domain Mark, CC0 or CC BY) are offered. A book is read whole from the text Wellcome has machine-read from its page images: paragraphs and headings are worked out from where each line sits on its page (so some are wrong), and misreadings are common, especially in old type. Illustrations are left out. Search a title, an author or a subject.',
+		brief: 'Old and modern books on medicine and health, with machine-read text; free of known copyright or CC BY.',
+		searchHint: 'A title, author or subject',
+		homepage: 'https://wellcomecollection.org/',
+		policy: { label: 'Terms of use', url: 'https://wellcomecollection.org/about-us/terms-of-use' },
+		docs: 'https://developers.wellcomecollection.org/'
 	}
 ];
 

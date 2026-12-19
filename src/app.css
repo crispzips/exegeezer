@@ -372,6 +372,9 @@ body {
 /* every blockquote in the app: a soft rule at its left and a narrow indent (Markdown's, and the notes on the outside sources) */
 blockquote { border-left: 3px solid var(--color-taupe2); padding-left: 0.75rem; }
 /* a wisp of a horizontal rule: faint, fading out at both ends */
+/* scrolls, but shows no scrollbar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 .wisp { height: 1px; flex-shrink: 0; background: linear-gradient(to right, transparent, var(--color-taupe3), transparent); }
 
 /* A line being edited in the linear view looks as it will render: same sizes and weights as the .md headings above */
@@ -635,3 +638,20 @@ input[type='range'].form-range::-moz-range-thumb {
   pointer-events: auto; width: var(--thumb); height: var(--thumb); border-radius: 999px; box-sizing: border-box;
   background: var(--color-accent); border: 2px solid var(--color-taupe1); box-shadow: 0 1px 2px color-mix(in srgb, var(--color-taupe5) 40%, transparent); cursor: pointer;
 }
+
+/* Reference mode's Wikipedia submode: the terms that have an article (marked without touching the text's elements) */
+::highlight(wikipedia) {
+	text-decoration: underline dotted;
+}
+
+
+/* Reference mode's Glossary submode: the words of the old Shakespeare, Bible and Trench glossaries */
+::highlight(glossary) {
+	text-decoration: underline double;
+}
+
+/* Reference mode's Rare words submode: the words that are rare in English */
+::highlight(weird) {
+	text-decoration: underline wavy;
+}
+

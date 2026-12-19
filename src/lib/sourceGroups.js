@@ -2,7 +2,7 @@
 export const SOURCE_GROUPS = [
 	{ id: 'misc', name: 'Misc', members: ['internet-archive', 'wikisource', 'wikibooks', 'gutenberg', 'standard-ebooks', 'eebo', 'hathitrust', 'zenodo'] },
 	{ id: 'classical', name: 'Classical', members: ['perseus', 'openiti', 'suttacentral', 'kanripo', 'gretil', 'sarit'] },
-	{ id: 'literary', name: 'Literary', members: ['poetrydb', 'datasworn', 'cairn'] },
+	{ id: 'literary', name: 'Literary', members: ['poetrydb', 'dracor', 'datasworn', 'cairn'] },
 	{ id: 'government', name: 'Government', members: ['federal-register', 'ecfr'] },
 	{ id: 'coding', name: 'Coding', members: ['devdocs', 'markdown-docs'] },
 	{ id: 'scitechmed', name: 'SciTechMed', members: ['pubmed', 'arxiv', 'wellcome'] }

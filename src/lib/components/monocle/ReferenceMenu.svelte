@@ -11,7 +11,8 @@
     const { settings } = $derived(monocle);
 </script>
 
-<div class="submenu flex w-full flex-col items-center gap-1 py-1">
+<!-- closed, the Ash is a proud button; pressed, it opens a sunk gutter holding itself (pressed) and the submodes -->
+<div class="{reference.on ? 'submenu' : ''} flex w-full flex-col items-center gap-1 py-1">
     <button
         data-help-for="reference"
         onclick={toggleReference}
@@ -19,7 +20,7 @@
         aria-label="Reference"
         aria-pressed={reference.on}
         use:tip={'Reference'}
-        class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {reference.on ? 'bg-taupe3' : ''}"><AshIcon /></button
+        class="inline-flex items-center justify-center rounded-md p-1 text-dark {reference.on ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><AshIcon /></button
     >
     {#if reference.on}
         {#each SUBMODES as sub (sub)}

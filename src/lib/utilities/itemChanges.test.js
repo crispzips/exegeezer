@@ -105,3 +105,15 @@ test('changes that do not fit are refused', () => {
 	];
 	for (const changes of bad) assert.equal(applyChanges(base, changes), null, JSON.stringify(changes));
 });
+
+test('a paragraph keeps its speaker, a change of speaker is a change, and headers have none', () => {
+	const a = [{ id: 'p', text: 'Words', level: 0 }, { id: 's', text: '# Act', level: 1, characterId: 'c1' }];
+	const [p, s] = toItems(a);
+	assert.equal(p.characterId, undefined);
+	assert.equal(s.characterId, undefined);
+	const voiced = toItems([{ ...a[0], characterId: 'c1' }, a[1]]);
+	assert.equal(voiced[0].characterId, 'c1');
+	assert.equal(sameItems(toItems(a), voiced), false);
+	assert.equal(sameItems(voiced, toItems([{ ...a[0], characterId: 'c1' }, a[1]])), true);
+	assert.equal(sameItems(voiced, toItems([{ ...a[0], characterId: 'c2' }, a[1]])), false);
+});

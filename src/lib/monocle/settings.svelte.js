@@ -4,7 +4,8 @@ import { reference, restore as restoreReference, stored as storedReference } fro
 import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
-/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'raw' | 'rally'} View */
+/** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'raw' | 'characters' | 'rally'} View */
+/** the characters view's subviews: the waterfall (a column of bubbles for each speaker) @typedef {'waterfall'} CharacterSubview */
 /** raw view's subviews: the text as Markdown, or as JSON
  * @typedef {'md' | 'json'} RawFormat */
 /** @typedef {'reading' | 'writing' | 'commenting'} Mode */
@@ -13,7 +14,14 @@ import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
 /** stringing's views. Rally is left out for now (its parts remain, to come back as a game of its own).
  * @type {View[]} */
-export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree', 'raw'];
+export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree', 'raw', 'characters'];
+/** the characters view's subviews, in the order the menu lists them, with their names (the view is offered only for a text that has characters)
+ * @type {[CharacterSubview, string][]} */
+/** how the characters' columns are ordered: as they first speak, or the most prominent (most paragraphs) first
+ * @typedef {'appearance' | 'prominence'} CharacterSort */
+/** @type {CharacterSort[]} */
+export const CHARACTER_SORTS = ['appearance', 'prominence'];
+export const CHARACTER_SUBVIEWS = [['waterfall', 'Waterfall']];
 /** raw view's subviews, in the order the menu lists them
  * @type {RawFormat[]} */
 export const RAW_FORMATS = ['md', 'json'];
@@ -47,6 +55,14 @@ export class Settings {
     /** raw view only: which subview shows
      * @type {RawFormat} */
     rawFormat = $state('md');
+    /** characters view only: which subview shows, whether the menu's list of subviews is showing, and (waterfall) whether the bubbles are packed upward with no gaps
+     * @type {CharacterSubview} */
+    characterSubview = $state('waterfall');
+    characterSubviewsOpen = $state(false);
+    waterfallCompact = $state(false);
+    /** characters view: how the columns are ordered
+     * @type {CharacterSort} */
+    characterSort = $state('appearance');
     /** linear view only: whether the comments are to the left of the text */
     commentsLeft = $state(false);
     /** linear view only: whether the table of contents (the text's headers) shows to the left of the text */
@@ -54,6 +70,8 @@ export class Settings {
     /** linear view only: the text's zoom (a step of ZOOMS) and whether its slider is showing */
     zoomStep = $state(2);
     zoomOpen = $state(false);
+    /** whether the modal of the text's characters is open */
+    charactersOpen = $state(false);
     // rally view's settings: text size step and speed tick (unlabelled; ranges set in rallyChunks.js)
     rallySize = $state(DEFAULT_SIZE);
     rallySpeed = $state(6);
@@ -95,7 +113,7 @@ export class Settings {
         onMount(this.restore);
 
         $effect(() => {
-            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, reference: storedReference(), weirdness: reference.weirdness };
+            const settings = { craft: this.emptyCraft, view: this.view, mode: this.chosenMode, exploded: this.exploded, treeLayout: this.treeLayout, rawFormat: this.rawFormat, characterSubview: this.characterSubview, waterfallCompact: this.waterfallCompact, characterSort: this.characterSort, commentsLeft: this.commentsLeft, toc: this.tocOpen, zoom: ZOOMS[this.zoomStep], appearance: this.monocle.appearance.stored(), rallySizeRem: SIZES[this.rallySize], rallySpeed: this.rallySpeed, emphasizeFirst: emphasis.first, reference: storedReference(), weirdness: reference.weirdness };
             if (!this.restored) return;
             try {
                 localStorage.setItem(REMEMBER, JSON.stringify(settings));
@@ -117,6 +135,9 @@ export class Settings {
             if (typeof saved.exploded === 'boolean') this.exploded = saved.exploded;
             if (TREE_LAYOUTS.some(([l]) => l === saved.treeLayout)) this.treeLayout = saved.treeLayout;
             if (RAW_FORMATS.includes(saved.rawFormat)) this.rawFormat = saved.rawFormat;
+            if (CHARACTER_SUBVIEWS.some(([v]) => v === saved.characterSubview)) this.characterSubview = saved.characterSubview;
+            if (CHARACTER_SORTS.includes(saved.characterSort)) this.characterSort = saved.characterSort;
+            if (typeof saved.waterfallCompact === 'boolean') this.waterfallCompact = saved.waterfallCompact;
             if (typeof saved.commentsLeft === 'boolean') this.commentsLeft = saved.commentsLeft;
             if (typeof saved.toc === 'boolean') this.tocOpen = saved.toc;
             const z = ZOOMS.indexOf(saved.zoom);

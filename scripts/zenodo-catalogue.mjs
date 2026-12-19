@@ -49,15 +49,20 @@ async function get(params) {
 	for (let attempt = 0; ; attempt++) {
 		requests++;
 		let res;
+		let body;
 		try {
 			res = await fetch(`${API}?${new URLSearchParams(params)}`, {
 				headers: { 'user-agent': 'Exegeezer catalogue builder', accept: 'application/json', ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) },
 				signal: AbortSignal.timeout(120_000)
 			});
+			// read here too: a connection can be lost, or run out of time, while the answer is still arriving
+			body = res.ok ? await res.json() : await res.text();
 		} catch (e) {
-			if (attempt >= 8) throw e;
-			console.log(`  ${/** @type {Error} */ (e).message}; trying again in ${10 * (attempt + 1)} s`);
-			await sleep(10_000 * (attempt + 1));
+			// keeps trying for hours, so that a sleeping computer or a lost connection does not end the crawl
+			if (attempt >= 100) throw e;
+			const wait = Math.min(10 * (attempt + 1), 300);
+			console.log(`  ${/** @type {Error} */ (e).message}; trying again in ${wait} s`);
+			await sleep(wait * 1000);
 			continue;
 		}
 		const left = Number(res.headers.get('x-ratelimit-remaining') ?? 1);
@@ -67,12 +72,11 @@ async function get(params) {
 			await sleep((wait + 1) * 1000);
 			continue;
 		}
-		if (res.status >= 500 && attempt < 8) {
-			await sleep(10_000 * (attempt + 1));
+		if (res.status >= 500 && attempt < 100) {
+			await sleep(Math.min(10 * (attempt + 1), 300) * 1000);
 			continue;
 		}
-		if (!res.ok) throw new Error(`Zenodo answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
-		const body = await res.json();
+		if (!res.ok) throw new Error(`Zenodo answered ${res.status}: ${String(body).slice(0, 300)}`);
 		// out of requests for this minute: wait for it to end before the next one
 		if (left <= 1 && reset) await sleep(Math.max(0, reset * 1000 - Date.now()) + 1000);
 		return body;

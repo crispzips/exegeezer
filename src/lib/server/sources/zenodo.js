@@ -3,6 +3,7 @@ import { htmlToMarkdown } from './html.js';
 import { reflow } from './reflow.js';
 import { correctOcr } from './ocrCorrect.js';
 import { pdfToMarkdown, PdfError } from '#lib/utilities/pdfToMarkdown.js';
+import { plain, MAX_BYTES, MAX_PDF_BYTES, kindOf, pickFile, withinCap } from './zenodo-rows.js';
 import { ocrPdf, OcrError } from '../ocrPdf.js';
 import { datedAs, dayRange } from './years.js';
 
@@ -20,14 +21,7 @@ const SEARCH_TIMEOUT_MS = 70000;
 const REMEMBER_MS = 10 * 60 * 1000;
 /** @type {Map<string, { at: number, results: import('./index.js').SourceResult[] }>} */
 const remembered = new Map();
-const MAX_BYTES = 9_000_000;
-/** a PDF is far bigger than the text in it, and is read in memory, so it may be larger, but not without limit */
-const MAX_PDF_BYTES = 30_000_000;
 const MAX_PDF_PAGES = 1500;
-/** the file kinds that can be read, in the order they are preferred */
-const KINDS = /** @type {const} */ (['md', 'txt', 'html', 'pdf']);
-/** @type {Record<string, (typeof KINDS)[number]>} */
-const EXTENSIONS = { md: 'md', markdown: 'md', txt: 'txt', text: 'txt', html: 'html', htm: 'html', pdf: 'pdf' };
 const RIGHTS =
 	'Zenodo records are deposited by their authors, who choose the licence; this record’s licence is shown with it. Credit the people named as its authors and follow the licence’s terms.';
 
@@ -48,27 +42,7 @@ async function authHeaders() {
 	return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
-/** @param {string} key a file name @returns {(typeof KINDS)[number] | null} */
-const kindOf = (key) => EXTENSIONS[key.split('.').pop()?.toLowerCase() ?? ''] ?? null;
-
-/** @param {string} key a file name @param {number} size */
-const withinCap = (key, size) => size > 0 && size <= (kindOf(key) === 'pdf' ? MAX_PDF_BYTES : MAX_BYTES);
-
-/** @typedef {{ key: string, size: number }} ZFile */
-
-/**
- * The file of a record to import: of the readable ones, the preferred kind, then the largest (the whole text, not a sample).
- * @param {ZFile[]} files @returns {ZFile | null}
- */
-export function pickFile(files) {
-	const readable = files.filter((f) => kindOf(f.key) && withinCap(f.key, f.size));
-	readable.sort(
-		(a, b) =>
-			KINDS.indexOf(/** @type {any} */ (kindOf(a.key))) -
-				KINDS.indexOf(/** @type {any} */ (kindOf(b.key))) || b.size - a.size
-	);
-	return readable[0] ?? null;
-}
+export { pickFile };
 
 /** @param {number} bytes */
 const kb = (bytes) =>
@@ -89,10 +63,62 @@ const plainText = (s) => htmlToMarkdown(s, { baseLevel: 6 }).replace(/\s+/g, ' '
 /** a record id, then a colon, then a file name: `20925175:PMR87.txt` */
 const ID = /^(\d{1,12}):([^/\\\0]{1,250})$/;
 
+/** a `like` pattern for a word, with its own % and _ made plain @param {string} w */
+const like = (w) => `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** @type {{ at: number, loaded: boolean } | null} */
+let catalogueState = null;
+
+/**
+ * A search of the catalogue in the database (the `zenodo_record` table, loaded by `scripts/zenodo-catalogue.mjs`), which is
+ * instant; null where the catalogue has not been loaded, so that the live search of Zenodo is used instead.
+ * @param {string} q @param {number} [from] @param {number} [to] only records published in these years
+ * @returns {Promise<import('./index.js').SourceResult[] | null>}
+ */
+async function catalogueSearch(q, from, to) {
+	const terms = plain(q).split(/\s+/).filter(Boolean).slice(0, 8);
+	if (!terms.length) return [];
+	const [{ sql }, { db }] = await Promise.all([import('drizzle-orm'), import('../db/index.js')]);
+	if (!catalogueState || Date.now() - catalogueState.at > 60_000) {
+		/** @type {boolean} */
+		let loaded;
+		try {
+			loaded = /** @type {any} */ (await db.execute(sql`select 1 from zenodo_record limit 1`)).length > 0;
+		} catch {
+			loaded = false;
+		}
+		catalogueState = { at: Date.now(), loaded };
+	}
+	if (!catalogueState.loaded) return null;
+	const phrase = terms.join(' ');
+	const where = terms.map((w) => sql`haystack like ${like(w)}`);
+	if (Number.isInteger(from)) where.push(sql`(year is null or year >= ${from})`);
+	if (Number.isInteger(to)) where.push(sql`(year is null or year <= ${to})`);
+	const rows = /** @type {any[]} */ (
+		await db.execute(sql`
+			select recid, file_key, size, title, author, year, lang, license,
+				case when haystack like ${phrase + ' %'} then 2 when haystack like ${'%' + phrase + '%'} then 3 else 4 end as rank
+			from zenodo_record
+			where ${sql.join(where, sql` and `)}
+			order by (recid::text = ${q.trim()}) desc, rank, length(title), recid
+			limit ${SEARCH_LIMIT}`)
+	);
+	return rows.map((r) => ({
+		id: `${r.recid}:${r.file_key}`,
+		title: r.title,
+		author: r.author || null,
+		detail: [r.year ? String(r.year) : '', r.lang, r.license, `${r.file_key} (${kb(Number(r.size))})`].filter(Boolean).join(' · '),
+		url: `https://zenodo.org/records/${r.recid}`,
+		...datedAs(r.year ? String(r.year) : '')
+	}));
+}
+
 /** @param {string} q @param {{ from?: number, to?: number }} [years] only records published in these years */
 export async function search(q, { from, to } = {}) {
 	const w = words(q);
 	if (!w) return [];
+	const fromCatalogue = await catalogueSearch(q, from, to);
+	if (fromCatalogue) return fromCatalogue;
 	const days = dayRange(from, to);
 	const key = `${w.toLowerCase()}|${days.from}|${days.to}`;
 	const hit = remembered.get(key);
@@ -151,8 +177,8 @@ export async function text(id) {
 	if (!m) throw new SourceError(404, `${NAME} has no such record.`);
 	if (m.access_right && m.access_right !== 'open')
 		throw new SourceError(403, 'That record is not openly accessible.');
-	/** @type {ZFile | undefined} */
-	const file = (rec.files ?? []).find((/** @type {ZFile} */ f) => f.key === key);
+	/** @type {import('./zenodo-rows.js').ZFile | undefined} */
+	const file = (rec.files ?? []).find((/** @type {import('./zenodo-rows.js').ZFile} */ f) => f.key === key);
 	const kind = file && kindOf(file.key);
 	if (!file || !kind) throw new SourceError(404, 'That record has no such readable file.');
 	if (!withinCap(file.key, file.size)) throw new SourceError(413, 'That text is too large to import.');

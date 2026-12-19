@@ -1,6 +1,6 @@
 export * from './schema';
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, uuid, integer, primaryKey, check, uniqueIndex, jsonb, foreignKey, pgView } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, uuid, integer, bigint, primaryKey, check, uniqueIndex, jsonb, foreignKey, pgView } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { randomThemeColors } from "../../personaColors.js";
 import { APOSTROPHES } from "../../tagNames.js";
@@ -1224,6 +1224,38 @@ export const hathiVolume = pgTable(
     index("hathi_volume_lang_idx").on(table.lang),
   ],
 );
+
+// Zenodo's catalogue: one row for each openly accessible record that has a file to read (Markdown, plain text, HTML or a PDF),
+// loaded by scripts/zenodo-catalogue.mjs. `fileKey` is the file that would be imported.
+export const zenodoRecord = pgTable(
+  "zenodo_record",
+  {
+    recid: bigint("recid", { mode: "number" }).primaryKey(),
+    fileKey: text("file_key").notNull(),
+    kind: text("kind").notNull(),
+    size: integer("size").notNull(),
+    title: text("title").notNull(),
+    author: text("author").default("").notNull(),
+    year: integer("year"),
+    lang: text("lang").default("").notNull(),
+    license: text("license").default("").notNull(),
+    // Zenodo's own resource type: publication, presentation, poster, …
+    rtype: text("rtype").default("").notNull(),
+    // what a search looks in: title, authors and id, lower case and without accents
+    haystack: text("haystack").notNull(),
+  },
+  (table) => [
+    index("zenodo_record_haystack_idx").using("gin", table.haystack.op("gin_trgm_ops")),
+    index("zenodo_record_lang_idx").on(table.lang),
+  ],
+);
+
+// The slices of time the Zenodo loader has finished (one row each), so that a crawl that stops can carry on where it left off
+export const zenodoCrawl = pgTable("zenodo_crawl", {
+  slice: text("slice").primaryKey(),
+  records: integer("records").notNull(),
+  doneAt: timestamp("done_at").defaultNow().notNull(),
+});
 
 // Early English, early American and eighteenth-century books (EEBO-, Evans- and ECCO-TCP): one row for each book of the Partnership's index, loaded by scripts/eebo-catalogue.mjs
 export const eeboText = pgTable(

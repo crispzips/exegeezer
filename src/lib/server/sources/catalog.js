@@ -401,9 +401,9 @@ export const OPEN_SOURCES = [
 		name: 'Zenodo',
 		kind: 'Research deposits: editions, corpora, transcriptions, papers',
 		description:
-			'The open repository of CERN and OpenAIRE, where researchers deposit editions, transcriptions, corpora, papers and data. Only openly accessible records that have a readable file are offered: plain text, Markdown or HTML, else a PDF with a text layer (a scanned PDF cannot be read, and a very large one is not offered). The file is read whole (a record with several offers one: Markdown or plain text first, then HTML, then PDF, the largest of a kind). A PDF’s text is reconstructed from the page, so its paragraphs and headings may be imperfect. Search a title, an author or a subject. Each deposit’s author chooses its licence, which is shown with it and kept with the text.',
+			'The open repository of CERN and OpenAIRE, where researchers deposit editions, transcriptions, corpora, papers and data. Only openly accessible records that have a readable file are offered: plain text, Markdown or HTML, else a PDF with a text layer (a scanned PDF cannot be read, and a very large one is not offered). The file is read whole (a record with several offers one: Markdown or plain text first, then HTML, then PDF, the largest of a kind). A PDF’s text is reconstructed from the page, so its paragraphs and headings may be imperfect. Search a title, an author or a record number: the search runs over a catalogue of Zenodo’s records kept on this server (datasets, software, images and models are left out), so it answers at once; where the catalogue has not been loaded it asks Zenodo itself, which is slow. Each deposit’s author chooses its licence, which is shown with it and kept with the text.',
 		brief: 'Researchers’ open deposits that have a plain-text, Markdown, HTML or text-layer PDF file; the licence varies.',
-		searchHint: 'A title, author or subject',
+		searchHint: 'A title, author or record number',
 		homepage: 'https://zenodo.org/',
 		policy: { label: 'Terms of use', url: 'https://about.zenodo.org/terms/' },
 		docs: 'https://developers.zenodo.org/'

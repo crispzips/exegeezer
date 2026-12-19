@@ -7,6 +7,7 @@
     import HierarchyViewer from '#lib/components/HierarchyViewer.svelte';
     import TreeViewer from '#lib/components/TreeViewer.svelte';
     import RawViewer from '#lib/components/RawViewer.svelte';
+    import WaterfallViewer from '#lib/components/WaterfallViewer.svelte';
     import RallyViewer from '#lib/components/RallyViewer.svelte';
     import RallyWriter from '#lib/components/RallyWriter.svelte';
     import BeadBoard from '#lib/components/BeadBoard.svelte';
@@ -59,6 +60,13 @@
 {:else if settings.view === 'tree'}
     <!-- a picture of the text's structure: nothing in it is written or commented on; paragraphs clicked in it are read beside it -->
     <TreeViewer previewing={doc.standing.productionStatus === 'pre-import' ? (doc.id ?? '') : ''} paragraphs={doc.shown} title={doc.title} layout={settings.treeLayout} markdown={doc.markdown} {onfocusitem} empty="" {editing} list={doc.items} onedit={editing ? edits.editParagraph : undefined} onrename={editing ? edits.renameSectionTitle : undefined} onmove={editing ? edits.moveTo : undefined} />
+{:else if settings.view === 'characters'}
+    <!-- a text's speakers, each in a column of their own: read-only (nothing in it is written or commented on) -->
+    {#if doc.characters.length}
+        <WaterfallViewer paragraphs={doc.shown} characters={doc.characters} compact={settings.waterfallCompact} sort={settings.characterSort} {onfocusitem} />
+    {:else}
+        <div class="flex h-full items-center justify-center px-8 text-center text-grey3" role="status"><p class="max-w-sm">This text has no characters. Switch to another view.</p></div>
+    {/if}
 {:else if settings.view === 'raw'}
     <!-- the text's source, as Markdown or as JSON: to read and copy, or in writing mode to type into -->
     <RawViewer items={doc.items} format={settings.rawFormat} {editing} toc={settings.tocOpen} oncommit={editing ? doc.commit : undefined} />

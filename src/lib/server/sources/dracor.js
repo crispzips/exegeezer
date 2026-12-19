@@ -1,5 +1,6 @@
 import { SourceError, fetchSource } from './http.js';
 import { convertPlay } from './dracor-tei.js';
+import { castEntries, speechSpeakers } from './dracor-cast.js';
 import { decodeEntities } from './html.js';
 import CATALOGUE from './dracor-catalog.json' with { type: 'json' };
 
@@ -12,7 +13,8 @@ import CATALOGUE from './dracor-catalog.json' with { type: 'json' };
  * The search runs over a catalogue of the API's list of plays, baked into `dracor-catalog.json` by `scripts/dracor-catalog.mjs`.
  * A play is fetched whole from the API as TEI (one request), only when someone imports it; the app then keeps a copy of it
  * (see exegeezer.js), so each play is fetched from DraCor once. A play's id here is "corpus/playname", as in its DraCor address.
- * What is left for later: the character lists, speaking networks and co-occurrences DraCor also serves.
+ * `cast` fetches a play's character list (and who speaks each speech) for multivocal texts. What is left for later: the speaking
+ * networks and co-occurrences DraCor also serves.
  */
 
 const NAME = 'DraCor';
@@ -197,5 +199,36 @@ export async function text(id) {
 				: `DraCor states no licence for this play or its corpus (${entry.corpus.title}); the plays are mostly in the public domain, but its encoding may not be.`,
 			language: languageName(entry.language)
 		}
+	};
+}
+
+/**
+ * A play's characters and who speaks each speech, for making its paragraphs multivocal: the API's character list (names, sex,
+ * whether it is a group) joined with the TEI's cast list (role and description), and the speaker of each speech in order.
+ * Two requests; asked for only when a play is deposited.
+ * @param {string} id a play's address in DraCor, "corpus/playname"
+ * @returns {Promise<{ characters: { id: string, name: string, sex: string, isGroup: boolean, role: string, description: string, words: number }[], speakers: string[][] }>}
+ */
+export async function cast(id) {
+	if (!PLAY_ID.test(id)) throw new SourceError(400, `That is not a ${NAME} play.`);
+	const [corpus, name] = id.split('/');
+	const base = `${API}/corpora/${corpus}/plays/${encodeURIComponent(name)}`;
+	const [xml, list] = await Promise.all([
+		fetchSource(`${base}/tei`, { as: 'text', timeoutMs: 60000, maxBytes: MAX_BYTES, label: NAME, headers: { Accept: 'application/xml, text/xml;q=0.9, */*;q=0.5' } }),
+		fetchSource(`${base}/characters`, { as: 'json', timeoutMs: 60000, maxBytes: MAX_BYTES, label: NAME, headers: { Accept: 'application/json' } })
+	]);
+	const entries = castEntries(xml);
+	if (!Array.isArray(list)) throw new SourceError(502, `${NAME} gave no character list for this play.`);
+	return {
+		characters: list.map((c) => ({
+			id: String(c.id),
+			name: String(c.name ?? c.id),
+			sex: String(c.sex ?? 'UNKNOWN'),
+			isGroup: c.isGroup === true,
+			role: entries.get(c.id)?.role ?? '',
+			description: entries.get(c.id)?.description ?? '',
+			words: Number(c.numOfWords) || 0
+		})),
+		speakers: speechSpeakers(xml)
 	};
 }

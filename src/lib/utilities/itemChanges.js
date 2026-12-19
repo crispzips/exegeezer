@@ -5,7 +5,7 @@
 
 /**
  * An item as `toItems` makes it.
- * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[] }} Item
+ * @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, characterId?: string, title?: string, description?: string, tags?: string[] }} Item
  */
 
 /**
@@ -23,7 +23,7 @@
  * @typedef {{ put: Item[], splices: [number, number, Segment[]][], count: number }} Changes
  */
 
-const FIELDS = /** @type {const} */ (['id', 'text', 'level', 'frontmatter', 'backmatter', 'sectionType', 'title', 'description']);
+const FIELDS = /** @type {const} */ (['id', 'text', 'level', 'frontmatter', 'backmatter', 'sectionType', 'characterId', 'title', 'description']);
 
 /** @param {Item} a @param {Item} b */
 const sameItem = (a, b) => FIELDS.every((field) => a[field] === b[field]) && (a.tags ?? []).join('\n') === (b.tags ?? []).join('\n');

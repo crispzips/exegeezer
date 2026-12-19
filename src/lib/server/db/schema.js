@@ -424,9 +424,15 @@ export const textItem = pgTable(
     // sections only: the section's type (a slug of utilities/sectionTypes.js: abstract, bibliography, argumentative...);
     // null = untyped. The front and back matter flags above follow it.
     sectionType: text("section_type"),
+    // paragraphs only: the character who speaks it (null = no one in particular). A text is multivocal when some of its
+    // paragraphs have one; each paragraph has at most one. It is kept per place in a text, not on the shared paragraph,
+    // so a text that takes up another's words can give them another voice. The character is one of the text's
+    // (`character_text`; the server keeps that), and if the character goes the paragraph goes back to no one.
+    characterId: uuid("character_id").references(() => character.id, { onDelete: "set null" }),
   },
   (table) => [
     primaryKey({ columns: [table.textId, table.position] }),
+    index("text_item_characterId_idx").on(table.characterId),
     // which texts use a given paragraph or section
     index("text_item_paragraphId_idx").on(table.paragraphId),
     index("text_item_sectionId_idx").on(table.sectionId),
@@ -435,6 +441,7 @@ export const textItem = pgTable(
       sql`(${table.paragraphId} is not null and ${table.sectionId} is null and ${table.level} is null)
         or (${table.paragraphId} is null and ${table.sectionId} is not null and ${table.level} between 1 and 6)`,
     ),
+    check("text_item_voice_check", sql`${table.characterId} is null or ${table.paragraphId} is not null`),
   ],
 );
 

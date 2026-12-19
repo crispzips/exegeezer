@@ -10,6 +10,8 @@
 //   a corpus:  its name alone (ger, shake, rus: see dracor.org), every play of it
 //   --dry      fetch and convert, report what would be saved, save nothing
 //   --replace  a play The Exegeezer already holds is made again and the old copy removed (otherwise it is skipped)
+//   --plain    leave out the characters: speeches stay unassigned paragraphs (otherwise each play's characters are made, as The
+//              Exegeezer's, and each speech paragraph is linked to its speaker, where the play's TEI names exactly one)
 // Refuses to touch a database that is not on this computer.
 import dotenv from 'dotenv';
 import { createServer } from 'vite';
@@ -31,7 +33,7 @@ const vite = await createServer({
 });
 try {
 	const load = (/** @type {string} */ p) => vite.ssrLoadModule(p);
-	const [{ db }, schema, texts, exegeezer, dracor, utilities, { englishFields }] =
+	const [{ db }, schema, texts, exegeezer, dracor, utilities, { englishFields }, playCast, dracorCast] =
 		await Promise.all([
 			load('/src/lib/server/db/index.js'),
 			load('/src/lib/server/db/schema.js'),
@@ -44,7 +46,9 @@ try {
 				load('/src/lib/utilities/typedSections.js'),
 				load('/src/lib/monocle/items.js')
 			]),
-			load('/src/lib/server/english.js')
+			load('/src/lib/server/english.js'),
+			load('/src/lib/server/playCast.js'),
+			load('/src/lib/server/sources/dracor-cast.js')
 		]);
 	const [{ cleanMarkdown }, { splitParagraphs }, { bundleDangling }, { toItems, withFrontmatter }] =
 		utilities;
@@ -67,6 +71,8 @@ try {
 	const failed = [];
 	for (const id of ids) {
 		const started = Date.now();
+		/** @type {string[]} */
+		let madeCharacters = [];
 		// a second between plays: DraCor publishes no rate limit, so none is tested
 		await new Promise((r) => setTimeout(r, 1000));
 		try {
@@ -86,6 +92,25 @@ try {
 			if (paragraphs.some((/** @type {any} */ p) => p.level > 0) && paragraphs[0].level === 0)
 				paragraphs = withFrontmatter(paragraphs);
 			paragraphs = bundleDangling(paragraphs);
+			// each speech paragraph is given its speaker (a character of The Exegeezer's), unless asked not to; if the speeches cannot
+			// be matched one to one with the TEI's, the play is deposited plain and says so
+			let voicing = '';
+			if (!flag('--plain')) {
+				const { characters, speakers } = await dracor.cast(id);
+				const ids = flag('--dry')
+					? new Map(characters.map((/** @type {any} */ c) => [c.id, crypto.randomUUID()]))
+					: await playCast.makeCast(db, exegeezerId, t.title, characters);
+				madeCharacters = [...ids.values()];
+				const voiced = dracorCast.voiceSpeeches(paragraphs, speakers, ids);
+				if (voiced) {
+					paragraphs = voiced.items;
+					voicing = `, ${characters.length} characters, ${voiced.voiced} of ${voiced.speeches} speeches voiced (${voiced.shared} shared by several)`;
+				} else {
+					if (!flag('--dry')) await playCast.dropUnused(db, madeCharacters);
+					madeCharacters = [];
+					voicing = ', speeches could not be matched to the TEI so left plain';
+				}
+			}
 			const items = toItems(
 				paragraphs.map((/** @type {any} */ p) => ({ ...p, id: crypto.randomUUID() }))
 			);
@@ -99,7 +124,7 @@ try {
 
 			if (flag('--dry')) {
 				console.log(
-					`${id} ${t.title}: ${items.length} items, ${(t.body.length / 1e6).toFixed(1)}M characters, author ${details.author ?? '(none)'}${held ? ', already held as ' + held.id : ''} (${seconds}s)`
+					`${id} ${t.title}: ${items.length} items, ${(t.body.length / 1e6).toFixed(1)}M characters, author ${details.author ?? '(none)'}${held ? ', already held as ' + held.id : ''}${voicing} (${seconds}s)`
 				);
 				done++;
 				continue;
@@ -115,20 +140,29 @@ try {
 				false
 			);
 			if (!created) throw new Error('refused as belonging to someone else');
+			// the whole cast appears in the play, those who speak a paragraph alone and those who do not
+			if (madeCharacters.length)
+				await db
+					.insert(schema.characterText)
+					.values(madeCharacters.map((characterId) => ({ characterId, textId: created.id })))
+					.onConflictDoNothing();
 			await db
 				.update(schema.text_)
 				.set({ productionStatus: 'published', publishedAt: new Date() })
 				.where(eq(schema.text_.id, created.id));
 			if (held) {
-				// the older copy goes, so The Exegeezer holds one
+				// the older copy goes, so The Exegeezer holds one, and its characters with it
+				const oldCast = await playCast.castOf(db, held.id);
 				await db
 					.delete(schema.text_)
 					.where(and(eq(schema.text_.id, held.id), eq(schema.text_.userId, exegeezerId)));
+				await playCast.dropUnused(db, oldCast);
 				console.log(`${id} removed the older copy ${held.id}`);
 			}
 			done++;
-			console.log(`${id} ${t.title}: saved ${items.length} items as ${created.id} (${seconds}s)`);
+			console.log(`${id} ${t.title}: saved ${items.length} items as ${created.id}${voicing} (${seconds}s)`);
 		} catch (e) {
+			if (madeCharacters.length) await playCast.dropUnused(db, madeCharacters).catch(() => {});
 			failed.push(id);
 			console.log(`${id} FAILED: ${e instanceof Error ? e.message : e}`);
 		}

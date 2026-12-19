@@ -135,7 +135,7 @@
 
     {#if view === 'linear'}
         <!-- Linear settings: the zoom (not while reading), a vertical slider (smallest at the bottom, a tick for every step) revealed by its icon -->
-        <div class="submenu flex w-full flex-col items-center gap-1 py-1">
+        <div class="{mode !== 'reading' || settings.tocOpen ? 'submenu' : ''} flex w-full flex-col items-center gap-1 py-1">
             {#if mode !== 'reading'}
             <button data-help-for="view-linear zoom" onclick={() => (settings.zoomOpen = !settings.zoomOpen)} aria-label="Zoom" aria-expanded={settings.zoomOpen} use:tip={'Zoom'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.zoomOpen ? 'bg-taupe3' : ''}"><Search /></button>
             {#if settings.zoomOpen}
@@ -146,7 +146,7 @@
             {/if}
             {/if}
             <!-- the table of contents, to the left of the text -->
-            <button data-help-for="view-linear table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
+            <button data-help-for="view-linear table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.tocOpen ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ListUl /></button>
         </div>
     {/if}
 
@@ -175,7 +175,7 @@
                 {/each}
             </div>
             <!-- the table of contents, to the left of the text (the same setting as the linear view's) -->
-            <button data-help-for="view-raw table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.tocOpen ? 'bg-taupe3' : ''}"><ListUl /></button>
+            <button data-help-for="view-raw table-of-contents" onclick={() => (settings.tocOpen = !settings.tocOpen)} data-toggle aria-label="Table of contents" aria-pressed={settings.tocOpen} use:tip={settings.tocOpen ? 'Hide the table of contents' : 'Show the table of contents'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.tocOpen ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ListUl /></button>
         </div>
     {/if}
 

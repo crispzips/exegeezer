@@ -11,14 +11,15 @@
     const { settings, appearance } = $derived(monocle);
 </script>
 
-<div class="submenu flex w-full flex-col items-center gap-1 py-1">
+<!-- closed, the button is a proud one; pressed, it opens a sunk gutter holding itself (pressed) and the controls -->
+<div class="{appearance.menuOpen ? 'submenu' : ''} flex w-full flex-col items-center gap-1 py-1">
     <button
         onclick={() => (appearance.menuOpen = !appearance.menuOpen)}
         data-help-for="text-appearance"
         aria-label="Text appearance"
         aria-expanded={appearance.menuOpen}
         use:tip={'Text appearance'}
-        class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe3 {appearance.menuOpen ? 'bg-taupe3' : ''}"
+        class="inline-flex items-center justify-center rounded-md p-1 text-dark {appearance.menuOpen ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"
     >
         <FontFamily />
     </button>

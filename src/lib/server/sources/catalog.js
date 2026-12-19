@@ -362,6 +362,23 @@ export const OPEN_SOURCES = [
 		structured: true
 	},
 	{
+		id: 'dracor',
+		size: 4_972,
+		years: [-450, 1950],
+		name: 'DraCor',
+		fullName: 'DraCor, the Drama Corpora Project',
+		kind: 'Plays in TEI, from antiquity to the twentieth century, in some twenty languages',
+		description:
+			'The Drama Corpora Project: about 5,000 plays in 25 corpora (French, German, English, Dutch, Russian, Spanish, Italian, Greek, Roman, Shakespeare, Ibsen and more), encoded in TEI. Search a title, author or corpus, or a play’s address (ger/lessing-nathan-der-weise). The search runs over a catalogue of DraCor’s own list of plays, and a play is read whole from DraCor’s public API, only when you import it. Acts and scenes become headings; the cast list is a section of its own; each speech is one paragraph, the speaker in bold, the lines of verse parted by “ / ”; stage directions are in italics. Notes are left out. Licences differ by corpus and by play (many are CC0; the French corpus is CC BY-NC-SA, the Shakespeare corpus CC BY-NC, the Greek and Roman ones share-alike; some state none), and each import carries the licence its own file gives.',
+		brief: 'About 5,000 plays in some twenty languages, in TEI; licences differ by corpus.',
+		searchHint: 'A title or author (nathan der weise, moliere), or a play’s address',
+		homepage: 'https://dracor.org/',
+		policy: { label: 'Licences differ by corpus and play (robots.txt allows all)', url: 'https://dracor.org/robots.txt' },
+		docs: 'https://dracor.org/api/v1/openapi.yaml',
+		structured: true,
+		byLanguage: true
+	},
+	{
 		id: 'hathitrust',
 		size: 5_948_376,
 		years: [1500, 1930],

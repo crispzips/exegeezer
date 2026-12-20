@@ -1,6 +1,6 @@
 <!-- The tabs of the search, admin and profile pages (Exegeezer, on the search page, is the logo): a sunken menu like the vertical one, laid flat. Each tab is an icon, with its name as the tooltip. -->
 <script>
-	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, Wind, Boxicons } from '@boxicons/svelte';
+	import { UserIdCard, Earth, Scroll, MessageBubbleCaptions, Feather, Hashtag, EnvelopeAlt, Hurricane, Gear, ChessPawn, Wind, Icon8Ball } from '@boxicons/svelte';
 	import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
 	import ExegeezerIcon from '#lib/components/icons/ExegeezerIcon.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
@@ -18,9 +18,12 @@
 		Circulation: Hurricane,
 		'Outside resources': Wind,
 		Exegeezer: LogoIcon,
-		Icons: Boxicons,
+		Icons: Icon8Ball,
 		Settings: Gear
 	});
+
+	/** the tabs whose icon is drawn in another style than Boxicons' outline */
+	const packs = /** @type {Record<string, string>} */ ({ Icons: 'filled' });
 
 	/**
 	 * `help` names, for each tab, the section of the documentation its tooltip links to.
@@ -46,7 +49,7 @@
 			onclick={() => onchoose(t)}
 			class="inline-flex items-center justify-center rounded-md p-1.5 text-dark {tab === t ? 'bg-taupe3' : ''}"
 		>
-			<Icon width={28} height={28} aria-hidden="true" />{#if counts[t]}<span data-keep class="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-on-accent">{counts[t]}</span>{/if}
+			<Icon pack={packs[t]} width={28} height={28} aria-hidden="true" />{#if counts[t]}<span data-keep class="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-on-accent">{counts[t]}</span>{/if}
 		</button>
 	{/each}
 </div>

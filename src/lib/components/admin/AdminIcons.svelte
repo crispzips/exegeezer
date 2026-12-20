@@ -1,14 +1,15 @@
 <script>
 	import { onMount } from 'svelte';
-	import Pager from '#lib/components/Pager.svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { wordsOf, expandable } from '#lib/boxiconWords.js';
 
 	/**
-	 * Every Boxicons icon the app has (the installed @boxicons/svelte), to be searched by name and shown in each style it comes in. Clicking one
-	 * copies how to use it. The list comes from the server (which reads the package); the icons themselves are loaded here only when this tab is opened.
+	 * A palette of icons to choose from: every Boxicons icon the app has (the installed @boxicons/svelte), and Tabler's and Lucide's (their packages' svg files),
+	 * searched by name, tag and meaning and shown in each style they come in. Clicking one copies how to name it. The lists come from the server; Boxicons'
+	 * components are loaded here when this tab is opened, but Tabler's and Lucide's drawings are fetched one at a time, only as they scroll into view.
+	 * @typedef {{ set: 'boxicons' | 'tabler' | 'lucide', name: string, packs: string[], tags?: string[] }} Icon
 	 */
-	/** @type {{ name: string, packs: string[] }[]} */
+	/** @type {Icon[]} */
 	let icons = $state([]);
 	/** @type {Record<string, any>} */
 	let components = $state({});
@@ -20,17 +21,23 @@
 	let query = $state('');
 	/** '' shows each icon in its outline (or, for a brand, its brand) style */
 	let style = $state('');
+	/** '' shows every set */
+	let library = $state('');
 	let size = $state(28);
-	let page = $state(0);
+	/** how many of the found icons are shown: more are added as the end of the list scrolls into view */
+	let count = $state(120);
 	let copied = $state('');
-	const PAGE = 240;
+	/** @type {HTMLElement | undefined} */
+	let end = $state();
 
 	onMount(async () => {
 		try {
-			const [res, all, keywords] = await Promise.all([fetch('/admin/icons'), import('@boxicons/svelte'), import('#lib/boxiconKeywords.json')]);
+			const [res, more, all, keywords] = await Promise.all([fetch('/admin/icons'), fetch('/admin/icons/sets'), import('@boxicons/svelte'), import('#lib/boxiconKeywords.json')]);
 			related = keywords.default;
-			if (!res.ok) throw new Error(`The list of icons could not be read (${res.status}).`);
-			icons = await res.json();
+			if (!res.ok || !more.ok) throw new Error(`The list of icons could not be read (${res.ok ? more.status : res.status}).`);
+			/** @type {{ name: string, packs: string[] }[]} */
+			const boxes = await res.json();
+			icons = [...boxes.map((i) => ({ set: /** @type {const} */ ('boxicons'), ...i })), ...(await more.json())];
 			components = all;
 		} catch (err) {
 			problem = err instanceof Error ? err.message : 'The icons could not be loaded.';
@@ -42,9 +49,9 @@
 	const starts = (/** @type {string} */ term, /** @type {string} */ part) => term.split(' ').some((t) => t.startsWith(part));
 	/**
 	 * How well an icon answers each word typed, summed: 4 for a word of its name that starts with it, 2.5 for a name that merely contains it, 2 for a keyword of one of its words
-	 * that starts with it, 1 for a synonym that does; 0 for none (then the icon is left out). Stopwords (left, circle...) have no keywords, but are still found by name.
+	 * that starts with it (or, for Tabler and Lucide, a tag of the icon that does), 1 for a synonym that does; 0 for none (then the icon is left out). Stopwords (left, circle...) have no keywords, but are still found by name.
 	 * A very short word is looked for in the name alone.
-	 * @param {{ name: string }} icon @param {string[]} parts
+	 * @param {Icon} icon @param {string[]} parts
 	 */
 	function score(icon, parts) {
 		const own = wordsOf(icon.name);
@@ -59,6 +66,7 @@
 					if (r.kw.some((k) => starts(k, part))) best = Math.max(best, 2);
 					else if (r.syn.some((k) => starts(k, part))) best = Math.max(best, 1);
 				}
+				if (icon.tags?.some((k) => starts(k.toLowerCase(), part))) best = Math.max(best, 2);
 			}
 			if (!best) return 0;
 			total += best;
@@ -67,7 +75,7 @@
 	}
 	const found = $derived.by(() => {
 		const parts = query.trim().toLowerCase().replace(/\s+/g, ' ').split(' ').filter(Boolean);
-		const ok = icons.filter((i) => !style || i.packs.includes(style));
+		const ok = icons.filter((i) => (!library || i.set === library) && (!style || i.packs.includes(style)));
 		if (!parts.length) return ok;
 		return ok
 			.map((i) => ({ i, s: score(i, parts) }))
@@ -75,18 +83,37 @@
 			.sort((a, b) => b.s - a.s)
 			.map((x) => x.i);
 	});
-	const shown = $derived(found.slice(page * PAGE, (page + 1) * PAGE));
+	const shown = $derived(found.slice(0, count));
+	// a new search starts from the top again; the end of the list scrolling into view adds more
+	$effect(() => {
+		query; style; library;
+		count = 120;
+	});
+	$effect(() => {
+		if (!end) return;
+		const watcher = new IntersectionObserver((seen) => {
+			if (seen.some((s) => s.isIntersecting)) count += 120;
+		}, { rootMargin: '600px' });
+		watcher.observe(end);
+		return () => watcher.disconnect();
+	});
 	/** the style an icon is drawn in */
-	const packOf = (/** @type {{ packs: string[] }} */ i) => (style && i.packs.includes(style) ? style : i.packs.includes('basic') ? 'basic' : i.packs[0]);
+	const packOf = (/** @type {Icon} */ i) => (style && i.packs.includes(style) ? style : i.packs.includes('basic') ? 'basic' : i.packs[0]);
 
-	/** the shorthand for an icon, to name it in chat: `bx-` and the name in kebab case (`bx-book-open` is BookOpen) */
-	const nickname = (/** @type {string} */ name) => `bx-${name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()}`;
+	const PREFIX = { boxicons: 'bx', tabler: 'tb', lucide: 'lu' };
+	/** the shorthand for an icon, to name it in chat: its set's prefix (`bx-` Boxicons, `tb-` Tabler, `lu-` Lucide) and the name in kebab case (`bx-book-open` is BookOpen) */
+	const nickname = (/** @type {Icon} */ i) => `${PREFIX[i.set]}-${i.name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()}`;
+	/** an icon's identity, for keying: names repeat across sets */
+	const idOf = (/** @type {Icon} */ i) => `${i.set}:${i.name}`;
+	/** where a Tabler or Lucide drawing is fetched from, in the style being shown */
+	const drawing = (/** @type {Icon} */ i) => `/admin/icons/svg/${i.set}/${i.name}?pack=${packOf(i) === 'filled' ? 'filled' : 'basic'}`;
 
-	async function copy(/** @type {string} */ name) {
+	async function copy(/** @type {Icon} */ i) {
+		const id = idOf(i);
 		try {
-			await navigator.clipboard.writeText(nickname(name));
-			copied = name;
-			setTimeout(() => (copied === name ? (copied = '') : null), 1500);
+			await navigator.clipboard.writeText(nickname(i));
+			copied = id;
+			setTimeout(() => (copied === id ? (copied = '') : null), 1500);
 		} catch {
 			copied = '';
 		}
@@ -100,6 +127,14 @@
 {:else}
 	<div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
 		<input type="search" bind:value={query} aria-label="Search icons by name or meaning" placeholder="Search icons by name or meaning…" class="basis-full rounded-md px-2 py-1" />
+		<label class="flex items-center gap-2"><span class="text-grey3">Set</span>
+			<select bind:value={library} class="rounded-md px-2 py-1">
+				<option value="">All sets</option>
+				<option value="boxicons">Boxicons</option>
+				<option value="tabler">Tabler</option>
+				<option value="lucide">Lucide</option>
+			</select>
+		</label>
 		<label class="flex items-center gap-2"><span class="text-grey3">Style</span>
 			<select bind:value={style} class="rounded-md px-2 py-1">
 				<option value="">Outline (and brands)</option>
@@ -114,18 +149,18 @@
 			</select>
 		</label>
 	</div>
-	<p class="mb-2 text-xs text-grey3" role="status">{query.trim() || style ? `${found.length} of ${icons.length}` : icons.length} icons. Click one to copy its shorthand (bx-, then its name).</p>
+	<p class="mb-2 text-xs text-grey3" role="status">{query.trim() || style || library ? `${found.length} of ${icons.length}` : icons.length} icons. Click one to copy its shorthand (bx- Boxicons, tb- Tabler, lu- Lucide, then its name).</p>
 	<ul class="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
-		{#each shown as i (i.name)}
-			{@const Icon = components[i.name]}
+		{#each shown as i (idOf(i))}
+			{@const Icon = i.set === 'boxicons' ? components[i.name] : undefined}
 			<li>
-				<button type="button" onclick={() => copy(i.name)} use:tip={`${i.name} (${i.packs.join(', ')})`} data-tip-place="below" class="flex h-full w-full flex-col items-center gap-1.5 rounded-md border border-taupe3 px-1 py-2 text-dark hover:bg-taupe2">
-					<span class="flex h-16 items-center justify-center">{#if Icon}<Icon pack={packOf(i)} width={size} height={size} aria-hidden="true" />{/if}</span>
-					<span class="w-full truncate text-center text-xs {copied === i.name ? 'font-semibold' : 'text-grey3'}">{copied === i.name ? 'Copied' : nickname(i.name)}</span>
+				<button type="button" onclick={() => copy(i)} use:tip={`${i.name} (${i.set}: ${i.packs.join(', ')})`} data-tip-place="below" class="flex h-full w-full flex-col items-center gap-1.5 rounded-md border border-taupe3 px-1 py-2 text-dark hover:bg-taupe2">
+					<span class="flex h-16 items-center justify-center">{#if Icon}<Icon pack={packOf(i)} width={size} height={size} aria-hidden="true" />{:else if i.set !== 'boxicons'}<span aria-hidden="true" class="inline-block bg-current" style="width:{size}px;height:{size}px;-webkit-mask:url({drawing(i)}) center/contain no-repeat;mask:url({drawing(i)}) center/contain no-repeat"></span>{/if}</span>
+					<span class="w-full truncate text-center text-xs {copied === idOf(i) ? 'font-semibold' : 'text-grey3'}">{copied === idOf(i) ? 'Copied' : nickname(i)}</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
-	<Pager total={found.length} size={PAGE} bind:page resetKey={query + style} />
+	{#if shown.length < found.length}<div bind:this={end} class="h-8" aria-hidden="true"></div>{/if}
 	{#if !found.length}<p class="px-1 py-3 text-sm text-grey3">We are sorry: no icons match.</p>{/if}
 {/if}

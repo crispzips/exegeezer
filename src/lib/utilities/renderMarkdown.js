@@ -13,6 +13,7 @@ import diff from 'highlight.js/lib/languages/diff';
 import markdown from 'highlight.js/lib/languages/markdown';
 import sql from 'highlight.js/lib/languages/sql';
 import ini from 'highlight.js/lib/languages/ini';
+import markdownMath from '#lib/utilities/markdownMath.js';
 import { emphasis } from '#lib/emphasis.svelte.js';
 
 /** A reference definition line: "[image1]: <https://example.com/a.png>" or a footnote "[^1]: Note text" */
@@ -64,12 +65,12 @@ function highlight(code, lang) {
 }
 
 /**
- * Markdown-it with footnotes. Raw HTML in the text is shown as text, never run, and
+ * Markdown-it with footnotes and mathematics (TeX, typeset by KaTeX: see markdownMath). Raw HTML in the text is shown as text, never run, and
  * markdown-it itself refuses `javascript:`-style link targets.
  * Footnote numbers follow the whole document, not the single paragraph being rendered
  * (see definitionsOf),
  */
-const md = new MarkdownIt({ html: false, linkify: false, highlight }).use(footnote);
+const md = new MarkdownIt({ html: false, linkify: false, highlight }).use(footnote).use(markdownMath);
 
 // Footnote caption and list number: the document-wide number for the note's label
 // (inline notes, which have no label, fall back to the paragraph's own numbering)

@@ -8,7 +8,7 @@
 	import { buildSections, ancestorsOf, countParagraphs } from '#lib/utilities/buildSections.js';
 	import { sectionColor } from '#lib/utilities/sectionColor.js';
 	import FootnoteTip from '#lib/components/FootnoteTip.svelte';
-	import { definitionsOf, emphasizeFirst, plainFirst, renderFootnoteMarks } from '#lib/utilities/renderMarkdown.js';
+	import { definitionsOf, emphasizeFirst, isDefinition, plainFirst, renderFootnoteMarks, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
 	import DropTip from '#lib/components/DropTip.svelte';
 	import { DragDrop } from '#lib/utilities/dragDrop.svelte.js';
 	import { GapHover } from '#lib/utilities/gapHover.svelte.js';
@@ -72,7 +72,7 @@
 	 * zoomed all the way out, and the bubbles drop their contents and show only their section's
 	 * colour.
 	 */
-	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, split = undefined, onsplit = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined } = $props();
+	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, split = undefined, onsplit = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined, markdown = false } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -1254,7 +1254,11 @@
 								{/if}
 							{/if}
 						{:else}
+							{#if markdown && !onedit && !isDefinition(p.node.paragraph.text)}
+								<div class="md">{@html emphasizeFirst(renderMarkdown(p.node.paragraph.text, defs, pid))}</div>
+							{:else}
 							<p class="md whitespace-pre-wrap">{#if notes.get(pid)}{@html onedit ? notes.get(pid) : emphasizeFirst(notes.get(pid) ?? '')}{:else if onedit}{p.node.paragraph.text}{:else}{@html plainFirst(p.node.paragraph.text)}{/if}</p>
+							{/if}
 						{/if}
 						{#if !exploded && inlineEditId !== pid}
 							<!-- the bubble's menu: top right, shown on hover, a vertical stack of buttons -->
@@ -1454,7 +1458,11 @@
 			{#if current.title}<h2 class="mb-1 text-center text-xl font-semibold">{current.title}</h2>{/if}
 			{#if current.description}<p class="mb-4 text-center text-sm text-grey3 italic">{current.description}</p>{/if}
 			<div bind:this={textBox} onscroll={measureMore} class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+				{#if markdown && !isDefinition(current.text)}
+					<div class="md para-text text-xl leading-relaxed">{@html emphasizeFirst(renderMarkdown(current.text, defs, current.id))}</div>
+				{:else}
 				<p class="md para-text whitespace-pre-wrap text-xl leading-relaxed">{#if notes.get(current.id)}{@html emphasizeFirst(notes.get(current.id) ?? '')}{:else}{@html plainFirst(current.text)}{/if}</p>
+				{/if}
 			</div>
 			{#if more}
 				<div class="pointer-events-none -mt-8 h-8 shrink-0 bg-gradient-to-t from-[color-mix(in_srgb,var(--c)_10%,var(--color-taupe1))] to-transparent text-center text-xl leading-8 text-grey2" aria-hidden="true">…</div>

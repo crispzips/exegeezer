@@ -7,6 +7,7 @@
 	import MenuTip from '#lib/components/MenuTip.svelte';
 	import ShareAlikeDialog from '#lib/components/ShareAlikeDialog.svelte';
 	import "../app.css";
+	import "katex/dist/katex.min.css";
 	let { children, data } = $props();
 </script>
 

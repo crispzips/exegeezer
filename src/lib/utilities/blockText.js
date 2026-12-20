@@ -4,7 +4,7 @@ export const BLOCKS = '.md, [data-para] p, [data-node] p, p.para-text';
 /** A block's text, and a way to turn places in it back into a range. @param {Element} block */
 export function readBlock(block) {
 	const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
-		acceptNode: (n) => (n.parentElement?.closest('code, pre, button, sup, .footnote-ref, .katex') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+		acceptNode: (n) => (n.parentElement?.closest('code, pre, button, sup, .footnote-ref, .katex, math') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
 	});
 	/** @type {{ node: Node, at: number }[]} */
 	const nodes = [];

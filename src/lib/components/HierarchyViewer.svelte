@@ -16,7 +16,7 @@
 	import { dropAllowed } from '#lib/utilities/editText.js';
 	import { allRows, moveAlong, moveOut, moveAcross, topmostInView } from '#lib/utilities/readerNav.js';
 	import FootnoteTip from '#lib/components/FootnoteTip.svelte';
-	import { definitionsOf, emphasizeFirst, plainFirst, renderFootnoteMarks } from '#lib/utilities/renderMarkdown.js';
+	import { definitionsOf, emphasizeFirst, isDefinition, plainFirst, renderFootnoteMarks, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
 	import CommentBubble from '#lib/components/CommentBubble.svelte';
 	import { rowHeights } from '#lib/utilities/rowHeights.js';
 	import { useCommentEditor } from '#lib/utilities/commentEditor.svelte.js';
@@ -66,7 +66,7 @@
 	 * bubbles (a violet line) to move them there, or onto the first or second half of a
 	 * bubble of the same kind to prepend or append (merge) it. A section drags with its contents.
 	 */
-	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined, split = undefined, onsplit = undefined } = $props();
+	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined, split = undefined, onsplit = undefined, markdown = false } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -770,7 +770,11 @@
 			<p data-split-text class="para-text flex-1 whitespace-pre-wrap select-none">{node.paragraph.text.slice(0, split.at ?? 0)}{#if split.at !== null}<span data-split-caret aria-hidden="true" class="split-caret"></span>{/if}{node.paragraph.text.slice(split.at ?? 0)}</p>
 		{:else}
 			{@const withNotes = node.paragraph.text ? renderFootnoteMarks(node.paragraph.text, defs, node.paragraph.id) : null}
+			{#if markdown && !ondelete && node.paragraph.text && !isDefinition(node.paragraph.text)}
+				<div class="md para-text min-w-0 flex-1">{@html emphasizeFirst(renderMarkdown(node.paragraph.text, defs, node.paragraph.id))}</div>
+			{:else}
 			<p class="md para-text flex-1 whitespace-pre-wrap">{#if withNotes}{@html ondelete ? withNotes : emphasizeFirst(withNotes)}{:else if node.paragraph.text}{#if ondelete}{node.paragraph.text}{:else}{@html plainFirst(node.paragraph.text)}{/if}{:else}<span class="italic text-grey3">empty paragraph</span>{/if}</p>
+			{/if}
 		{/if}
 	</div>
 	{#if oncomment}{@render commentButton(node.paragraph.id, 'Comment on this paragraph', stacked ? 'right-0' : '-right-2')}{/if}

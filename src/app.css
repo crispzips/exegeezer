@@ -655,3 +655,7 @@ input[type='range'].form-range::-moz-range-thumb {
 	text-decoration: underline wavy;
 }
 
+
+/* Mathematics (KaTeX): a displayed formula scrolls sideways rather than breaking the layout */
+.math-block { overflow-x: auto; overflow-y: hidden; }
+.md .katex-display { margin: 0.5em 0; }

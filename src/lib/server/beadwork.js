@@ -11,6 +11,7 @@ import { isLock, unlockedFor, wouldLoop } from '#lib/locks.js';
 import { unshrouded } from '#lib/fog.js';
 import { isLocked, lockedMessage } from '#lib/textStatus.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
+import { PARAGRAPH_CONSENT_MESSAGE, PARAGRAPH_LOCKED_MESSAGE, assignWriter, lockedAgainst, needConsentToDelete } from '#lib/server/paragraphs.js';
 
 /**
  * Beadwork, a non-linear text (see db/schema.js and tiling.js). The rules kept here:
@@ -352,6 +353,7 @@ export async function addBead(textId, locals, { q, r, textId: bubbled, from }) {
 			const details = source ? withDetails(row.importedDetails, source.details) : null;
 			if (details) await tx.update(text_).set({ importedDetails: details }).where(eq(text_.id, textId));
 			await tx.insert(textItem).values({ textId, position: next, paragraphId: para.id });
+			await assignWriter(tx, uid, textId, [para.id]);
 			await tx.insert(bead).values({ textId, q: x, r: y, paragraphId: para.id });
 		}
 	});
@@ -379,7 +381,7 @@ export function moveBead(textId, locals, beadId, { q, r }) {
  * @param {string} textId @param {App.Locals} locals @param {string} beadId @param {Record<string, unknown>} next
  */
 export function editBead(textId, locals, beadId, next) {
-	return changing(textId, locals, async (tx) => {
+	return changing(textId, locals, async (tx, _row, uid) => {
 		const had = await beadOn(tx, textId, beadId);
 		if (!had?.paragraphId) return refuse(404, NO_BEAD);
 		/** @type {{ body?: string, title?: string | null, description?: string | null }} */
@@ -397,6 +399,7 @@ export function editBead(textId, locals, beadId, next) {
 			else set[column] = words || null;
 		}
 		if (!Object.keys(set).length) return;
+		if ((await lockedAgainst(tx, uid, [had.paragraphId])).length) return refuse(409, PARAGRAPH_LOCKED_MESSAGE);
 		// words that a text whose words can't change has taken up stay as they are
 		const [fast] = await tx
 			.select({ id: text_.id })
@@ -487,9 +490,13 @@ export async function revertProgress(textId, locals) {
 /** Remove a bead, with its linkages; a paragraph bead's words go too, unless another text uses them.
  * @param {string} textId @param {App.Locals} locals @param {string} beadId */
 export function removeBead(textId, locals, beadId) {
-	return changing(textId, locals, async (tx) => {
+	return changing(textId, locals, async (tx, _row, uid) => {
 		const had = await beadOn(tx, textId, beadId);
 		if (!had) return refuse(404, NO_BEAD);
+		if (had.paragraphId) {
+			if ((await lockedAgainst(tx, uid, [had.paragraphId])).length) return refuse(409, PARAGRAPH_LOCKED_MESSAGE);
+			if ((await needConsentToDelete(tx, uid, textId, [had.paragraphId])).length) return refuse(409, PARAGRAPH_CONSENT_MESSAGE);
+		}
 		await tx.delete(bead).where(eq(bead.id, beadId));
 		if (!had.paragraphId) return;
 		const here = eq(textItem.textId, textId);

@@ -4,13 +4,14 @@
 <script>
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { X, ChevronsDownUp, ChevronsUpDown } from '@boxicons/svelte';
+	import { X, ArrowInDownRightSquare, Cut, ChevronsDownUp, ChevronsUpDown, Lock, LockOpen, TrashX } from '@boxicons/svelte';
 	import { tip, menuTip } from '#lib/utilities/menuTip.svelte.js';
 	import { DRAW, FITTED, foldKeys, treeOf } from '#lib/utilities/treeLayouts.js';
 	import { definitionsOf, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
 	import { findPosition, indexInfo } from '#lib/utilities/editText.js';
 	import { LIMITS } from '#lib/limits.js';
 	import TreeField from '#lib/components/TreeField.svelte';
+	import DistillateList from '#lib/components/DistillateList.svelte';
 
 	/**
 	 * @type {{
@@ -25,12 +26,32 @@
 	 *   onedit?: (edit: { id: string, text?: string, title?: string, description?: string }) => void,
 	 *   onrename?: (change: { id: string, title: string }) => void,
 	 *   onmove?: (id: string, position: number) => void,
-	 *   previewing?: string
+	 *   previewing?: string,
+	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section' }) => void,
+	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
+	 *   lock?: import('#lib/monocle/paragraphLocks.svelte.js').ParagraphLocks,
+	 *   textId?: string | null,
+	 *   commentary?: boolean,
+	 *   canDistill?: boolean,
+	 *   ready?: () => Promise<unknown>,
+	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
+	 *   onsplit?: (split: { id: string, at: number }) => void
 	 * }}
 	 * `previewing` is the id of the text when it is only being previewed (see textStatus.js): a preview without sections, or with just one, first shows every paragraph. `editing` (writing mode): sections are selectable too, and the viewer edits what is selected. `list` is the whole
 	 * text (front and back matter included), which the position indices count in.
 	 */
-	let { paragraphs, title, layout, markdown = false, onfocusitem, empty = '', editing = false, list = paragraphs, onedit, onrename, onmove, previewing = '' } = $props();
+	let { paragraphs, title, layout, markdown = false, onfocusitem, empty = '', editing = false, list = paragraphs, onedit, onrename, onmove, previewing = '', ondelete = undefined, onexpand = undefined, lock = undefined, split = undefined, onsplit = undefined, textId = null, commentary = false, canDistill = false, ready = undefined } = $props();
+	// a split being chosen is given up when the paragraph it is for is no longer the one shown alone
+	$effect(() => {
+		if (split?.id && single?.id !== split.id) split.cancel();
+	});
+	/** a control button under the close button, as the paragraph bubbles' menus have them */
+	const control = 'inline-flex items-center justify-center rounded-md p-0.5 text-dark hover:bg-taupe2';
+	/** @param {MouseEvent} e @param {string} id */
+	function expand(e, id) {
+		const from = (e.currentTarget instanceof HTMLElement ? e.currentTarget.closest('aside')?.querySelector('section') : null)?.getBoundingClientRect() ?? new DOMRect();
+		onexpand?.({ id, kind: 'paragraph', from });
+	}
 
 	let width = $state(0);
 	let height = $state(0);
@@ -48,6 +69,8 @@
 	const isSection = (/** @type {{ level?: number }} */ p) => (p.level ?? 0) > 0;
 	/** the selected paragraphs (and sections, while writing), in the text's order */
 	const chosen = $derived(paragraphs.filter((p) => selected.has(p.id) && (editing || !isSection(p))));
+	/** the one paragraph the controls under the close button are for: they show while writing with just one paragraph selected */
+	const single = $derived(editing && chosen.length === 1 && !isSection(chosen[0]) ? chosen[0] : null);
 	// sections are selected only for writing: leaving writing mode lets them go
 	$effect(() => {
 		if (editing) return;
@@ -174,7 +197,27 @@
 		<!-- the paragraph viewer: slides out while any paragraph is selected, holding only their words -->
 		<aside aria-label={editing ? 'Editing the selection' : 'Selected paragraphs'} aria-hidden={!chosen.length} class="relative h-full shrink-0 overflow-x-hidden overflow-y-auto border-taupe3 transition-[width] duration-300 ease-out {chosen.length ? 'w-1/4 border-l' : 'w-0'}">
 			{#if chosen.length}
-				<button onclick={() => selected.clear()} data-symbolism-keep aria-label={editing ? 'Let go of everything selected' : 'Let go of every paragraph'} use:tip={editing ? 'Let go of everything selected' : 'Let go of every paragraph'} class="sticky top-1 float-right mr-1 inline-flex items-center justify-center rounded-md p-0.5 text-dark hover:bg-taupe2"><X width={18} height={18} /></button>
+				<!-- the close button, and under it (writing, one paragraph selected) the same controls as the paragraph bubbles' menus -->
+				<div class="sticky top-1 z-10 float-right mr-1 flex flex-col items-center gap-1">
+					<button onclick={() => selected.clear()} data-symbolism-keep aria-label={editing ? 'Let go of everything selected' : 'Let go of every paragraph'} use:tip={editing ? 'Let go of everything selected' : 'Let go of every paragraph'} class="inline-flex items-center justify-center rounded-md p-0.5 text-dark hover:bg-taupe2"><X width={18} height={18} /></button>
+					{#if single}
+						{#if onexpand}
+							<button type="button" aria-label="Expand paragraph" use:tip={'Expand'} onclick={(e) => expand(e, single.id)} class={control}><ArrowInDownRightSquare width={18} height={18} /></button>
+						{/if}
+						{#if split && onsplit && !split.is(single.id)}
+							<button type="button" aria-label="Split paragraph" use:tip={'Split'} onclick={() => split.start(single.id, single.text)} class={control}><Cut width={18} height={18} /></button>
+						{/if}
+						{#if ondelete}
+							<button type="button" aria-label="Delete paragraph" use:tip={'Delete'} onclick={() => ondelete({ id: single.id, kind: 'paragraph' })} class="{control} text-red!"><TrashX width={18} height={18} /></button>
+						{/if}
+						{#if lock}
+							{@const locked = lock.is(single.id)}
+							<button type="button" aria-label={locked ? 'Unlock paragraph' : 'Lock paragraph'} aria-pressed={locked} use:tip={locked ? 'Unlock' : 'Lock'} onclick={() => lock.toggle(single.id)} class={control}>
+								{#if locked}<Lock width={18} height={18} />{:else}<LockOpen width={18} height={18} />{/if}
+							</button>
+						{/if}
+					{/if}
+				</div>
 				<div class="flex flex-col gap-6 px-5 py-6">
 					{#each chosen as p (p.id)}
 						<section aria-label={isSection(p) ? 'Section' : 'Paragraph'}>
@@ -191,6 +234,25 @@
 								<div class="flex flex-col gap-3">
 									{#if isSection(p)}
 										<TreeField label="Title" value={info?.title ?? ''} placeholder="Untitled section" maxlength={LIMITS.section - 7} size="text-base font-semibold" onsave={(v) => onrename?.({ id: p.id, title: v })} />
+									{:else if split?.is(p.id)}
+										<!-- choosing where to cut: the plain words with the flashing cursor (a click or the arrow keys place it) -->
+										<div class="flex flex-col gap-1">
+											<span class="text-xs text-grey3">Body</span>
+											<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+											<div onclick={(e) => split.click(e)} class="cursor-text rounded-md px-1.5 py-1 para-text">
+												<p data-split-text class="whitespace-pre-wrap select-none">{p.text.slice(0, split.at ?? 0)}{#if split.at !== null}<span data-split-caret aria-hidden="true" class="split-caret"></span>{/if}{p.text.slice(split.at ?? 0)}</p>
+											</div>
+											<div class="flex items-center gap-2">
+												{#if split.at === null}
+													<button type="button" disabled aria-disabled="true" class="rounded-md bg-accent px-2 py-0.5 text-xs whitespace-nowrap text-on-accent opacity-50">Select breakpoint</button>
+												{:else}
+													<button type="button" disabled={!split.ok} onclick={() => { const at = split.at; const id = p.id; split.cancel(); if (at !== null) onsplit?.({ id, at }); }} class="rounded-md bg-accent px-2 py-0.5 text-xs whitespace-nowrap text-on-accent hover:bg-accent/75 disabled:opacity-50 disabled:hover:bg-accent">Split here</button>
+												{/if}
+												<button type="button" onclick={() => split.cancel()} class="rounded-md px-2 py-0.5 text-xs hover:bg-taupe2">Cancel</button>
+											</div>
+										</div>
+										<TreeField label="Title" value={p.title ?? ''} maxlength={LIMITS.paragraphTitle} onsave={(v) => onedit?.({ id: p.id, title: v.trim() })} />
+										<TreeField label="Description" value={p.description ?? ''} multiline maxlength={LIMITS.paragraphDescription} onsave={(v) => onedit?.({ id: p.id, description: v })} />
 									{:else}
 										<TreeField label="Body" value={p.text} oneLine maxlength={LIMITS.paragraph} placeholder="(blank)" size="para-text" onsave={(v) => onedit?.({ id: p.id, text: v })}>
 											{#snippet shown()}
@@ -205,6 +267,8 @@
 										<TreeField label="Title" value={p.title ?? ''} maxlength={LIMITS.paragraphTitle} onsave={(v) => onedit?.({ id: p.id, title: v.trim() })} />
 										<TreeField label="Description" value={p.description ?? ''} multiline maxlength={LIMITS.paragraphDescription} onsave={(v) => onedit?.({ id: p.id, description: v })} />
 									{/if}
+									<!-- the item's distillates (its essence in a sentence), saved at once -->
+									<DistillateList {textId} itemId={p.id} kind={isSection(p) ? 'section' : 'paragraph'} {commentary} {canDistill} {ready} />
 									<div role="group" aria-label="Position" class="grid grid-cols-2 gap-x-3 gap-y-2">
 										{#each INDICES[isSection(p) ? 'section' : 'paragraph'] as [field, name] (field)}
 											<TreeField label={name} value={String(info?.[field] ?? '')} placeholder="–" inputmode={field === 'hierarchicalIndex' ? 'decimal' : 'numeric'} error={badIndex[p.id + field]} onsave={(v) => reindex(p.id, field, v)} />

@@ -16,6 +16,7 @@ import { raiseVersion, raiseVersionsUsing } from '#lib/server/versions.js';
 import { applyChanges } from '#lib/utilities/itemChanges.js';
 import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
+import { PARAGRAPH_CONSENT_MESSAGE, assignWriter, locksOf, lockedAgainst, needConsentToDelete } from '#lib/server/paragraphs.js';
 import { destroyText } from '#lib/server/repression.js';
 import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
@@ -177,7 +178,7 @@ export async function listTexts(locals) {
  * only its public comments.
  * @param {string} id
  * @param {App.Locals} locals
- * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], characters: { id: string, name: string, story: string | null, speeches: number }[], tessellation: string | null, fog: string, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
+ * @returns {Promise<{ id: string, version: number, title: string, rallyStyle: string | null, publicized: boolean, access: 'author' | 'editor' | 'reader', canEdit: boolean, canComment: boolean, type: string, productionStatus: string, visibility: string, repressible: boolean, held: boolean, locks: { id: string, mine: boolean }[], lockedIds: string[], authors: string[], importedDetails: Record<string, string>[], items: Item[], characters: { id: string, name: string, story: string | null, speeches: number }[], tessellation: string | null, fog: string, beads: import('#lib/server/beadwork.js').Bead[], linkages: import('#lib/server/beadwork.js').Linkage[], regions: import('#lib/server/beadwork.js').Region[] } | null>}
  * (a beadwork has beads, linkages and regions, and no items)
  */
 export async function loadText(id, locals) {
@@ -225,6 +226,8 @@ export async function loadText(id, locals) {
 		repressible: ((author || editor) && (isPermanent(row) || held)) || (author && co) || !!left,
 		// it can't be deleted: a bead stands for it, or for a commentary on it
 		held,
+		// the paragraphs of the text that are locked (see paragraphs.js), and which of them the requester may unlock
+		locks: await locksOf(id, owner(locals)),
 		lockedIds: row.type === 'commentary' ? [...(await lockedParagraphs(db, id))] : [],
 		authors: await authorNames(id),
 		importedDetails: /** @type {Record<string, string>[]} */ (row.importedDetails ?? []),
@@ -427,6 +430,8 @@ async function writeItems(tx, id, items, uid) {
 	for (let k = 0; k < arranged.length; k += CHUNK) await tx.insert(textItem).values(arranged.slice(k, k + CHUNK));
 	await raiseVersionsUsing(tx, textItem.paragraphId, edited.paragraphs, id);
 	await raiseVersionsUsing(tx, textItem.sectionId, edited.sections, id);
+	// whoever writes a paragraph is assigned to it (content linked from another text is assigned already)
+	await assignWriter(tx, uid, id, paragraphs.filter((p) => !hadParagraphs.has(p.id)).map((p) => p.id));
 
 	// drop content this text used that no text uses now
 	const nowP = new Set(paragraphs.map((p) => p.id));
@@ -587,7 +592,7 @@ export async function sweepPreImports(hours = 12) {
  * @param {{ base: number, save: string, changes: import('#lib/utilities/itemChanges.js').Changes }} request the version
  * the changes were made against, an id for this save (the same if it is sent again), and the changes
  * @param {Record<string, string>[]} [addDetails] imported details to add to the text's own (an import into an existing text)
- * @returns {Promise<{ version: number } | { problem: string } | false | 'locked' | 'sealed' | 'memory' | 'foreign' | 'stale'>} the
+ * @returns {Promise<{ version: number } | { problem: string, consent?: string[] } | false | 'locked' | 'sealed' | 'memory' | 'paragraph' | 'foreign' | 'stale'>} the
  * text's version once saved; why the changes can't be saved; false when the text does not exist or is not the
  * requester's to edit; 'stale' when the text has changed since the version the changes were made against
  */
@@ -616,6 +621,17 @@ export async function saveText(id, locals, { base, save, changes }, addDetails =
 			const same = (/** @type {Item} */ a, /** @type {Item | undefined} */ b) => !!b && a.text === b.text && (a.title ?? '') === (b.title ?? '') && (a.description ?? '') === (b.description ?? '');
 			if (!had.every((i) => !locked.has(i.id) || same(i, next.get(i.id)))) return 'memory';
 		}
+		// a locked paragraph is changed or taken out only by those it is assigned to; one with several authors is deleted
+		// only with their consent
+		const nextById = new Map(items.map((i) => [i.id, i]));
+		const touched = had.filter((i) => i.level === 0).filter((i) => {
+			const n = nextById.get(i.id);
+			return !n || n.text !== i.text || (n.title ?? '') !== (i.title ?? '') || (n.description ?? '') !== (i.description ?? '');
+		}).map((i) => i.id);
+		if ((await lockedAgainst(tx, uid, touched)).length) return 'paragraph';
+		const taken = touched.filter((pid) => !nextById.has(pid));
+		const unconsented = await needConsentToDelete(tx, uid, id, taken);
+		if (unconsented.length) return { problem: PARAGRAPH_CONSENT_MESSAGE, consent: unconsented };
 		const version = await writeItems(tx, id, items, uid);
 		if (version === null) return 'foreign';
 		const details = withDetails(row.importedDetails, addDetails);

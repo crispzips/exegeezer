@@ -4,7 +4,7 @@
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ChevronsUp, Cog, Cut, Fullscreen, Minus, PencilEditCircle, Plus, QuoteRightAlt, TrashX } from '@boxicons/svelte';
+	import { ChevronsUp, Cog, Cut, Fullscreen, Lock, LockOpen, Minus, PencilEditCircle, Plus, QuoteRightAlt, TrashX } from '@boxicons/svelte';
 	import { buildSections, ancestorsOf, countParagraphs } from '#lib/utilities/buildSections.js';
 	import { sectionColor } from '#lib/utilities/sectionColor.js';
 	import FootnoteTip from '#lib/components/FootnoteTip.svelte';
@@ -36,6 +36,7 @@
 	 *   onadd?: (req: { targetId: string, place: 'before' | 'after' | 'inside', kind: 'paragraph' | 'section', auto?: boolean, level?: number }) => string | void,
 	 *   onleave?: (id: string, changed: boolean) => void,
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
+	 *   lock?: import('#lib/monocle/paragraphLocks.svelte.js').ParagraphLocks,
 	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
 	 *   onsplit?: (split: { id: string, at: number }) => void,
 	 *   onedit?: (edit: { id: string, text: string, title: string, description: string }) => void,
@@ -72,7 +73,7 @@
 	 * zoomed all the way out, and the bubbles drop their contents and show only their section's
 	 * colour.
 	 */
-	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, split = undefined, onsplit = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined, markdown = false } = $props();
+	let { paragraphs, onrename = undefined, focusId = null, onfocusitem = undefined, empty = 'No text yet.', exploded = false, onmove = undefined, onadd = undefined, onnewitem = undefined, onedit = undefined, onwrite = undefined, onleave = undefined, ondelete = undefined, split = undefined, onsplit = undefined, lock = undefined, placing = false, cursor = $bindable(null), comments = undefined, oncomment = undefined, picked = undefined, markdown = false } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -1171,13 +1172,13 @@
 							<!-- the bubble's menu: top right, shown on hover, a vertical stack: the settings cog, then the trash (commenting: the comment button) -->
 							<div class="absolute top-[12%] right-[12%] z-10 flex flex-col gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
 								{#if oncomment}
-									<button type="button" aria-label="Comment on this section" use:tip={'Comment on this section'} onclick={(e) => { e.stopPropagation(); oncomment(node.id); }} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><QuoteRightAlt width={18} height={18} /></button>
+									<button type="button" aria-label="Comment on this section" use:tip={'Comment on this section'} onclick={(e) => { e.stopPropagation(); oncomment(node.id); }} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><QuoteRightAlt width={18} height={18} /></button>
 								{/if}
 								{#if onrename}
-									<button type="button" aria-label="Section settings" use:tip={'Settings'} draggable="false" onclick={(e) => { e.stopPropagation(); openSectionSettings(node.id); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><Cog width={18} height={18} /></button>
+									<button type="button" aria-label="Section settings" use:tip={'Settings'} draggable="false" onclick={(e) => { e.stopPropagation(); openSectionSettings(node.id); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><Cog width={18} height={18} /></button>
 								{/if}
 								{#if ondelete}
-									<button type="button" aria-label="Delete section" use:tip={'Delete'} draggable="false" data-trash-menu onclick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); trashMenu = trashMenu?.id === node.id ? null : { id: node.id, left: r.left, top: r.bottom + 4 }; }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><TrashX width={18} height={18} /></button>
+									<button type="button" aria-label="Delete section" use:tip={'Delete'} draggable="false" data-trash-menu onclick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); trashMenu = trashMenu?.id === node.id ? null : { id: node.id, left: r.left, top: r.bottom + 4 }; }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><TrashX width={18} height={18} /></button>
 								{/if}
 							</div>
 						{/if}
@@ -1264,19 +1265,23 @@
 							<!-- the bubble's menu: top right, shown on hover, a vertical stack of buttons -->
 							<div class="absolute top-[12%] right-[12%] z-10 flex flex-col items-end gap-1 {split?.is(pid) ? '' : 'opacity-0'} group-focus-within:opacity-100 group-hover:opacity-100">
 								{#if oncomment}
-									<button type="button" aria-label="Comment on this paragraph" use:tip={'Comment on this paragraph'} draggable="false" onclick={(e) => { e.stopPropagation(); oncomment(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><QuoteRightAlt width={18} height={18} /></button>
+									<button type="button" aria-label="Comment on this paragraph" use:tip={'Comment on this paragraph'} draggable="false" onclick={(e) => { e.stopPropagation(); oncomment(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><QuoteRightAlt width={18} height={18} /></button>
 								{/if}
-								<button type="button" aria-label="Expand paragraph" use:tip={'Expand'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><Fullscreen width={18} height={18} /></button>
+								<button type="button" aria-label="Expand paragraph" use:tip={'Expand'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><Fullscreen width={18} height={18} /></button>
 								{#if onedit}
-									<button type="button" aria-label="Edit paragraph" use:tip={'Edit title, description and text'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid, true); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><PencilEditCircle width={18} height={18} /></button>
+									<button type="button" aria-label="Edit paragraph" use:tip={'Edit title, description and text'} draggable="false" onclick={(e) => { e.stopPropagation(); openModal(pid, true); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><PencilEditCircle width={18} height={18} /></button>
 								{/if}
 								{#if split && onsplit && p.node.kind === 'paragraph'}
 									{#if !split.is(pid)}
-										<button type="button" aria-label="Split paragraph" use:tip={'Split'} draggable="false" onclick={(e) => { e.stopPropagation(); split.start(pid, p.node.kind === 'paragraph' ? p.node.paragraph.text : ''); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><Cut width={18} height={18} /></button>
+										<button type="button" aria-label="Split paragraph" use:tip={'Split'} draggable="false" onclick={(e) => { e.stopPropagation(); split.start(pid, p.node.kind === 'paragraph' ? p.node.paragraph.text : ''); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><Cut width={18} height={18} /></button>
 									{/if}
 								{/if}
 								{#if ondelete}
-									<button type="button" aria-label="Delete paragraph" use:tip={'Delete'} draggable="false" onclick={(e) => { e.stopPropagation(); ondelete({ id: pid, kind: 'paragraph' }); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-full p-0.5 text-taupe5 hover:bg-taupe2"><TrashX width={18} height={18} /></button>
+									<button type="button" aria-label="Delete paragraph" use:tip={'Delete'} draggable="false" onclick={(e) => { e.stopPropagation(); ondelete({ id: pid, kind: 'paragraph' }); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2"><TrashX width={18} height={18} /></button>
+								{#if lock}
+									{@const locked = lock.is(pid)}
+									<button type="button" aria-label={locked ? 'Unlock paragraph' : 'Lock paragraph'} aria-pressed={locked} use:tip={locked ? 'Unlock' : 'Lock'} draggable="false" onclick={(e) => { e.stopPropagation(); lock.toggle(pid); }} ondblclick={(e) => e.stopPropagation()} class="inline-flex items-center justify-center rounded-md p-0.5 text-taupe5 hover:bg-taupe2">{#if locked}<Lock width={18} height={18} />{:else}<LockOpen width={18} height={18} />{/if}</button>
+								{/if}
 								{/if}
 							</div>
 						{/if}

@@ -1,7 +1,7 @@
 <script>
 	import { tick } from 'svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
-	import { ArrowInDownRightSquare, Cut, TrashX } from '@boxicons/svelte';
+	import { ArrowInDownRightSquare, Cut, Lock, LockOpen, TrashX } from '@boxicons/svelte';
 
 	/**
 	 * The editor menu of the paragraph or section under the pointer: small circles, one under another, inside the item's
@@ -17,21 +17,22 @@
 	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
 	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
 	 *   onsplit?: (split: { id: string, at: number }) => void,
-	 *   textOf?: (id: string) => string
+	 *   textOf?: (id: string) => string,
+	 *   lock?: import('#lib/monocle/paragraphLocks.svelte.js').ParagraphLocks
 	 * }}
 	 *
 	 * With `split`, `onsplit` and `textOf`, a paragraph's menu also has Split (scissors): it starts choosing where to cut the paragraph (a
 	 * cursor in the paragraph itself, see `SplitCursor`), and while that goes on the menu stays on that paragraph, whatever the pointer
 	 * does, with a button that says "Select breakpoint" (inert) until the cursor is placed, then "Split here".
 	 */
-	let { hover, ondelete, onexpand = undefined, split = undefined, onsplit = undefined, textOf = undefined } = $props();
+	let { hover, ondelete, onexpand = undefined, split = undefined, onsplit = undefined, textOf = undefined, lock = undefined } = $props();
 
 	/** how far in from the item's edges the menu sits */
 	const INSET = 4;
-	// a circle sits on the item's own background, so under the pointer it takes the theme's accent, faded
-	const button = 'inline-flex h-5 w-5 items-center justify-center rounded-full border border-taupe3 bg-taupe1 shadow-sm transition-colors hover:border-accent [[data-theme=dark]_&]:hover:text-dark hover:bg-[color-mix(in_srgb,var(--color-accent)_var(--accent-fade,30%),var(--color-taupe1))]';
-	/** the delete button while its drop-down is open: shaded as under the pointer */
-	const held = 'border-accent! [[data-theme=dark]_&]:text-dark! bg-[color-mix(in_srgb,var(--color-accent)_var(--accent-fade,30%),var(--color-taupe1))]!';
+	// plain icons, no enclosing circle: under the pointer one takes the theme's accent, faded
+	const button = 'inline-flex items-center justify-center rounded-md p-0.5 transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_var(--accent-fade,30%),transparent)] [[data-theme=dark]_&]:hover:text-dark';
+	/** a button while its drop-down is open, or pressed: shaded as under the pointer */
+	const held = 'bg-[color-mix(in_srgb,var(--color-accent)_var(--accent-fade,30%),transparent)]!';
 
 	function expand() {
 		if (!target) return;
@@ -119,13 +120,13 @@
 				onclick={expand}
 				class="{button} text-dark"
 			>
-				<ArrowInDownRightSquare width={13} height={13} />
+				<ArrowInDownRightSquare width={18} height={18} />
 			</button>
 		{/if}
 		{#if split && onsplit && textOf && target.kind === 'paragraph'}
 			{#if split.id !== target.id}
 				<button type="button" aria-label="Split paragraph" use:tip={'Split'} onclick={() => split.start(target.id, textOf(target.id))} class="{button} text-dark">
-					<Cut width={13} height={13} />
+					<Cut width={18} height={18} />
 				</button>
 			{:else if split.at === null}
 				<button type="button" disabled aria-disabled="true" class="rounded-md bg-accent px-2 py-0.5 text-xs whitespace-nowrap text-on-accent opacity-50">Select breakpoint</button>
@@ -149,7 +150,7 @@
 				onclick={() => (target.kind === 'section' ? (menuOpen = !menuOpen) : choose(undefined))}
 				class="{button} text-red {menuOpen ? held : ''}"
 			>
-				<TrashX width={13} height={13} />
+				<TrashX width={18} height={18} />
 			</button>
 
 			{#if menuOpen && target.kind === 'section'}
@@ -166,5 +167,19 @@
 				</div>
 			{/if}
 		</div>
+		{#if lock && target.kind === 'paragraph'}
+			{@const locked = lock.is(target.id)}
+			<!-- under Delete: a locked paragraph shows its lock, which only the author who locked it opens -->
+			<button
+				type="button"
+				aria-label={locked ? 'Unlock paragraph' : 'Lock paragraph'}
+				aria-pressed={locked}
+				use:tip={locked ? 'Unlock' : 'Lock'}
+				onclick={() => lock.toggle(target.id)}
+				class="{button} text-dark {locked ? held : ''}"
+			>
+				{#if locked}<Lock width={18} height={18} />{:else}<LockOpen width={18} height={18} />{/if}
+			</button>
+		{/if}
 	</div>
 {/if}

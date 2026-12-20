@@ -1,5 +1,5 @@
-import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
-import { bead, paragraph, persona, proposal, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
+import { and, asc, count, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
+import { bead, paragraph, paragraphAssignment, persona, proposal, renunciation, text_, textAuthor, textEditor, textItem, textShare, userPersona } from '#lib/server/db/schema.js';
 import { setAuthors } from '#lib/server/texts.js';
 import { selfPersonaId } from '#lib/server/personae.js';
 import { isFog } from '#lib/fog.js';
@@ -418,6 +418,52 @@ const persona_delete = {
 	}
 };
 
+/**
+ * Lock a paragraph, for its authors, against any change but theirs and those of its assigned editors. `payload`:
+ * `{ paragraphId, personaId }`, the author persona that locks it (and so the only one that may unlock it).
+ * @type {Action}
+ */
+const paragraph_lock = {
+	async check(conn, p) {
+		const { paragraphId, personaId } = p.payload ?? {};
+		const [row] = await conn.select({ lockedBy: paragraph.lockedBy }).from(paragraph).where(eq(paragraph.id, paragraphId));
+		if (!row) return 'No such paragraph.';
+		if (row.lockedBy) return 'This paragraph is locked already.';
+		const [a] = await conn.select().from(paragraphAssignment).where(and(eq(paragraphAssignment.paragraphId, paragraphId), eq(paragraphAssignment.personaId, personaId), eq(paragraphAssignment.role, 'author')));
+		return a ? null : 'Only an author the paragraph is assigned to can lock it.';
+	},
+	async run(tx, p) {
+		await tx.update(paragraph).set({ lockedBy: p.payload.personaId, lockedAt: new Date() }).where(eq(paragraph.id, p.payload.paragraphId));
+	}
+};
+
+/**
+ * Delete a paragraph several authors are assigned to: it is taken out of the text it was asked in, and goes altogether
+ * when no other text holds it. `payload`: `{ paragraphId }`.
+ * @type {Action}
+ */
+const paragraph_delete = {
+	async check(conn, p) {
+		const [item] = await conn.select({ position: textItem.position }).from(textItem).where(and(eq(textItem.textId, /** @type {string} */ (p.textId)), eq(textItem.paragraphId, p.payload?.paragraphId)));
+		return item ? null : 'That paragraph is not in the text any more.';
+	},
+	async run(tx, p) {
+		const textId = /** @type {string} */ (p.textId);
+		const paragraphId = p.payload.paragraphId;
+		const here = eq(textItem.textId, textId);
+		await tx.delete(bead).where(and(eq(bead.textId, textId), eq(bead.paragraphId, paragraphId)));
+		const [gone] = await tx.delete(textItem).where(and(here, eq(textItem.paragraphId, paragraphId))).returning({ position: textItem.position });
+		if (gone) {
+			// close the gap, so positions stay 0, 1, 2… (by way of negative numbers: no two rows may share one, even midway)
+			await tx.update(textItem).set({ position: sql`-${textItem.position}` }).where(and(here, gt(textItem.position, gone.position)));
+			await tx.update(textItem).set({ position: sql`-${textItem.position} - 1` }).where(and(here, lt(textItem.position, 0)));
+		}
+		await tx.delete(paragraph).where(and(eq(paragraph.id, paragraphId), sql`not exists (select 1 from text_item i where i.paragraph_id = ${paragraphId})`));
+		await raiseVersion(tx, textId);
+		await tx.update(text_).set({ updatedAt: new Date() }).where(eq(text_.id, textId));
+	}
+};
+
 /** @type {Record<string, Action>} */
 export const ACTIONS = {
 	properties,
@@ -431,8 +477,13 @@ export const ACTIONS = {
 	unrenounce,
 	mark,
 	persona_update,
-	persona_delete
+	persona_delete,
+	paragraph_lock,
+	paragraph_delete
 };
 
 /** the actions a persona's own users decide (the rest are decided by every user of every author of the text) */
+/** what is asked of a paragraph's authors, whatever the text it is asked in */
+export const PARAGRAPH_SCALE = new Set(['paragraph_lock', 'paragraph_delete']);
+
 export const PERSONA_SCALE = new Set(['renounce', 'unrenounce', 'persona_update', 'persona_delete']);

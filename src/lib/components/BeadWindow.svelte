@@ -5,7 +5,7 @@
 -->
 <script>
 	import { untrack } from 'svelte';
-	import { ArrowOutUpRightSquare, Cloud, Lock, Trash } from '@boxicons/svelte';
+	import { ArrowOutUpRightSquare, Cloud, Lock, LockOpen, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import { LIMITS } from '#lib/limits.js';
 	import { joinNames } from '#lib/textStatus.js';
@@ -122,7 +122,13 @@
 			{/if}
 			<div class="mt-1 flex items-center justify-between gap-2">
 				{#if writing}
-					<button type="button" onclick={() => beading.requestRemove(bead.id)} aria-label="Remove bead" use:tip={'Remove bead'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>
+					<div class="flex items-center gap-1">
+						<button type="button" onclick={() => beading.requestRemove(bead.id)} aria-label="Remove bead" use:tip={'Remove bead'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2"><Trash /></button>
+						{#if bead.kind === 'paragraph'}
+							{@const locked = doc.locks.is(bead.paragraphId)}
+							<button type="button" onclick={() => doc.locks.toggle(bead.paragraphId)} aria-label={locked ? 'Unlock paragraph' : 'Lock paragraph'} aria-pressed={locked} use:tip={locked ? 'Unlock' : 'Lock'} data-tip-place="below" class="inline-flex items-center justify-center rounded-md p-1 hover:bg-taupe2">{#if locked}<Lock />{:else}<LockOpen />{/if}</button>
+						{/if}
+					</div>
 				{:else}<span></span>{/if}
 				<button type="button" onclick={() => dialogEl?.close()} class="rounded-md px-3 py-1.5 hover:bg-taupe2">Close</button>
 			</div>

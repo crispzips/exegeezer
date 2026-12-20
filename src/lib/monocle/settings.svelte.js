@@ -14,7 +14,8 @@ import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
 /** stringing's views. Rally is left out for now (its parts remain, to come back as a game of its own).
  * @type {View[]} */
-export const VIEWS = ['linear', 'hierarchical', 'cascading', 'tree', 'raw', 'characters'];
+// (the cascading view is hidden for now: its code stays, and a saved choice of it falls back to the default view; put 'cascading' back after 'hierarchical' to show it again)
+export const VIEWS = ['linear', 'hierarchical', 'tree', 'raw', 'characters'];
 /** the characters view's subviews, in the order the menu lists them, with their names (the view is offered only for a text that has characters)
  * @type {[CharacterSubview, string][]} */
 /** how the characters' columns are ordered: as they first speak, or the most prominent (most paragraphs) first

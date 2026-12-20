@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { persona, proposal, proposalConsent, text_, user, userPersona } from '#lib/server/db/schema.js';
-import { ACTIONS, PERSONA_SCALE } from '#lib/server/actions.js';
+import { ACTIONS, PARAGRAPH_SCALE, PERSONA_SCALE } from '#lib/server/actions.js';
 import { isAuthor, isEditor, UUID } from '#lib/server/access.js';
 import { namedAuthors } from '#lib/server/texts.js';
 import { namePersonae } from '#lib/server/circulation.js';
 import { OWNERS } from '#lib/server/ownership.js';
+import { authorUsers } from '#lib/server/paragraphs.js';
 import { joinNames } from '#lib/textStatus.js';
 
 /**
@@ -38,6 +39,8 @@ async function required(conn, p) {
 		const rows = await conn.select({ id: userPersona.userId }).from(userPersona).where(eq(userPersona.personaId, /** @type {string} */ (p.personaId)));
 		return rows.map((r) => r.id);
 	}
+	// a paragraph's authors decide on it, whoever the text's are
+	if (PARAGRAPH_SCALE.has(p.action)) return authorUsers(conn, /** @type {any} */ (p.payload)?.paragraphId);
 	const rows = /** @type {{ id: string }[]} */ ([
 		...(await conn.execute(sql`
 			select up.user_id as id from text_author a join user_persona up on up.persona_id = a.persona_id where a.text_id = ${p.textId}
@@ -58,6 +61,8 @@ async function mayPropose(uid, p) {
 		return !!link;
 	}
 	const textId = /** @type {string} */ (p.textId);
+	// the paragraph's authors may ask, in a text they write or edit; editors of the paragraph have no say
+	if (PARAGRAPH_SCALE.has(p.action)) return (await authorUsers(db, /** @type {any} */ (p.payload)?.paragraphId)).includes(uid) && ((await isAuthor(uid, textId)) || (await isEditor(uid, textId)));
 	if (await isAuthor(uid, textId)) return true;
 	if (!EDITOR_ACTIONS.has(p.action) || !(await isEditor(uid, textId))) return false;
 	return p.action !== 'properties' || Object.keys(p.payload ?? {}).every((k) => EDITOR_PROPERTIES.has(k));
@@ -127,7 +132,7 @@ export async function propose(uid, { action, textId = null, personaId = null, pa
 			// and a change of settings only one that touches the same settings
 			const about = Object.keys(payload ?? {});
 			const earlier = same.filter((s) => s.proposedBy === uid && (action !== 'properties' || Object.keys(/** @type {object} */ (s.payload)).some((k) => about.includes(k))));
-			if (earlier.length && action !== 'mark' && action !== 'invite') await tx.delete(proposal).where(inArray(proposal.id, earlier.map((s) => s.id)));
+			if (earlier.length && action !== 'mark' && action !== 'invite' && !PARAGRAPH_SCALE.has(action)) await tx.delete(proposal).where(inArray(proposal.id, earlier.map((s) => s.id)));
 			const [row] = await tx.insert(proposal).values(p).returning({ id: proposal.id });
 			found = row.id;
 		}
@@ -177,7 +182,9 @@ function describe(p, invited = 'a persona') {
 		unrenounce: 'Undo a renunciation',
 		mark: p.payload?.public ? 'Mark comments public' : 'Mark comments private',
 		persona_update: 'Change the persona',
-		persona_delete: 'Delete the persona'
+		persona_delete: 'Delete the persona',
+		paragraph_lock: 'Lock a paragraph',
+		paragraph_delete: 'Delete a paragraph'
 	};
 	if (p.action !== 'properties') return words[p.action] ?? p.action;
 	const { productionStatus, visibility, ...rest } = p.payload ?? {};
@@ -203,6 +210,8 @@ export async function proposalsFor(uid) {
 		.where(
 			or(
 				eq(proposal.proposedBy, uid),
+				// (and what asks the authors of a paragraph)
+				and(inArray(proposal.action, [...PARAGRAPH_SCALE]), sql`${proposal.payload}->>'paragraphId' in (select a.paragraph_id::text from paragraph_assignment a join user_persona up on up.persona_id = a.persona_id where a.role = 'author' and up.user_id = ${uid})`),
 				sql`${proposal.textId} in (select o.text_id from ${OWNERS} o where o.user_id = ${uid})`,
 				sql`${proposal.personaId} in (select persona_id from user_persona where user_id = ${uid})`,
 				// (and invitations to one of their personae)

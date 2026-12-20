@@ -7,6 +7,7 @@ import { Saved } from './saved.svelte.js';
 import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
 import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
 import { unshrouded } from '#lib/fog.js';
+import { ParagraphLocks } from './paragraphLocks.svelte.js';
 
 /**
  * What the user is to the open text and where it stands. A new text is its writer's private draft.
@@ -56,6 +57,8 @@ export class TextDocument {
     /** the loaded text's words can't be changed by this user (it is locked, or isn't theirs), so there is no writing mode */
     publicized = $state(false);
     standing = $state.raw(newStanding());
+    /** which paragraphs are locked, and the toggle for it */
+    locks = new ParagraphLocks(() => this.id, (/** @type {string} */ m) => this.notify(m));
     /** the open text is the documentation (the Help tab): read-only, and always read in the linear view when it is opened */
     help = $state(false);
     /** how the loaded text is tessellated, if it is a beadwork (a non-linear text); null for a linear one
@@ -188,6 +191,7 @@ export class TextDocument {
         this.rallyStyle = text.rallyStyle ?? null;
         this.publicized = !!text.publicized;
         this.standing = { access: text.access, type: text.type, productionStatus: text.productionStatus, visibility: text.visibility, canComment: text.canComment, repressible: text.repressible, held: !!text.held, lockedIds: text.lockedIds };
+        this.locks.set(text.locks);
         this.authors = text.authors ?? [];
         this.characters = text.characters ?? [];
         this.items = bundleDangling(text.items.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, originalIndex: i }))); // (dangling paragraphs go into a paragraph bundle; that is saved with the next change)

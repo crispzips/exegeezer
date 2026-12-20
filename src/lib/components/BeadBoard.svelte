@@ -7,7 +7,7 @@
 -->
 <script>
 	import { tick, untrack } from 'svelte';
-	import { ArrowOutUpRightSquare, Lock, Trash } from '@boxicons/svelte';
+	import { ArrowOutUpRightSquare, Lock, LockOpen, Trash } from '@boxicons/svelte';
 	import { tip } from '#lib/utilities/menuTip.svelte.js';
 	import StatusIcon from '#lib/components/icons/StatusIcon.svelte';
 	import { SIDE, axisLabel, bounds, center, corners, openPlaces, placeAt, placeKey, shaved, sharedSide, takesNewBead, textBox, neighbors } from '#lib/tiling.js';
@@ -702,6 +702,22 @@
 						>
 							<Trash width={15} height={15} />
 						</button>
+						{#if b.kind === 'paragraph'}
+							{@const locked = doc.locks.is(b.paragraphId)}
+							<button
+								type="button"
+								data-control
+								data-bead={b.id}
+								onclick={() => doc.locks.toggle(b.paragraphId)}
+								aria-label="{locked ? 'Unlock' : 'Lock'} paragraph ({label(b)})"
+								aria-pressed={locked}
+								use:tip={locked ? 'Unlock' : 'Lock'}
+								data-tip-place="below"
+								class={round}
+							>
+								{#if locked}<Lock width={15} height={15} />{:else}<LockOpen width={15} height={15} />{/if}
+							</button>
+						{/if}
 					{/if}
 				</div>
 			{/if}

@@ -38,6 +38,7 @@
 	 *   matter?: { front: { id: string, title: string, paragraphs: { id: string, text: string, level?: number }[] }[], back: { id: string, title: string, paragraphs: { id: string, text: string, level?: number }[] }[] },
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
 	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
+	 *   lock?: import('#lib/monocle/paragraphLocks.svelte.js').ParagraphLocks,
 	 *   zoom?: number,
 	 *   toc?: boolean,
 	 *   jumpToId?: string | null,
@@ -97,7 +98,7 @@
 	 * them there, or onto the first or second half of a row of the same kind to prepend or
 	 * append (merge) it. A header row drags its whole section.
 	 */
-	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false, split = undefined, onsplit = undefined, ontocmove = undefined } = $props();
+	let { paragraphs, empty = 'No text yet.', synopsis = false, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onleave = undefined, markdown = false, zoom = 1, toc = false, jumpToId = null, emphasizeFirst: setOffEnds = true, comments = undefined, oncomment = undefined, commentsLeft = false, onflipcomments = undefined, picked = undefined, onpick = undefined, compact = false, split = undefined, onsplit = undefined, lock = undefined, ontocmove = undefined } = $props();
 
 	/** the comment being pointed at: the rows it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -1052,7 +1053,7 @@
 	</div>
 {/if}
 
-{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
+{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} {lock} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
 <DropTip {dd} />
 {#if oninject}<GapMenu {gap} {oninject} />{/if}
 
@@ -1169,7 +1170,7 @@
 						? (e) => pointerMoved(e) && editHover.enter({ id: para.id, kind: (para.level ?? 0) > 0 ? 'section' : 'paragraph', el: e.currentTarget })
 						: undefined}
 					onpointerleave={ondelete ? (e) => pointerMoved(e) && editHover.leave() : undefined}
-					class="para-row relative flex items-baseline gap-2 rounded py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-8' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {onpick ? (split?.is(para.id) ? 'cursor-text' : 'cursor-pointer') : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
+					class="para-row relative flex items-baseline gap-2 rounded py-1.5 {compact ? 'isolate overflow-hidden pl-1' : 'pl-6'} {hidden.has(para.id) ? 'h-0 overflow-hidden py-0!' : ''} {ondelete ? 'min-h-12.5 pr-12' : 'pr-1'} {oncomment ? 'cursor-pointer hover:bg-accent/10' : ''} {onpick ? (split?.is(para.id) ? 'cursor-text' : 'cursor-pointer') : ''} {cursor?.type === 'gap' ? 'focus:outline-0' : 'focus:outline-2 focus:outline-accent'} {dd.dragId === para.id ? 'opacity-40' : ''} {dd.classes(para.id, 'y') || (ondelete && !dd.dragId && editHover.is(para.id) ? 'bg-grey2/15 outline-2 outline-taupe3' : '')} {picked?.has(para.id) ? 'bg-accent/25 outline-2 outline-accent' : marked.has(para.id) ? 'bg-accent/15' : ''}"
 				>
 					{#if foldable.has(para.id)}
 						<button type="button" aria-label={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} aria-expanded={!folded.has(para.id)} use:tip={folded.has(para.id) ? 'Expand this section' : 'Collapse this section'} onclick={(e) => { e.stopPropagation(); toggleFold(para.id); }} class="absolute top-1.5 left-1 text-grey3 hover:text-dark">{#if folded.has(para.id)}<ChevronRight width={16} height={16} />{:else}<ChevronDown width={16} height={16} />{/if}</button>

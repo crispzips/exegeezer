@@ -42,6 +42,7 @@
 	 *   onleave?: (id: string, changed: boolean) => void,
 	 *   ondelete?: (req: { id: string, kind: 'paragraph' | 'section', scope?: 'only' | 'tree' }) => void,
 	 *   onexpand?: (req: { id: string, kind: 'paragraph' | 'section', from: DOMRect }) => void,
+	 *   lock?: import('#lib/monocle/paragraphLocks.svelte.js').ParagraphLocks,
 	 *   split?: import('#lib/utilities/splitCursor.svelte.js').SplitCursor,
 	 *   onsplit?: (split: { id: string, at: number }) => void,
 	 *   comments?: import('#lib/utilities/comments.js').AnchoredComment[],
@@ -66,7 +67,7 @@
 	 * bubbles (a violet line) to move them there, or onto the first or second half of a
 	 * bubble of the same kind to prepend or append (merge) it. A section drags with its contents.
 	 */
-	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined, split = undefined, onsplit = undefined, markdown = false } = $props();
+	let { paragraphs, matter = undefined, focusId = null, onfocusitem = undefined, startEditId = null, onstartedit = undefined, empty = 'No text yet.', ondelete = undefined, onexpand = undefined, onmove = undefined, oninject = undefined, onedit = undefined, onnewitem = undefined, onwrite = undefined, onrename = undefined, onleave = undefined, comments = undefined, oncomment = undefined, picked = undefined, split = undefined, onsplit = undefined, lock = undefined, markdown = false } = $props();
 
 	/** the comment being pointed at: the bubbles it is about are marked */
 	/** @type {import('#lib/utilities/comments.js').AnchoredComment | null} */
@@ -945,7 +946,7 @@
 
 <FootnoteTip />
 
-{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
+{#if ondelete}<EditMenu hover={editHover} {ondelete} {onexpand} {split} {onsplit} {lock} textOf={(id) => paragraphs.find((p) => p.id === id)?.text ?? ''} />{/if}
 <DropTip {dd} />
 {#if oninject}<GapMenu {gap} {oninject} />{/if}
 

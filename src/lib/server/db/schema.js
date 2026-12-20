@@ -364,7 +364,33 @@ export const paragraph = pgTable("paragraph", {
   // in a commentary: whether the comment is marked public (otherwise it is for the authors' and editors' eyes). Once
   // marked public on a published text it is locked.
   public: boolean("public").default(false).notNull(),
+  // the author persona that locked the paragraph (null = unlocked). While it is locked only the paragraph's assigned
+  // authors and editors may change its words (server/paragraphs.js); only that persona's users unlock it.
+  lockedBy: uuid("locked_by").references(() => persona.id, { onDelete: "set null" }),
+  lockedAt: timestamp("locked_at"),
 });
+
+// Who a paragraph is assigned to. Whoever writes a paragraph is assigned to it as an author; an editor of a paragraph
+// must be an editor of a text that holds it. Authors decide its locking and deletion; editors may change it while it is
+// locked, but are not asked (server/paragraphs.js).
+export const paragraphAssignment = pgTable(
+  "paragraph_assignment",
+  {
+    paragraphId: uuid("paragraph_id")
+      .notNull()
+      .references(() => paragraph.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id")
+      .notNull()
+      .references(() => persona.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.paragraphId, table.personaId] }),
+    index("paragraph_assignment_personaId_idx").on(table.personaId),
+    check("paragraph_assignment_role_check", sql`${table.role} in ('author', 'editor')`),
+  ],
+);
 
 export const section = pgTable("section", {
   id: uuid("id").primaryKey().defaultRandom(),

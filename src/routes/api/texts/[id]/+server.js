@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { LOCKED_MESSAGE, PUBLIC_MEMORY_MESSAGE, SEALED_MESSAGE, isPermanent } from '#lib/textStatus.js';
 import { isRallyStyle, loadText, parseImportedDetails, parseSave, saveText, setRallyStyle } from '#lib/server/texts.js';
+import { PARAGRAPH_LOCKED_MESSAGE } from '#lib/server/paragraphs.js';
 import { standing } from '#lib/server/access.js';
 import { propose } from '#lib/server/consent.js';
 import { jsonOf, reply, signedIn } from '#lib/server/reply.js';
@@ -34,9 +35,14 @@ export async function PUT({ params, request, locals }) {
 	if (saved === 'locked') error(409, LOCKED_MESSAGE);
 	if (saved === 'sealed') error(409, SEALED_MESSAGE);
 	if (saved === 'memory') error(409, PUBLIC_MEMORY_MESSAGE);
+	if (saved === 'paragraph') error(409, PARAGRAPH_LOCKED_MESSAGE);
 	if (saved === 'foreign') error(400, "Some of that content belongs to someone else's text");
 	if (!saved) error(404, 'No such text');
-	if ('problem' in saved) error(400, saved.problem);
+	if ('problem' in saved) {
+		// (paragraphs several authors must agree to delete: the ids go with the answer)
+		if (saved.consent) return json({ message: saved.problem, consent: saved.consent }, { status: 409 });
+		error(400, saved.problem);
+	}
 	return json(saved);
 }
 

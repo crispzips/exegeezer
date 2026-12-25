@@ -19,3 +19,7 @@ test('plain text and rules are untouched', () => {
 	assert.deepEqual(texts('Intro\n- one', false), ['Intro', '- one']);
 	assert.deepEqual(texts('Intro\n* * *'), ['Intro', '* * *']);
 });
+
+test('lines ending in a backslash are one paragraph, broken where they were', () => {
+	assert.deepEqual(splitParagraphs('**A.** one\\\ntwo\\\nthree\n\n**B.** four', true).map((p) => p.text), ['**A.** one\ntwo\nthree', '**B.** four']);
+});

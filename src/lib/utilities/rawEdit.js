@@ -4,8 +4,12 @@ import { buildSections } from './buildSections.js';
 
 /** @typedef {{ id: string, text: string, level: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string, description?: string, tags?: string[], originalIndex?: number }} RawItem */
 
-/** The text as Markdown: its paragraphs as written, a blank line between. @param {{ text: string }[]} items */
-export const markdownOf = (items) => items.map((p) => p.text).join('\n\n');
+/**
+ * The text as Markdown: its paragraphs as written, a blank line between. A paragraph whose lines would be read back as
+ * paragraphs of their own has each line break written as Markdown's, a backslash at the line's end.
+ * @param {{ text: string }[]} items
+ */
+export const markdownOf = (items) => items.map(({ text }) => (text.includes('\n') && splitParagraphs(text, true).length > 1 ? text.replace(/\n/g, '\\\n') : text)).join('\n\n');
 
 /**
  * The text as JSON: a hierarchy. A section is `{ title, children }` (and its `level` where that is not how deep it lies), a

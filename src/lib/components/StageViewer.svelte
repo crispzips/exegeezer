@@ -144,7 +144,8 @@
 				<div class="bubble absolute z-20 flex flex-col {bubble.above ? '' : 'below'}" style="{bubble.style}; --hue: {paint(slide.speaker).background}; --tail: {bubble.tail}px" aria-live="polite">
 					<div class="overflow-auto rounded-2xl px-4 py-3 leading-snug" style="background: var(--hue); color: {paint(slide.speaker).ink}">
 						<div class="mb-1 text-xs font-bold">{slide.speaker ? names.get(slide.speaker) : 'Stage Directions'}{slide.offstage ? ' (from offstage)' : ''}</div>
-						{@html renderMarkdown(slide.line, definitions, slide.id)}
+						<!-- (.md keeps the line breaks: a speech in verse) -->
+						<div class="md">{@html renderMarkdown(slide.line, definitions, slide.id)}</div>
 					</div>
 				</div>
 			{/key}

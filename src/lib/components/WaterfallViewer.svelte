@@ -84,7 +84,7 @@
 
 {#snippet bubble(/** @type {{ id: string, text: string }} */ b, /** @type {{ background: string, ink: string }} */ paint)}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div onclick={() => onfocusitem?.(b.id)} class="rounded-2xl px-3 py-2 text-sm leading-snug" style="background: {paint.background}; color: {paint.ink}">
+	<div onclick={() => onfocusitem?.(b.id)} class="md rounded-2xl px-3 py-2 text-sm leading-snug" style="background: {paint.background}; color: {paint.ink}">
 		{@html renderMarkdown(b.text, definitions, b.id)}
 	</div>
 {/snippet}

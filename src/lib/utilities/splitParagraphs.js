@@ -4,13 +4,16 @@ const DIVIDER = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
 /** A Markdown list item: "- item", "* item", "+ item", "1. item", "1) item" (not a rule like "* * *") */
 const LIST_ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\S/;
 const RULE = /^\s*(?:[-*_]\s*){3,}$/;
+/** A line ending in a lone backslash: Markdown's line break (a line of verse, say), so the next line is of the same paragraph */
+const LINE_BREAK = /(?<!\\)\\$/;
 
 /**
  * Split text into paragraph objects (one per line break), except that a fenced code block
  * (from a line starting with ``` or ~~~ to the matching closing fence) stays together as one
  * paragraph, its lines (and the blank ones between them) and their indentation kept; and a
  * Markdown table (a header row, its divider row, and the rows with a "|" that follow it with
- * no blank line between) stays together as one paragraph too.
+ * no blank line between) stays together as one paragraph too. So do lines ending in a backslash and the line after them: the
+ * paragraph keeps the line breaks, without the backslashes.
  *
  * `level` is the header level of the paragraph: 1-6 for a Markdown header
  * ("# Title" = 1, "### Part" = 3), or 0 for ordinary text. Documents that have
@@ -33,6 +36,8 @@ export function splitParagraphs(text, markdown = false) {
 	let prevLine = '';
 	/** whether the last paragraph is ordinary text or a list that a list item can join (not a header, code block or table) */
 	let joinable = false;
+	/** the lines so far of a paragraph broken into several @type {string[]} */
+	let broken = [];
 	for (const raw of text.split(/\r\n|\n|\r/)) {
 		if (code) {
 			code.push(raw.trimEnd());
@@ -50,7 +55,15 @@ export function splitParagraphs(text, markdown = false) {
 			fence = open[1];
 			continue;
 		}
-		const line = raw.trim();
+		let line = raw.trim();
+		if (LINE_BREAK.test(line) && !table && !LIST_ITEM.test(line) && !headerLevel(line)) {
+			broken.push(line.slice(0, -1).trimEnd());
+			continue;
+		}
+		if (broken.length) {
+			line = [...broken, line].filter(Boolean).join('\n');
+			broken = [];
+		}
 		// a table row joins the table above it (the table began with a header row and its divider row)
 		if (table && line.includes('|')) {
 			chunks[chunks.length - 1] += `\n${line}`;
@@ -77,6 +90,7 @@ export function splitParagraphs(text, markdown = false) {
 		}
 		prevLine = line;
 	}
+	if (broken.length) chunks.push(broken.join('\n'));
 	if (code) chunks.push(code.join('\n')); // a fence left open runs to the end, as in Markdown
 	return chunks.map((p, i) => ({
 		id: crypto.randomUUID(), // stable key that survives reordering

@@ -254,7 +254,7 @@
 										<TreeField label="Title" value={p.title ?? ''} maxlength={LIMITS.paragraphTitle} onsave={(v) => onedit?.({ id: p.id, title: v.trim() })} />
 										<TreeField label="Description" value={p.description ?? ''} multiline maxlength={LIMITS.paragraphDescription} onsave={(v) => onedit?.({ id: p.id, description: v })} />
 									{:else}
-										<TreeField label="Body" value={p.text} oneLine maxlength={LIMITS.paragraph} placeholder="(blank)" size="para-text" onsave={(v) => onedit?.({ id: p.id, text: v })}>
+										<TreeField label="Body" value={p.text} oneLine={!p.text.includes('\n')} multiline={p.text.includes('\n')} maxlength={LIMITS.paragraph} placeholder="(blank)" size="para-text" onsave={(v) => onedit?.({ id: p.id, text: v })}>
 											{#snippet shown()}
 												{#if markdown}
 													<!-- eslint-disable-next-line svelte/no-at-html-tags -->

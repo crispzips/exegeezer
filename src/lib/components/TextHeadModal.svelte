@@ -69,6 +69,7 @@
 				<dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-2 gap-y-1">
 					<dt class="text-grey3">Authors</dt><dd>{head.authors.join(', ') || 'None'}</dd>
 					{#if head.editors.length}<dt class="text-grey3">Editors</dt><dd>{head.editors.join(', ')}</dd>{/if}
+					{#each head.originalCredits as c (c.label)}<dt class="text-grey3">{c.label}</dt><dd>{c.names.join(', ')}</dd>{/each}
 					{#if head.renunciations.length}
 						<dt class="text-grey3">Renunciations</dt>
 						<dd>

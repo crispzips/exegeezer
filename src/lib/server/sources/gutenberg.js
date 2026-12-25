@@ -1,5 +1,6 @@
 import { SourceError, fetchSource } from './http.js';
 import { reflow } from './reflow.js';
+import { authorDetails, readableAuthor } from './gutenberg-authors.js';
 import CATALOGUE from './gutenberg-catalog.json' with { type: 'json' };
 
 /**
@@ -70,17 +71,6 @@ export async function languages() {
 	for (const e of entries()) for (const l of e.languages.map(languageName)) counts.set(l, (counts.get(l) ?? 0) + 1);
 	return [...counts].map(([language, texts]) => ({ language, texts })).sort((a, b) => b.texts - a.texts);
 }
-
-/** "Austen, Jane, 1775-1817" as "Jane Austen (1775-1817)"; several authors are kept as given, joined with "; " @param {string} s */
-const readableAuthor = (s) =>
-	s
-		.split(/;\s*/)
-		.map((a) => {
-			const m = /^([^,]+),\s*([^,(\d][^,]*?)(?:,\s*(\d{1,4}\??\s*B?C?E?-?\s*\d{0,4}\s*B?C?E?\??))?$/.exec(a.trim());
-			return m ? `${m[2]} ${m[1]}${m[3] ? ` (${m[3]})` : ''}` : a.trim();
-		})
-		.filter(Boolean)
-		.join('; ');
 
 /**
  * @param {string} q words from a title or author, or a Gutenberg number
@@ -156,15 +146,16 @@ export async function text(id) {
 	if (raw === undefined) throw new SourceError(502, 'The Project Gutenberg mirrors did not answer.');
 	const body = toMarkdown(stripBoilerplate(raw));
 	if (!body) throw new SourceError(404, 'That text has no readable plain-text version.');
+	const { others, ...credited } = authorDetails(entry.author);
 	return {
 		title: entry.title,
-		notes: ['Plain text from Project Gutenberg. Chapter and part headings were recognised by their wording, so check the structure.'],
+		notes: ['Plain text from Project Gutenberg. Chapter and part headings were recognised by their wording, so check the structure.', ...(others ? [`Also credited: ${others}.`] : [])],
 		body,
 		details: {
 			source: NAME,
 			sourceUrl: `${SITE}${id}`,
 			title: entry.title,
-			author: readableAuthor(entry.author),
+			...credited,
 			published: entry.year ? `Added to Project Gutenberg in ${entry.year}` : '',
 			publisher: NAME,
 			language: entry.languages.map(languageName).join(', '),

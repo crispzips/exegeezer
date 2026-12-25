@@ -53,3 +53,10 @@ test('JSON that is not a text says what is wrong', () => {
 	assert.match(bad(itemsFromJson('[{"title":"A","level":2,"children":[{"title":"B","level":2,"children":[]}]}]', old)), /below it/);
 	assert.match(bad(itemsFromJson('[{"title":"","children":[]}]', old)), /"title"/);
 });
+
+test('a paragraph with line breaks survives being written out and read back', () => {
+	const old = [{ id: 'a', text: 'one\ntwo', level: 0 }];
+	const read = itemsFromMarkdown(markdownOf(old), old);
+	assert.ok('items' in read);
+	assert.deepEqual(read.items.map((p) => p.text), ['one\ntwo']);
+});

@@ -179,7 +179,7 @@ export async function text(id) {
 	return {
 		title,
 		notes: [
-			`Read whole from DraCor's TEI file for this play (${entry.dracorId}, in the ${entry.corpus.title}). Each speech is a paragraph, the speaker in bold; the lines of verse are run on, parted by " / "; stage directions are in italics. Notes, page and line marks and the title page were left out; an act or scene the file does not name is headed by its number.`,
+			`Read whole from DraCor's TEI file for this play (${entry.dracorId}, in the ${entry.corpus.title}). Each speech is a paragraph, the speaker in bold; each line of verse is on a line of its own; stage directions are in italics. Notes, page and line marks and the title page were left out; an act or scene the file does not name is headed by its number.`,
 			...(stage ? [] : ['The file has no stage directions.']),
 			...(stated ? [] : ['DraCor states no licence for this play: check its page on dracor.org before using it elsewhere.'])
 		],

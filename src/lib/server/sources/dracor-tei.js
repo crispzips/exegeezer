@@ -3,7 +3,7 @@ import { htmlToMarkdown, decodeEntities } from './html.js';
 
 /**
  * A play from DraCor (TEI) as Markdown: acts and scenes as headings, the cast list as a section of its own, and each speech one
- * paragraph, the speaker first in bold, then what is said (the lines of verse joined with " / "), with stage directions in
+ * paragraph, the speaker first in bold, then what is said (each line of verse on a line of its own, within the paragraph), with stage directions in
  * italics, inline in the speech or as paragraphs of their own between speeches.
  */
 
@@ -100,11 +100,13 @@ export function convertPlay(xml) {
 				return '';
 		}
 	});
-	// the speaker, then what is said; the lines of verse (and the paragraphs of a speech) run on
-	html = html.replace(/<\/span>\s*<span>/g, ' / ').replace(/<\/?(?:span|u)>/g, ' ');
+	// the speaker, then what is said; each line of verse is marked (\u0005) to be broken, the paragraphs of a speech run on
+	html = html.replace(/<\/span>\s*<span>/g, '\u0005').replace(/<\/?(?:span|u)>/g, ' ');
 	const blocks = htmlToMarkdown(html, { baseLevel: 1 })
 		.split(/\n{2,}/)
 		.map((b) => decodeEntities(b).replace(/[ \t]*\n[ \t]*/g, ' ').replace(/ {2,}/g, ' ').trim())
+		// (a backslash at a line's end is Markdown's line break, which keeps the lines one paragraph: see splitParagraphs)
+		.map((b) => b.replace(/ *\u0005 */g, '\\\n'))
 		.filter(Boolean);
 	return { body: blocks.join('\n\n'), stage };
 }

@@ -6,13 +6,13 @@ import { languageName, readHeader, search, languages } from './dracor.js';
 /** @param {string} inner */
 const tei = (inner) => `<TEI><teiHeader><fileDesc><titleStmt><title>Play</title></titleStmt></fileDesc></teiHeader><text><body>${inner}</body></text></TEI>`;
 
-test('acts and scenes are headings, a speech is a paragraph with its speaker in bold, verse lines run on', () => {
+test('acts and scenes are headings, a speech is a paragraph with its speaker in bold, verse lines break within it', () => {
 	const { body } = convertPlay(
 		tei(
 			'<div type="act" n="1"><head>ACT I</head><div type="scene" n="1"><head>Scene 1</head><stage>Enter A.</stage><sp who="#a"><speaker>A.</speaker><l>one</l><l>two</l></sp><sp who="#b"><speaker>B.</speaker><p>Prose.</p><p>More.</p></sp></div></div>'
 		)
 	);
-	assert.equal(body, '# ACT I\n\n## Scene 1\n\nEnter A.\n\n**A.** one / two\n\n**B.** Prose. More.');
+	assert.equal(body, '# ACT I\n\n## Scene 1\n\nEnter A.\n\n**A.** one\\\ntwo\n\n**B.** Prose. More.');
 });
 
 test('a stage direction in a speech runs on in italics, with no space inside the marks', () => {

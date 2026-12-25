@@ -8,7 +8,7 @@ export const oneLine = (s) => s.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ');
  * `text`, focused, and given a caret at character `caret` (default: the end). Leaving it (blur, or Ctrl/Cmd+Enter)
  * commits; Escape cancels. `onfinish` gets the new text, or null when cancelled or unchanged.
  *
- * There are no line breaks in a paragraph (except in a code block, whose lines are kept: there Enter makes a new line and
+ * There are no line breaks in a paragraph (except one that has them already, as verse or a code block does, whose lines are kept: there Enter makes a new line and
  * Ctrl/Cmd+Enter finishes): Enter finishes the edit (committing it) and, when the
  * text was changed, calls `onenter` (with where the editor was), which asks what to add next (an untouched paragraph just
  * ends); pasted line breaks become spaces.
@@ -17,7 +17,7 @@ export const oneLine = (s) => s.replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ');
  * @param {{ text: string, caret?: number, onfinish: (text: string | null) => void, onenter?: (rect: DOMRect) => void, markdown?: boolean }} opts
  */
 export function editable(node, { text, caret, onfinish, onenter, markdown = false }) {
-	/** a code block is several lines: its line breaks are kept */
+	/** a paragraph of several lines (verse, a code block): its line breaks are kept */
 	const multiline = text.includes('\n');
 	const clean = (/** @type {string} */ s) => (multiline ? s : oneLine(s));
 	node.contentEditable = 'plaintext-only';
@@ -174,7 +174,7 @@ export function caretOffsetIn(p, x, y, text) {
  * @param {HTMLTextAreaElement} node
  */
 export function noLineBreaks(node) {
-	if (node.value.includes('\n')) return; // a code block keeps its lines
+	if (node.value.includes('\n')) return; // verse and code blocks keep their lines
 	/** @param {KeyboardEvent} e */
 	function onkeydown(e) {
 		if (e.key === 'Enter' && !e.isComposing && !(e.metaKey || e.ctrlKey)) e.preventDefault();

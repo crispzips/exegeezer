@@ -3,9 +3,10 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.js';
 import { PRE_IMPORT, PUBLIC_MEMORY_MESSAGE, VISIBILITIES, commentaryTitle, isLocked, isPalimpsest, isPermanent, isPublication, isSealed } from '#lib/textStatus.js';
 import { defaultPersonaId, selfPersonaId } from '#lib/server/personae.js';
-import { authors as importAuthors, authorityPersonae, exegeezerId, fromOpenSources, holdsImport, storedCopy } from '#lib/server/exegeezer.js';
+import { authors as importAuthors, authorityPersonae, exegeezerId, fromOpenSources, holdsImport, originalCredits, storedCopy } from '#lib/server/exegeezer.js';
 import { isWebAddress } from '#lib/utilities/webAddress.js';
 import { LIMITS } from '#lib/limits.js';
+import { ORIGINAL_ROLES } from '#lib/originalRoles.js';
 import { isSectionType } from '#lib/utilities/sectionTypes.js';
 import { distillateProblem } from '#lib/distillate.js';
 import { authorPersonaOn, distillatesOf } from '#lib/server/distillates.js';
@@ -21,7 +22,7 @@ import { destroyText } from '#lib/server/repression.js';
 import { castOf, dropUnused, makeCast } from '#lib/server/playCast.js';
 import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
-import { character, characterText, comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
+import { character, characterText, comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textCredit, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
 
 /**
  * What the app works with: the text as one ordered list. An item with `level` 0 is a
@@ -108,7 +109,7 @@ export function parseSave(raw) {
 }
 
 /** the fields an imported-details entry may have: short strings describing where a text came from and its rights */
-const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'authorYears', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt', 'titleEnglish', 'titleEnglishFrom', 'authorEnglish', 'authorEnglishFrom'];
+const DETAIL_FIELDS = ['source', 'sourceId', 'sourceUrl', 'title', 'author', 'authorYears', 'published', 'publisher', 'citation', 'identifier', 'license', 'rights', 'language', 'importedAt', 'titleEnglish', 'titleEnglishFrom', 'authorEnglish', 'authorEnglishFrom', ...ORIGINAL_ROLES.flatMap((r) => [r.field, `${r.field}Years`])];
 const MAX_DETAILS = 100;
 
 /**
@@ -481,6 +482,7 @@ export async function createText(locals, title, items, visibility, rallyStyle = 
  * What an import from an outside library brings with it (see exegeezer.js): the text's authors become The Exegeezer's
  * authority personae for the authors its details name (replacing the importer's own persona, which they may add back),
  * and, if no one has imported it before, a copy goes to The Exegeezer. A text with no author named keeps its owner's persona.
+ * Those it credits in an original role (originalRoles.js) become authority personae too, credited on both (see `text_credit`).
  * @param {string} id the importer's text
  * @param {string} uid the importer
  * @param {Record<string, string>[]} allDetails
@@ -490,14 +492,21 @@ async function finishImport(id, uid, allDetails) {
 	if (!details.length) return;
 	const named = importAuthors(details);
 	const authors = named.length ? await authorityPersonae(db, named) : [];
+	/** @type {(typeof textCredit.$inferInsert)[]} */
+	const credits = [];
+	for (const { role, people } of originalCredits(details)) {
+		const ids = [...new Set(await authorityPersonae(db, people))];
+		credits.push(...ids.map((personaId, position) => ({ textId: id, personaId, role, position })));
+	}
 	// the title's English version, when the text is made of the one import (a text strung together from several has its own title)
 	if (details.length === 1 && details[0].titleEnglish && details[0].titleEnglish !== details[0].title) {
 		await db.update(text_).set({ titleEnglish: details[0].titleEnglish.slice(0, 300), titleEnglishFrom: details[0].titleEnglishFrom || null }).where(eq(text_.id, id));
 	}
 	const exegeezer = await exegeezerId(db);
 	// a copy for The Exegeezer, unless it holds this one already (an import by The Exegeezer is its own copy)
-	if (exegeezer && uid !== exegeezer && !(await holdsImport(db, exegeezer, details))) await depositImport(id, exegeezer, authors);
+	if (exegeezer && uid !== exegeezer && !(await holdsImport(db, exegeezer, details))) await depositImport(id, exegeezer, authors, credits);
 	if (authors.length) await setAuthors(db, id, authors);
+	if (credits.length) await db.insert(textCredit).values(credits).onConflictDoNothing();
 }
 
 /**
@@ -526,8 +535,9 @@ export async function storedSourceText(sourceName, sourceId) {
  * since it is the app's own library. Its characters, if the importer had them found, are made again as The Exegeezer's
  * own, so that the authoritative copy does not change with theirs.
  * @param {string} id the text copied @param {string} exegeezer The Exegeezer's account @param {string[]} authors
+ * @param {(typeof textCredit.$inferInsert)[]} credits its original credits
  */
-async function depositImport(id, exegeezer, authors) {
+async function depositImport(id, exegeezer, authors, credits) {
 	const [row] = await db.select().from(text_).where(eq(text_.id, id));
 	if (!row) return;
 	const items = (await itemsOf(id)).map((i) => ({ ...i, id: crypto.randomUUID() }));
@@ -536,6 +546,7 @@ async function depositImport(id, exegeezer, authors) {
 		.values({ userId: exegeezer, personaId: authors[0] ?? null, visibility: 'public', productionStatus: 'published', publishedAt: new Date(), title: row.title, titleEnglish: row.titleEnglish, titleEnglishFrom: row.titleEnglishFrom, importedDetails: row.importedDetails })
 		.returning({ id: text_.id });
 	await setAuthors(db, copy.id, authors);
+	if (credits.length) await db.insert(textCredit).values(credits.map((c) => ({ ...c, textId: copy.id })));
 	await db.transaction(async (tx) => {
 		const voices = [...new Set(items.flatMap((i) => (i.characterId ? [i.characterId] : [])))];
 		const theirs = voices.length ? await tx.select({ id: character.id, name: character.name }).from(character).where(inArray(character.id, voices)) : [];
@@ -894,6 +905,9 @@ async function copyText({ uid, row, items, authors, commentPolicy }) {
 			})
 			.returning({ id: text_.id });
 		await tx.insert(textFork).values({ textId: copy.id, forkedFrom: row.id });
+		// the original credits go with the words
+		const credits = await tx.select().from(textCredit).where(eq(textCredit.textId, row.id));
+		if (credits.length) await tx.insert(textCredit).values(credits.map((c) => ({ ...c, textId: copy.id })));
 		return copy.id;
 	});
 	await setAuthors(db, id, authors);

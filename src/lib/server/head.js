@@ -1,11 +1,12 @@
 import { asc, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
-import { renunciation, tag, text_, textAuthor, textEditor, textTag, userPersona } from '#lib/server/db/schema.js';
+import { renunciation, tag, text_, persona, textAuthor, textCredit, textEditor, textTag, userPersona } from '#lib/server/db/schema.js';
 import { standing } from '#lib/server/access.js';
 import { namePersonae } from '#lib/server/circulation.js';
 import { namedAuthors } from '#lib/server/texts.js';
 import { globalCredits } from '#lib/server/tags.js';
 import { isHeld } from '#lib/server/holding.js';
+import { ORIGINAL_ROLES } from '#lib/originalRoles.js';
 
 /**
  * A text's head: its metadata, which anyone who may read the text may read, whatever has become of its words. With it,
@@ -20,6 +21,7 @@ export async function textHead(id, locals) {
 	const { row } = s;
 	const authors = (await namedAuthors([id])).get(id) ?? [];
 	const editors = await db.select({ id: textEditor.personaId }).from(textEditor).where(eq(textEditor.textId, id));
+	const credited = await db.select({ role: textCredit.role, name: persona.name }).from(textCredit).innerJoin(persona, eq(persona.id, textCredit.personaId)).where(eq(textCredit.textId, id)).orderBy(asc(textCredit.position));
 	const left = await db.select().from(renunciation).where(eq(renunciation.textId, id)).orderBy(asc(renunciation.createdAt));
 	const names = new Map((await namePersonae(left.map((r) => r.personaId))).map((p) => [p.id, p.name]));
 	// the text's own tags (a commentary's describe the text it is on, so it shows none of its own)
@@ -38,6 +40,7 @@ export async function textHead(id, locals) {
 		held: await isHeld(id),
 		authors: authors.map((a) => a.name),
 		editors: (await namePersonae(editors.map((e) => e.id))).map((e) => e.name),
+		originalCredits: ORIGINAL_ROLES.map(({ role, label }) => ({ label, names: credited.filter((c) => c.role === role).map((c) => c.name) })).filter((c) => c.names.length),
 		renunciations: left.map((r) => ({ name: names.get(r.personaId) ?? 'A persona', extreme: r.extreme, on: r.createdAt.toISOString() })),
 		tags: tags.map((t) => t.name),
 		// a global set's tags are shown with its credit

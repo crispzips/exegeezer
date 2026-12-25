@@ -243,6 +243,27 @@ export const textEditor = pgTable(
   ],
 );
 
+// Original credits: who edited, translated, illustrated or otherwise worked on a text before it came here (roles in originalRoles.js), in order
+// within each role. A credit only, never a say over the text: nothing about ownership or access reads this table.
+export const textCredit = pgTable(
+  "text_credit",
+  {
+    textId: uuid("text_id")
+      .notNull()
+      .references(() => text_.id, { onDelete: "cascade" }),
+    personaId: uuid("persona_id")
+      .notNull()
+      .references(() => persona.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.textId, table.personaId, table.role] }),
+    index("text_credit_personaId_idx").on(table.personaId),
+    check("text_credit_role_check", sql`${table.role} in ('original_editor', 'original_compiler', 'original_translator', 'original_illustrator', 'original_introduction_writer', 'original_commentator', 'original_annotator')`),
+  ],
+);
+
 // A renunciation: an author persona has left a co-authored text. It is part of the text's head and stays as long as
 // the text does. An ordinary one can be undone (the persona returns to `position`); one with extreme prejudice can't.
 export const renunciation = pgTable(

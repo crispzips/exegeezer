@@ -1,6 +1,7 @@
 import { OPEN_SOURCES } from '#lib/server/sources/catalog.js';
 import { LIMITS } from '#lib/limits.js';
 import { formatRanges, parseRanges } from '#lib/personaYears.js';
+import { ORIGINAL_ROLES } from '#lib/originalRoles.js';
 
 /** Who an import's details name as authors (see exegeezer.js, which makes their personae). Pure, so it is tested alone. */
 
@@ -42,6 +43,31 @@ export function authors(details) {
 			});
 	}
 	return out.slice(0, MAX_AUTHORS);
+}
+
+/**
+ * Who a set of imported details credits with work on the text before it came here, role by role, named and dated as
+ * authors are (and counted apart from them). Roles no one holds are left out.
+ * @param {Record<string, string>[] | null | undefined} details
+ */
+export function originalCredits(details) {
+	return ORIGINAL_ROLES.map(({ role, field }) => ({
+		role,
+		people: authors((details ?? []).map((d) => ({ source: d?.source, author: d?.[field], authorYears: d?.[`${field}Years`] })))
+	})).filter((c) => c.people.length);
+}
+
+/**
+ * Which of the authority personae of one name is this author: the one with the same years, else, for an author with years,
+ * one that has none (many sources give no years, and an author should not be made twice over that).
+ * @template {{ yearRanges: unknown }} T
+ * @param {T[]} namesakes oldest first @param {import('#lib/personaYears.js').YearRange[]} years
+ * @returns {T | undefined}
+ */
+export function namesake(namesakes, years) {
+	const of = (/** @type {T} */ r) => formatRanges(/** @type {any} */ (r.yearRanges ?? []));
+	const want = formatRanges(years);
+	return namesakes.find((r) => of(r) === want) ?? namesakes.find((r) => !of(r));
 }
 
 /**

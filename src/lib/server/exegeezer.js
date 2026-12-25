@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { persona, text_, user } from '#lib/server/db/schema.js';
-import { formatRanges } from '#lib/personaYears.js';
-export { authorNames, authors, fromOpenSources } from '#lib/server/importAuthors.js';
+import { namesake } from '#lib/server/importAuthors.js';
+export { authorNames, authors, fromOpenSources, originalCredits } from '#lib/server/importAuthors.js';
 
 /**
  * The Exegeezer: a superuser account the app's owner controls, the app's official repository of texts. (Whenever the
@@ -28,9 +28,9 @@ export async function exegeezerId(conn) {
 }
 
 /**
- * The authority persona for each author (in order): the one with that exact name and those years, made when The Exegeezer has
- * none yet. Names are not unique, so an author who shares a name with another is told apart by years alone, and two with both
- * the same (inevitable, some day) are one persona until someone separates them.
+ * The authority persona for each author (in order): the one with that exact name and those years (or with that name and no
+ * years at all, see `namesake`), made when The Exegeezer has none. Names are not unique, so an author who shares a name with
+ * another is told apart by years alone, and two with both the same (inevitable, some day) are one persona until someone separates them.
  * A persona found or made also gets the English form of its name where it has none (and the author has one that is not just the name).
  * @param {Conn} conn @param {{ name: string, years: import('#lib/personaYears.js').YearRange[], english?: string, englishFrom?: string }[]} authors @returns {Promise<string[]>}
  */
@@ -38,9 +38,8 @@ export async function authorityPersonae(conn, authors) {
 	/** @type {string[]} */
 	const ids = [];
 	for (const { name, years, english, englishFrom } of authors) {
-		const want = formatRanges(years);
 		const rows = await conn.select({ id: persona.id, yearRanges: persona.yearRanges, nameEnglish: persona.nameEnglish }).from(persona).where(and(eq(persona.authority, true), eq(persona.name, name))).orderBy(persona.createdAt);
-		const had = rows.find((r) => formatRanges(/** @type {any} */ (r.yearRanges)) === want);
+		const had = namesake(rows, years);
 		let found = had?.id;
 		// an English form that is just the name is no other form (nothing to keep beside it)
 		const nameEnglish = english && english !== name ? english : null;

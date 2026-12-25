@@ -4,22 +4,25 @@
      with only a little space between them. -->
 <script>
 	import { definitionsOf, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
-	import { characterHues } from '#lib/utilities/characterHues.js';
+	import CharacterChit from '#lib/components/CharacterChit.svelte';
+	import { characterLooks } from '#lib/utilities/characterLooks.js';
 
 	/**
 	 * @type {{
 	 *   paragraphs: { id: string, text: string, level?: number, characterId?: string }[],
-	 *   characters: { id: string, name: string, speeches: number }[],
+	 *   characters: { id: string, name: string, speeches: number, image?: string | null, color?: string | null, initials?: string | null }[],
+	 *   only?: string[],
 	 *   compact?: boolean,
 	 *   sort?: 'appearance' | 'prominence',
 	 *   onfocusitem?: (id: string) => void
 	 * }}
 	 * `paragraphs` are the text as it is read (headers and paragraphs); a paragraph with no `characterId` (a stage direction, say) goes in a column of its own, the first, which shows only when there is one; the speakers follow in the order of `sort` (by default, the order they first speak).
 	 */
-	let { paragraphs, characters, compact = false, sort = 'appearance', onfocusitem } = $props();
+	let { paragraphs, characters, only = [], compact = false, sort = 'appearance', onfocusitem } = $props();
 
-	/** each character's hue: the same in every order and the same as in the characters window */
-	const hues = $derived(characterHues(characters));
+	/** each character's colour, initials and picture: the same in every order and the same as in the characters window */
+	const looks = $derived(characterLooks(characters));
+	const PLAIN = { background: 'var(--color-grey3)', ink: 'var(--color-on-hue)' };
 	const NONE = 'none';
 
 	/** the speakers in the order of the `sort`: as they first speak (the talk begins at the left and flows down and across), or the most prominent (most paragraphs) first */
@@ -31,9 +34,9 @@
 	});
 	const unvoiced = $derived(paragraphs.some((p) => !(p.level && p.level > 0) && !p.characterId));
 	/** the columns: first the paragraphs with no speaker (stage directions, the cast list), which show only when there are some, then each speaker */
-	const columns = $derived([...(unvoiced ? [{ id: NONE, name: 'No speaker', hue: 'grey3' }] : []), ...ranked.map((c) => ({ id: c.id, name: c.name, hue: hues.get(c.id) ?? 'violet' }))]);
+	const columns = $derived([...(unvoiced ? [{ id: NONE, name: 'No speaker', look: undefined }] : []), ...ranked.filter((c) => !only.length || only.includes(c.id)).map((c) => ({ id: c.id, name: c.name, look: looks.get(c.id) }))]);
 	const columnOf = $derived(new Map(columns.map((c, i) => [c.id, i])));
-	const hueOf = $derived(new Map(columns.map((c) => [c.id, c.hue])));
+	const paintOf = $derived(new Map(columns.map((c) => [c.id, c.look ?? PLAIN])));
 	const definitions = $derived(definitionsOf(paragraphs));
 
 	/** a bubble for each paragraph; a header is a band across the columns (left out when compact, as the columns no longer line up) */
@@ -57,13 +60,13 @@
 <div class="h-full overflow-auto p-4" role="region" aria-label="Waterfall of the text's speakers">
 	<div class="grid min-w-max items-start gap-x-3" style="grid-template-columns: repeat({columns.length}, minmax(13rem, 18rem))">
 		{#each columns as col, i (col.id)}
-			<h2 class="sticky top-0 z-10 rounded-full px-3 py-1 text-center text-sm font-semibold" style="grid-column: {i + 1}; grid-row: 1; background: var(--color-{col.hue}); color: var(--color-on-hue)">{col.name}</h2>
+			<h2 class="sticky top-0 z-10 flex items-center justify-center gap-1.5 rounded-full px-3 py-1 text-center text-sm font-semibold" style="grid-column: {i + 1}; grid-row: 1; background: {(col.look ?? PLAIN).background}; color: {(col.look ?? PLAIN).ink}">{#if col.look}<CharacterChit look={col.look} size={22} />{/if}{col.name}</h2>
 		{/each}
 		{#if compact}
 			{#each columns as col, i (col.id)}
 				<div class="flex flex-col gap-1" style="grid-column: {i + 1}; grid-row: 2">
 					{#each bubbles.filter((b) => b.who === col.id) as b (b.id)}
-						{@render bubble(b, col.hue)}
+						{@render bubble(b, col.look ?? PLAIN)}
 					{/each}
 				</div>
 			{/each}
@@ -72,16 +75,16 @@
 				{#if b.header}
 					<h3 class="mt-3 border-b border-taupe3 pb-1 text-base font-semibold text-dark" style="grid-column: 1 / -1; grid-row: {b.row + 2}">{b.text}</h3>
 				{:else}
-					<div style="grid-column: {b.column + 1}; grid-row: {b.row + 2}; margin-top: {b.overlap ? OVERLAP : APART}">{@render bubble(b, hueOf.get(b.who) ?? 'grey3')}</div>
+					<div style="grid-column: {b.column + 1}; grid-row: {b.row + 2}; margin-top: {b.overlap ? OVERLAP : APART}">{@render bubble(b, paintOf.get(b.who) ?? PLAIN)}</div>
 				{/if}
 			{/each}
 		{/if}
 	</div>
 </div>
 
-{#snippet bubble(/** @type {{ id: string, text: string }} */ b, /** @type {string} */ hue)}
+{#snippet bubble(/** @type {{ id: string, text: string }} */ b, /** @type {{ background: string, ink: string }} */ paint)}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div onclick={() => onfocusitem?.(b.id)} class="rounded-2xl px-3 py-2 text-sm leading-snug" style="background: var(--color-{hue}); color: var(--color-on-hue)">
+	<div onclick={() => onfocusitem?.(b.id)} class="rounded-2xl px-3 py-2 text-sm leading-snug" style="background: {paint.background}; color: {paint.ink}">
 		{@html renderMarkdown(b.text, definitions, b.id)}
 	</div>
 {/snippet}

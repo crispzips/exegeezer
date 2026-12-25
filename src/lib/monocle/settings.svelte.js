@@ -5,7 +5,7 @@ import { READ_WPM, SIZES, DEFAULT_SIZE } from '#lib/utilities/rallyChunks.js';
 import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
 
 /** @typedef {'linear' | 'hierarchical' | 'cascading' | 'tree' | 'raw' | 'characters' | 'rally'} View */
-/** the characters view's subviews: the waterfall (a column of bubbles for each speaker) @typedef {'waterfall'} CharacterSubview */
+/** the characters view's subviews: the waterfall (a column of bubbles for each speaker), or the stage (the play a paragraph at a time) @typedef {'waterfall' | 'stage'} CharacterSubview */
 /** raw view's subviews: the text as Markdown, or as JSON
  * @typedef {'md' | 'json'} RawFormat */
 /** @typedef {'reading' | 'writing' | 'commenting'} Mode */
@@ -16,13 +16,13 @@ import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
  * @type {View[]} */
 // (the cascading view is hidden for now: its code stays, and a saved choice of it falls back to the default view; put 'cascading' back after 'hierarchical' to show it again)
 export const VIEWS = ['linear', 'hierarchical', 'tree', 'raw', 'characters'];
-/** the characters view's subviews, in the order the menu lists them, with their names (the view is offered only for a text that has characters)
- * @type {[CharacterSubview, string][]} */
 /** how the characters' columns are ordered: as they first speak, or the most prominent (most paragraphs) first
  * @typedef {'appearance' | 'prominence'} CharacterSort */
 /** @type {CharacterSort[]} */
 export const CHARACTER_SORTS = ['appearance', 'prominence'];
-export const CHARACTER_SUBVIEWS = [['waterfall', 'Waterfall']];
+/** the characters view's subviews, in the order the menu lists them, with their names (the view is offered only for a text that has characters)
+ * @type {[CharacterSubview, string][]} */
+export const CHARACTER_SUBVIEWS = [['waterfall', 'Waterfall'], ['stage', 'Stage']];
 /** raw view's subviews, in the order the menu lists them
  * @type {RawFormat[]} */
 export const RAW_FORMATS = ['md', 'json'];

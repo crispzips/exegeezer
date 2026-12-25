@@ -3,11 +3,12 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, ChessPawn, Columns3, ArrowToTop, WaterDrop, Clock, ArrowDownWideNarrow } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, ChessPawn, ChessKnight, ArrowToTop, WaterDrop, Clock, ArrowDownWideNarrow } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
+    import TheaterIcon from '#lib/components/icons/TheaterIcon.svelte';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
     import LogoIcon from '#lib/components/icons/LogoIcon.svelte';
-    import { ZOOMS, RAW_FORMATS, VIEWS, CHARACTER_SUBVIEWS, CHARACTER_SORTS } from '#lib/monocle/settings.svelte.js';
+    import { ZOOMS, RAW_FORMATS, VIEWS, CHARACTER_SUBVIEWS } from '#lib/monocle/settings.svelte.js';
     import { WRITING_COLOUR } from '#lib/utilities/rallyChunks.js';
     import RallyMenu from './RallyMenu.svelte';
     import ReferenceMenu from './ReferenceMenu.svelte';
@@ -25,6 +26,7 @@
     /** tree view's layout, by name */
     /** the characters view's subview, by name */
     const characterSubviewName = $derived(CHARACTER_SUBVIEWS.find(([s]) => s === settings.characterSubview)?.[1] ?? '');
+    const characterSortTip = $derived(settings.characterSort === 'appearance' ? 'In order of appearance: switch to prominence' : 'By prominence: switch to order of appearance');
     const treeName = $derived(TREE_LAYOUTS.find(([l]) => l === settings.treeLayout)?.[1] ?? '');
 
     /** a view's name @param {string} v */
@@ -42,7 +44,12 @@
 
 <!-- each view's icon -->
 {#snippet viewIcon(/** @type {import('#lib/monocle/settings.svelte.js').View} */ v)}
-    {#if v === 'hierarchical'}<Sitemap />{:else if v === 'cascading'}<StepsDown />{:else if v === 'tree'}<TreeAlt />{:else if v === 'raw'}<Code />{:else if v === 'characters'}<Columns3 />{:else if v === 'rally'}<FlagChequered />{:else}<Queue />{/if}
+    {#if v === 'hierarchical'}<Sitemap />{:else if v === 'cascading'}<StepsDown />{:else if v === 'tree'}<TreeAlt />{:else if v === 'raw'}<Code />{:else if v === 'characters'}<ChessKnight />{:else if v === 'rally'}<FlagChequered />{:else}<Queue />{/if}
+{/snippet}
+
+<!-- each characters subview's icon -->
+{#snippet subviewIcon(/** @type {string} */ sub)}
+    {#if sub === 'stage'}<TheaterIcon />{:else}<WaterDrop />{/if}
 {/snippet}
 
 <!-- each tree layout's icon -->
@@ -167,24 +174,19 @@
     {/if}
 
     {#if view === 'characters'}
-        <!-- Characters settings: the subview (the waterfall, for now), and for the waterfall whether its bubbles are packed upward -->
+        <!-- Characters settings: the subview (waterfall or stage), and for the waterfall the order of its columns and whether its bubbles are packed upward -->
         <div class="submenu flex w-full flex-col items-center gap-1 py-1">
-            <button data-help-for="view-characters" onclick={() => (settings.characterSubviewsOpen = !settings.characterSubviewsOpen)} aria-label="Subview: {characterSubviewName}" aria-expanded={settings.characterSubviewsOpen} use:tip={`Subview: ${characterSubviewName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubviewsOpen ? 'bg-taupe3' : ''}"><WaterDrop /></button>
+            <button data-help-for="view-characters" onclick={() => (settings.characterSubviewsOpen = !settings.characterSubviewsOpen)} aria-label="Subview: {characterSubviewName}" aria-expanded={settings.characterSubviewsOpen} use:tip={`Subview: ${characterSubviewName}`} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubviewsOpen ? 'bg-taupe3' : ''}">{@render subviewIcon(settings.characterSubview)}</button>
             {#if settings.characterSubviewsOpen}
                 <div transition:slide={{ duration: 200 }} class="flex flex-col items-center gap-1 py-1" role="radiogroup" aria-label="Characters subview">
                     {#each CHARACTER_SUBVIEWS as [sub, name] (sub)}
-                        <button data-help-for="view-characters" onclick={() => ((settings.characterSubview = sub), (settings.characterSubviewsOpen = false))} role="radio" aria-checked={settings.characterSubview === sub} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubview === sub ? 'bg-taupe3' : ''}"><WaterDrop /></button>
+                        <button data-help-for="view-characters" onclick={() => ((settings.characterSubview = sub), (settings.characterSubviewsOpen = false))} role="radio" aria-checked={settings.characterSubview === sub} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSubview === sub ? 'bg-taupe3' : ''}">{@render subviewIcon(sub)}</button>
                     {/each}
                 </div>
             {/if}
-            <!-- the order of the columns: as the characters first speak, or the most prominent first -->
-            <div class="flex flex-col items-center gap-1" role="radiogroup" aria-label="Order of the characters">
-                {#each CHARACTER_SORTS as sort (sort)}
-                    {@const name = sort === 'appearance' ? 'In order of appearance' : 'By prominence'}
-                    <button data-help-for="view-characters" onclick={() => (settings.characterSort = sort)} role="radio" aria-checked={settings.characterSort === sort} aria-label={name} use:tip={name} class="inline-flex items-center justify-center rounded-md p-1 text-dark hover:bg-taupe2 {settings.characterSort === sort ? 'bg-taupe3' : ''}">{#if sort === 'appearance'}<Clock />{:else}<ArrowDownWideNarrow />{/if}</button>
-                {/each}
-            </div>
             {#if settings.characterSubview === 'waterfall'}
+                <!-- the order of the columns, one button: as the characters first speak (the clock), or the most prominent first -->
+                <button data-help-for="view-characters" onclick={() => (settings.characterSort = settings.characterSort === 'appearance' ? 'prominence' : 'appearance')} data-toggle aria-label={characterSortTip} use:tip={characterSortTip} class="inline-flex items-center justify-center rounded-md p-1 text-dark raised shadow-sm hover:bg-taupe2">{#if settings.characterSort === 'appearance'}<Clock />{:else}<ArrowDownWideNarrow />{/if}</button>
                 <button data-help-for="view-characters" onclick={() => (settings.waterfallCompact = !settings.waterfallCompact)} data-toggle aria-label="Compact" aria-pressed={settings.waterfallCompact} use:tip={settings.waterfallCompact ? 'Spread the bubbles out in sequence' : 'Compact: no gaps, the bubbles pushed upward'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {settings.waterfallCompact ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ArrowToTop /></button>
             {/if}
         </div>
@@ -266,7 +268,7 @@
     {#if doc.characters.length}
         <!-- a multivocal text: the characters who speak in it, in a modal of bubbles -->
         <div class="flex w-full flex-col items-center gap-1 py-1">
-            <button onclick={() => (settings.charactersOpen = true)} data-toggle aria-label="Characters" aria-haspopup="dialog" use:tip={'Characters'} class="inline-flex items-center justify-center rounded-md p-1 text-dark raised shadow-sm hover:bg-taupe2"><ChessPawn /></button>
+            <button onclick={() => (settings.charactersOpen = true)} data-toggle aria-label="Characters" aria-haspopup="dialog" use:tip={doc.only.length ? `Characters: showing ${doc.only.length} only` : 'Characters'} class="inline-flex items-center justify-center rounded-md p-1 text-dark {doc.only.length ? 'bg-taupe3' : 'raised shadow-sm hover:bg-taupe2'}"><ChessPawn /></button>
         </div>
     {/if}
 </nav>

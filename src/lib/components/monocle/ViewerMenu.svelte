@@ -3,7 +3,7 @@
     import { slide } from 'svelte/transition';
     import { cubicOut } from 'svelte/easing';
     import { tip } from '#lib/utilities/menuTip.svelte.js';
-    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, ChessPawn, ChessKnight, ArrowToTop, WaterDrop, Clock, ArrowDownWideNarrow } from '@boxicons/svelte';
+    import { ArrowOutDownCircleHalf, QuoteRightAlt, Rename, MapIcon, CompassTool, Queue, BookOpen, Redo, Sitemap, Undo, StepsDown, Bomb, Explosion, FlagChequered, Search, SearchPlus, SearchMinus, Fullscreen, TreeAlt, ChartStackedRows, Layout, GitMerge, LeftIndent, GitRepoForked, ArrowSLeft, ListUl, BracketCurly, Code, ChessPawn, ChessKnight, ArrowToTop, WaterDrop, Clock, ArrowDownWideNarrow, FileSearch } from '@boxicons/svelte';
     import { TREE_LAYOUTS } from '#lib/utilities/treeLayouts.js';
     import TheaterIcon from '#lib/components/icons/TheaterIcon.svelte';
     import CraftIcon from '#lib/components/icons/CraftIcon.svelte';
@@ -95,6 +95,20 @@
             </div>
         {/if}
     {:else}
+    <!-- the finder: a search field over the text, which then shows only the paragraphs found -->
+    {#if !doc.noText && !doc.help}
+        <button
+            onclick={() => (doc.finderOpen ? doc.closeFinder() : (doc.finderOpen = true))}
+            data-help-for="finder"
+            data-toggle
+            aria-label="Finder"
+            aria-pressed={doc.finderOpen}
+            use:tip={'Finder'}
+            class="inline-flex items-center justify-center rounded-md p-1 text-dark {doc.finderOpen ? 'bg-taupe3' : 'hover:bg-taupe2'}"
+        >
+            <FileSearch />
+        </button>
+    {/if}
     <!-- with no text open there is nothing to load into: the Seed a text button starts one (a blank text, wiped clean, is still open) -->
     <!-- loading puts text into the open one, so not while commenting -->
     {#if !doc.noText || doc.blank}

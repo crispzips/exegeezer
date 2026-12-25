@@ -8,6 +8,7 @@ import { toItems, withFrontmatter } from './items.js';
 import { newStanding } from './document.svelte.js';
 import { Saved } from './saved.svelte.js';
 import { shareAlike, detailsOf } from '#lib/shareAlike.svelte.js';
+import { cast } from '#lib/cast.svelte.js';
 
 /** a frame is painted and the event loop has had a turn: the overlay is on screen and input has been handled before heavy work starts */
 // (animation frames pause while the tab is hidden, so a short timer stands in for the frame and the work never waits on one)
@@ -224,7 +225,9 @@ export class LoadText {
         // one of the user's own texts only ever brings its body: it goes into the current text, which keeps its title and settings
         const makesNewText = replacing && !doc.blank && (this.source !== 'own' || doc.noText); // (with no text open there is nothing for an own text's body to go into: it makes the new text; a blank text, wiped clean, is filled and keeps its title)
         // Copy with fresh ids so keys stay unique if the same text is injected twice
-        const added = this.paragraphs.map((/** @type {any} */ p) => ({ id: crypto.randomUUID(), originalIndex: 0, text: p.text, level: p.level, ...(p.frontmatter ? { frontmatter: true } : {}), ...(p.backmatter ? { backmatter: true } : {}), ...(p.sectionType ? { sectionType: p.sectionType } : {}), ...(p.title ? { title: p.title } : {}), ...(p.description ? { description: p.description } : {}) }));
+        let added = this.paragraphs.map((/** @type {any} */ p) => ({ id: crypto.randomUUID(), originalIndex: 0, text: p.text, level: p.level, ...(p.frontmatter ? { frontmatter: true } : {}), ...(p.backmatter ? { backmatter: true } : {}), ...(p.sectionType ? { sectionType: p.sectionType } : {}), ...(p.title ? { title: p.title } : {}), ...(p.description ? { description: p.description } : {}) }));
+        // one's own text brings the characters it has; anything else is asked about
+        if (this.source !== 'own') added = await cast.offer(added, this.name);
         let combined =
             this.injectGap !== null
                 ? insertAt(doc.items, this.injectGap, added)

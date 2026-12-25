@@ -22,14 +22,15 @@ export function storyOf(c, play) {
 }
 
 /**
- * Make a play's characters under an account's "self" persona.
+ * Make a play's characters under an account's "self" persona (or under the persona given).
  * @param {Conn} conn @param {string} userId the account (The Exegeezer's)
  * @param {string} play the play's title
  * @param {{ id: string, name: string, role: string, description: string }[]} characters from `dracor.cast`
+ * @param {string | null} [personaId] the persona they belong to, instead of "self"
  * @returns {Promise<Map<string, string>>} the id the play gives a character -> the character's id here
  */
-export async function makeCast(conn, userId, play, characters) {
-	const [self] = await conn.select({ id: userPersona.personaId }).from(userPersona).where(and(eq(userPersona.userId, userId), eq(userPersona.isSelf, true)));
+export async function makeCast(conn, userId, play, characters, personaId = null) {
+	const [self] = personaId ? [{ id: personaId }] : await conn.select({ id: userPersona.personaId }).from(userPersona).where(and(eq(userPersona.userId, userId), eq(userPersona.isSelf, true)));
 	if (!self) throw new Error('The account has no "self" persona for the characters to belong to.');
 	/** @type {Map<string, string>} */
 	const made = new Map();

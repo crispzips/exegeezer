@@ -2,6 +2,7 @@ import { bundleDangling } from '#lib/utilities/typedSections.js';
 import { toItems, withFrontmatter } from './items.js';
 import { breathe } from './loadText.svelte.js';
 import { shareAlike } from '#lib/shareAlike.svelte.js';
+import { cast } from '#lib/cast.svelte.js';
 
 /** The tree of round buttons shown with no text open, and seeding a new text (fresh, or from an existing one). */
 export class Seeding {
@@ -109,6 +110,7 @@ export class Seeding {
         }
         try {
             let list = load.paragraphs.map((/** @type {any} */ p, /** @type {number} */ i) => ({ ...p, id: crypto.randomUUID(), originalIndex: i }));
+            if (load.source !== 'own') list = await cast.offer(list, title);
             await breathe();
             // text above the first header goes into a Frontmatter section; a text with no headers at all stays as it is
             if (list[0] && (list[0].level ?? 0) === 0 && list.some((p) => (p.level ?? 0) > 0)) list = withFrontmatter(list);

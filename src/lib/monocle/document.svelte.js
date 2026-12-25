@@ -270,6 +270,16 @@ export class TextDocument {
         this.pendingDetails = this.pendingDetails.slice(details.length); // saved with the text
         this.id = id;
         replaceState(`/exejeeze?text=${id}`, {}); // so a refresh stays on it
+        await this.meetCharacters(saved, items);
+    };
+
+    /** A save may bring characters the page hasn't met (those found in an import): read them from the saved text.
+     * @param {Saved} saved @param {ReturnType<typeof toItems>} items */
+    meetCharacters = async (saved, items) => {
+        const known = new Set(this.characters.map((c) => c.id));
+        if (!items.some((i) => i.characterId && !known.has(i.characterId))) return;
+        const text = await fetchSaved(/** @type {string} */ (saved.id));
+        if (this.saved === saved) this.characters = text.characters ?? [];
     };
 
     /** Send the database what it lacks of the list. @param {Saved} saved @param {ReturnType<typeof toItems>} items */
@@ -281,6 +291,7 @@ export class TextDocument {
         const details = this.detailsFor(saved);
         const body = JSON.stringify({ base: saved.version, save: crypto.randomUUID(), ...diffItems(saved.items, items), addImportedDetails: details });
         await this.put(saved, { body, items, details: details.length });
+        if (this.saved === saved) await this.meetCharacters(saved, items);
     };
 
     /** @param {Saved} saved @param {NonNullable<Saved['unanswered']>} request */

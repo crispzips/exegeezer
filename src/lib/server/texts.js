@@ -18,6 +18,7 @@ import { beadworkOf, copyBeadwork } from '#lib/server/beadwork.js';
 import { isHeld } from '#lib/server/holding.js';
 import { PARAGRAPH_CONSENT_MESSAGE, assignWriter, locksOf, lockedAgainst, needConsentToDelete } from '#lib/server/paragraphs.js';
 import { destroyText } from '#lib/server/repression.js';
+import { castOf, dropUnused, makeCast } from '#lib/server/playCast.js';
 import { sectionTagNames, setSectionTags } from '#lib/server/tags.js';
 import { CONFLICT_MESSAGE, bringingIn } from '#lib/licenses.js';
 import { character, characterText, comment, commentParagraph, distillate as distillateTable, paragraph, persona, renunciation, section, text_, textAuthor, textEditor, textFork, textItem, textRead, textShare, user, userPersona } from '#lib/server/db/schema.js';
@@ -522,7 +523,8 @@ export async function storedSourceText(sourceName, sourceId) {
 
 /**
  * Save a copy of an imported text under The Exegeezer, by the authority personae of its authors: published and public,
- * since it is the app's own library.
+ * since it is the app's own library. Its characters, if the importer had them found, are made again as The Exegeezer's
+ * own, so that the authoritative copy does not change with theirs.
  * @param {string} id the text copied @param {string} exegeezer The Exegeezer's account @param {string[]} authors
  */
 async function depositImport(id, exegeezer, authors) {
@@ -534,7 +536,12 @@ async function depositImport(id, exegeezer, authors) {
 		.values({ userId: exegeezer, personaId: authors[0] ?? null, visibility: 'public', productionStatus: 'published', publishedAt: new Date(), title: row.title, titleEnglish: row.titleEnglish, titleEnglishFrom: row.titleEnglishFrom, importedDetails: row.importedDetails })
 		.returning({ id: text_.id });
 	await setAuthors(db, copy.id, authors);
-	await db.transaction((tx) => writeItems(tx, copy.id, items, exegeezer));
+	await db.transaction(async (tx) => {
+		const voices = [...new Set(items.flatMap((i) => (i.characterId ? [i.characterId] : [])))];
+		const theirs = voices.length ? await tx.select({ id: character.id, name: character.name }).from(character).where(inArray(character.id, voices)) : [];
+		const made = theirs.length ? await makeCast(tx, exegeezer, row.title, theirs.map((c) => ({ ...c, role: '', description: '' }))) : new Map();
+		await writeItems(tx, copy.id, items.map((i) => (i.characterId ? { ...i, characterId: made.get(i.characterId) } : i)), exegeezer);
+	});
 }
 
 /**
@@ -568,9 +575,16 @@ export async function discardPreImport(id, locals) {
 	return db.transaction(async (tx) => {
 		const [row] = await tx.select({ id: text_.id }).from(text_).where(and(eq(text_.id, id), eq(text_.userId, uid), eq(text_.productionStatus, PRE_IMPORT))).for('update');
 		if (!row) return false;
-		await destroyText(tx, id);
+		await destroyPreImport(tx, id);
 		return true;
 	});
+}
+
+/** A previewed text, and the characters found in it that are in no other. @param {any} tx @param {string} id */
+async function destroyPreImport(tx, id) {
+	const characters = await castOf(tx, id);
+	await destroyText(tx, id);
+	await dropUnused(tx, characters);
 }
 
 /**
@@ -580,7 +594,7 @@ export async function discardPreImport(id, locals) {
  */
 export async function sweepPreImports(hours = 12) {
 	const old = await db.select({ id: text_.id }).from(text_).where(and(eq(text_.productionStatus, PRE_IMPORT), lt(text_.createdAt, new Date(Date.now() - hours * 3600_000))));
-	for (const { id } of old) await db.transaction((tx) => destroyText(tx, id));
+	for (const { id } of old) await db.transaction((tx) => destroyPreImport(tx, id));
 }
 
 /**

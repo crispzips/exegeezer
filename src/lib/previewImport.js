@@ -3,6 +3,7 @@ import { splitParagraphs } from '#lib/utilities/splitParagraphs.js';
 import { bundleDangling } from '#lib/utilities/typedSections.js';
 import { toItems, withFrontmatter } from '#lib/monocle/items.js';
 import { shareAlike } from '#lib/shareAlike.svelte.js';
+import { cast } from '#lib/cast.svelte.js';
 
 /**
  * Save a text chosen from an outside library as a text being previewed (status "pre-import": the user's own, private and
@@ -16,7 +17,7 @@ export async function savePreview({ title, markdown, details }) {
 	let list = splitParagraphs(cleanMarkdown(markdown), true).map((p, i) => ({ ...p, id: crypto.randomUUID(), originalIndex: i }));
 	// text above the first header goes into a Frontmatter section
 	if (list[0] && (list[0].level ?? 0) === 0 && list.some((p) => (p.level ?? 0) > 0)) list = withFrontmatter(list);
-	list = bundleDangling(list);
+	list = await cast.offer(bundleDangling(list), title);
 	const res = await fetch('/api/texts', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },

@@ -547,6 +547,10 @@ Before importing you see a **preview**, where you can:
 - **keep an original copy** (of a file or library text), saved among your texts as `ORIGINAL--` followed by the name;
 - **inject** the text: **Prepend**, **Append** or **Replace**. Replacing with a file or library text starts a new text.
 
+#### Characters in imported texts
+
+Importing a file or a library text (and previewing one) asks whether it has characters. On yes, the speakers are read from the labels on its speeches: a bold name, a name and colon, a capitalised name and full stop, or a short name on a line of its own ("Soc."). A character is made for each, belonging to your default persona, each speech is given to its speaker, and the label stays at the start of the speech. Speakers are not guessed from the sense of the words, so quoted speech in a novel is not found. A preview that is discarded takes its characters with it. The first import of a text also gives [The Exegeezer's copy](#authors-of-imported-texts) its characters: its own set, with the same names and speeches, so later changes to the importer's do not touch it.
+
 Where an imported text came from, and its rights, are saved with it and shown under **About this text**.
 
 #### Authors of imported texts

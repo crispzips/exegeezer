@@ -6,6 +6,7 @@
 	import AccountSwitcher from '#lib/components/AccountSwitcher.svelte';
 	import MenuTip from '#lib/components/MenuTip.svelte';
 	import ShareAlikeDialog from '#lib/components/ShareAlikeDialog.svelte';
+	import CastDialog from '#lib/components/CastDialog.svelte';
 	import "../app.css";
 	import "katex/dist/katex.min.css";
 	let { children, data } = $props();
@@ -35,5 +36,8 @@
 
 <!-- asks before ShareAlike works come into a text, on whichever page -->
 <ShareAlikeDialog />
+
+<!-- asks whether a text being imported has characters to find -->
+<CastDialog />
 
 

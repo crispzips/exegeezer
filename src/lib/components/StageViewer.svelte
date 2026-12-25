@@ -68,13 +68,18 @@
 	const backTop = $derived(Math.max(0, height - PAD - backHeight));
 	const stageHeight = $derived(Math.max(0, backTop - 2 * PAD));
 
+	/** the stage directions' chit stands at the foot of the stage, on the left */
+	const sdTop = $derived(PAD + stageHeight - PAD - size);
+	/** chits to a row on stage: fewer than backstage, to leave the stage directions their corner */
+	const perStage = $derived(Math.max(1, perRow - 2));
+
 	/** where `n` chits stand: centred rows, the last row the lowest @param {number} n @param {number} floor the bottom of the last row */
 	function rows(n, floor) {
-		const count = Math.ceil(n / perRow);
+		const count = Math.ceil(n / perStage);
 		return Array.from({ length: n }, (_, i) => {
-			const row = Math.floor(i / perRow);
-			const inRow = row === count - 1 ? n - row * perRow : perRow;
-			return { x: (width - inRow * (size + GAP) + GAP) / 2 + (i % perRow) * (size + GAP), y: floor - (count - row) * (size + GAP) + GAP };
+			const row = Math.floor(i / perStage);
+			const inRow = row === count - 1 ? n - row * perStage : perStage;
+			return { x: (width - inRow * (size + GAP) + GAP) / 2 + (i % perStage) * (size + GAP), y: floor - (count - row) * (size + GAP) + GAP };
 		});
 	}
 
@@ -91,14 +96,22 @@
 		]);
 	});
 
-	/** the bubble: it rises from the chit of a speaker on stage, and hangs below that of one offstage, or the stage directions' */
+	/** how wide the bubble's words make it: it fits them, up to a widest */
+	let fitted = $state(0);
+
+	/** the bubble: it rises from the chit of a speaker on stage, or the stage directions', and hangs below that of one offstage */
 	const bubble = $derived.by(() => {
 		if (!slide) return null;
-		const wide = Math.max(0, Math.min(448, width - 4 * PAD));
+		let widest = Math.max(0, Math.min(448, width - 4 * PAD));
 		if (!slide.speaker) {
-			const top = PAD + LABEL + size + GAP;
-			const firstRow = PAD + stageHeight - BUTTONS - Math.ceil(slide.onstage.length / perRow) * (size + GAP);
-			return { style: `left: ${2 * PAD}px; top: ${top}px; width: ${wide}px; max-height: ${Math.max(80, firstRow - top)}px`, tail: size / 2, above: false };
+			// beside those on stage where there is room, so that it covers none of them
+			const clear = Math.min(...slide.onstage.map((id) => places.get(id)?.x ?? width)) - GAP - 2 * PAD;
+			widest = Math.min(widest, Math.max(200, clear));
+		}
+		const wide = Math.min(fitted || widest, widest);
+		const fit = `width: max-content; max-width: ${widest}px`;
+		if (!slide.speaker) {
+			return { style: `left: ${2 * PAD}px; bottom: ${height - sdTop + GAP}px; ${fit}; max-height: ${Math.max(80, sdTop - GAP - PAD - LABEL)}px`, tail: size / 2, above: true };
 		}
 		const place = places.get(slide.speaker);
 		if (!place) return null;
@@ -107,12 +120,12 @@
 		const tail = Math.min(Math.max(14, centre - left), wide - 14);
 		if (!place.on) {
 			const top = place.y + size + GAP;
-			return { style: `left: ${left}px; top: ${top}px; width: ${wide}px; max-height: ${Math.max(80, height - PAD - top)}px`, tail, above: false };
+			return { style: `left: ${left}px; top: ${top}px; ${fit}; max-height: ${Math.max(80, height - PAD - top)}px`, tail, above: false };
 		}
-		return { style: `left: ${left}px; bottom: ${height - place.y + GAP}px; width: ${wide}px; max-height: ${Math.max(80, place.y - GAP - PAD - LABEL)}px`, tail, above: true };
+		return { style: `left: ${left}px; bottom: ${height - place.y + GAP}px; ${fit}; max-height: ${Math.max(80, place.y - GAP - PAD - LABEL)}px`, tail, above: true };
 	});
 
-	/** the colour of a speaker's bubble and what is written on it (grey for the stage directions) */
+	/** a speaker's colour, for the border of their bubble (grey for the stage directions) */
 	const paint = (/** @type {string | null} */ id) => (id ? looks.get(id) : undefined) ?? { background: 'var(--color-grey3)', ink: 'var(--color-on-hue)' };
 </script>
 
@@ -129,7 +142,7 @@
 			<div class="px-3 pt-1 text-xs font-semibold text-grey3">Backstage</div>
 		</div>
 
-		<div use:tip={'Stage Directions'} data-tip-place="below" role="img" aria-label="Stage Directions" class="absolute flex items-center justify-center rounded-full text-sm font-bold {slide.speaker ? 'opacity-40' : ''}" style="left: {2 * PAD}px; top: {PAD + LABEL}px; width: {size}px; height: {size}px; background: var(--color-grey3); color: var(--color-on-hue)">SD</div>
+		<div use:tip={'Stage Directions'} data-tip-place="below" role="img" aria-label="Stage Directions" class="absolute flex items-center justify-center rounded-full text-sm font-bold {slide.speaker ? 'opacity-40' : ''}" style="left: {2 * PAD}px; top: {sdTop}px; width: {size}px; height: {size}px; background: var(--color-grey3); color: var(--color-on-hue)">SD</div>
 
 		{#each characters as c (c.id)}
 			{@const place = places.get(c.id)}
@@ -141,8 +154,8 @@
 
 		{#if bubble}
 			{#key slide.id}
-				<div class="bubble absolute z-20 flex flex-col {bubble.above ? '' : 'below'}" style="{bubble.style}; --hue: {paint(slide.speaker).background}; --tail: {bubble.tail}px" aria-live="polite">
-					<div class="overflow-auto rounded-2xl px-4 py-3 leading-snug" style="background: var(--hue); color: {paint(slide.speaker).ink}">
+				<div bind:offsetWidth={fitted} class="bubble absolute z-20 flex flex-col {bubble.above ? '' : 'below'}" style="{bubble.style}; --hue: {paint(slide.speaker).background}; --tail: {bubble.tail}px" aria-live="polite">
+					<div class="overflow-auto rounded-2xl border-4 border-(--hue) bg-taupe1 px-4 py-3 leading-snug text-dark">
 						<div class="mb-1 text-xs font-bold">{slide.speaker ? names.get(slide.speaker) : 'Stage Directions'}{slide.offstage ? ' (from offstage)' : ''}</div>
 						<!-- (.md keeps the line breaks: a speech in verse) -->
 						<div class="md">{@html renderMarkdown(slide.line, definitions, slide.id)}</div>
@@ -160,18 +173,29 @@
 </div>
 
 <style>
+	/* the tail: a triangle of the speaker's colour, and over it one of the page's, set back so that only an edge of the colour shows */
+	.bubble::before,
 	.bubble::after {
 		content: '';
 		position: absolute;
-		left: calc(var(--tail) - 8px);
+		left: calc(var(--tail) - 10px);
 		top: 100%;
-		border: 8px solid transparent;
+		border: 10px solid transparent;
 		border-top-color: var(--hue);
 	}
+	.bubble::after {
+		top: calc(100% - 6px);
+		border-top-color: var(--color-taupe1);
+	}
+	.bubble.below::before,
 	.bubble.below::after {
 		top: auto;
 		bottom: 100%;
 		border-top-color: transparent;
 		border-bottom-color: var(--hue);
+	}
+	.bubble.below::after {
+		bottom: calc(100% - 6px);
+		border-bottom-color: var(--color-taupe1);
 	}
 </style>

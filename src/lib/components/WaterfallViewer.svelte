@@ -1,4 +1,4 @@
-<!-- Waterfall: the text's paragraphs as bubbles, each coloured for its speaker and flowing down that speaker's own column.
+<!-- Waterfall: the text's paragraphs as bubbles, each bordered in its speaker's colour and flowing down that speaker's own column.
      By default the bubbles go down in the text's sequence, one at a time (each at its own height, so the eye follows the talk
      from column to column), each overlapping the one before it a little; compact, every column packs its bubbles together, upward,
      with only a little space between them. -->
@@ -82,9 +82,9 @@
 	</div>
 </div>
 
-{#snippet bubble(/** @type {{ id: string, text: string }} */ b, /** @type {{ background: string, ink: string }} */ paint)}
+{#snippet bubble(/** @type {{ id: string, text: string }} */ b, /** @type {{ background: string }} */ paint)}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div onclick={() => onfocusitem?.(b.id)} class="md rounded-2xl px-3 py-2 text-sm leading-snug" style="background: {paint.background}; color: {paint.ink}">
+	<div onclick={() => onfocusitem?.(b.id)} class="md rounded-2xl border-4 bg-taupe1 px-3 py-2 text-sm leading-snug text-dark" style="border-color: {paint.background}">
 		{@html renderMarkdown(b.text, definitions, b.id)}
 	</div>
 {/snippet}

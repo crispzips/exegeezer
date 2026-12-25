@@ -1,10 +1,11 @@
 /** the elements holding a passage of the text, in the various views */
 export const BLOCKS = '.md, [data-para] p, [data-node] p, p.para-text';
 
-/** A block's text, and a way to turn places in it back into a range. @param {Element} block */
-export function readBlock(block) {
+/** A block's text, and a way to turn places in it back into a range. @param {Element} block
+ * @param {string} [skip] the elements whose text is left out */
+export function readBlock(block, skip = 'code, pre, button, sup, .footnote-ref, .katex, math') {
 	const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
-		acceptNode: (n) => (n.parentElement?.closest('code, pre, button, sup, .footnote-ref, .katex, math') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+		acceptNode: (n) => (n.parentElement?.closest(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
 	});
 	/** @type {{ node: Node, at: number }[]} */
 	const nodes = [];

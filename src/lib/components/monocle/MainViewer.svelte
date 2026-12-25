@@ -18,8 +18,8 @@
     let { monocle } = $props();
     const { doc, tabs, settings, appearance, edits, commenting, rally, beading } = $derived(monocle);
     const authed = $derived(monocle.authed);
-    /** filtered to some characters: only their paragraphs are drawn, and none of it is written into (a change made among paragraphs out of sight could land anywhere) */
-    const filtering = $derived(doc.only.length > 0);
+    /** filtered to some characters or by the finder: only those paragraphs are drawn, and none of it is written into (a change made among paragraphs out of sight could land anywhere) */
+    const filtering = $derived(doc.filtering);
     const shown = $derived(doc.filtered);
     const matter = $derived(filtering ? { front: [], back: [] } : doc.matter);
     const editing = $derived(settings.editing && !filtering);
@@ -68,7 +68,7 @@
 {:else if settings.view === 'characters'}
     <!-- a text's speakers, each in a column of their own: read-only (nothing in it is written or commented on) -->
     {#if doc.characters.length && settings.characterSubview === 'stage'}
-        <StageViewer paragraphs={doc.shown} only={doc.only} characters={doc.characters} focusId={doc.focusId} {onfocusitem} />
+        <StageViewer paragraphs={doc.search.test ? shown : doc.shown} only={doc.only} characters={doc.characters} focusId={doc.focusId} {onfocusitem} />
     {:else if doc.characters.length}
         <WaterfallViewer paragraphs={shown} only={doc.only} characters={doc.characters} compact={settings.waterfallCompact} sort={settings.characterSort} {onfocusitem} />
     {:else}

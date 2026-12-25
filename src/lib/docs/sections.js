@@ -132,6 +132,81 @@ The **+** at the end of the strip (*New tab*) opens an empty tab, which offers t
 This Help is a tab too. It opens when you follow a link to it, and closing it leaves your texts as they were.`
 	},
 	{
+		id: 'finder',
+		parent: 'superscript',
+		title: 'Finder',
+		terms: ['finder'],
+		body: `Searches the open text. While the Finder is open and something is typed in it, only the paragraphs that match are shown, under their headings, and the text can't be written into. Front and back matter are not searched.
+
+A **word** is found anywhere, inside longer words too, whatever its capitals and accents. Words side by side must all be in the paragraph, as must words joined by **AND**; with **OR** either will do. AND binds before OR, and parentheses regroup: \`(faith OR hope) AND charity\`. AND and OR count only in capitals.
+
+**"Quotation marks"** ask for whole words, side by side in that order, whatever punctuation falls between them.
+
+A **regular expression** is written between slashes, \`/colou?r/\`, and is matched exactly, capitals and accents included; \`/colou?r/i\` ignores capitals.
+
+**Cmd+F** (**Ctrl+F**) opens the Finder, or returns to its field, in place of the browser's own find. What is found is highlighted in the text.
+
+Closing the Finder, with its button, the × beside the field or the Escape key in the field, shows the whole text again.
+
+**A regex primer.** A regular expression (regex) describes a *pattern* of characters, not one fixed string. Most characters stand for themselves: \`/cat/\` finds "cat", also inside "concatenate". A few have special meanings. \`.\` is any one character, so \`/c.t/\` finds "cat", "cot" and "cut".
+
+Square brackets offer a choice of one character: \`/gr[ae]y/\` finds "gray" and "grey". A range is written with a hyphen, \`[a-z]\`, and \`^\` just inside the brackets means any character *but* these.
+
+A quantifier says how often the thing before it may come: \`?\` once or not at all, \`*\` any number of times, \`+\` at least once, \`{2,4}\` two to four times. So \`/colou?r/\` finds both spellings. Parentheses group, and \`|\` means "or": \`/(un)?believ(e|able)/\`.
+
+To search for a special character itself, put a backslash before it: \`/3\\.16/\`, \`/\\(sic\\)/\`, \`/and\\/or/\`. Each paragraph is searched on its own, so a pattern never runs from one into the next.
+
+**Regex cheatsheet**
+
+| Pattern | Finds |
+|---|---|
+| \`.\` | any one character but a line break |
+| \`[abc]\` | a, b or c |
+| \`[^abc]\` | any character but a, b or c |
+| \`[a-z]\` | any one of a to z |
+| \`\\d\` | a digit |
+| \`\\w\` | an unaccented Latin letter, a digit or _ |
+| \`\\s\` | a space or line break |
+| \`\\D\` \`\\W\` \`\\S\` | anything but those |
+| \`\\p{L}\` | a letter of any script |
+| \`\\p{Lu}\` | a capital letter |
+| \`\\p{Script=Greek}\` | a Greek character |
+| \`^\` | the start of the paragraph |
+| \`$\` | the end of the paragraph |
+| \`\\b\` | the edge of a word (unaccented Latin letters only) |
+| \`\\B\` | not at such an edge |
+| \`x?\` | x once or not at all |
+| \`x*\` | x any number of times, or none |
+| \`x+\` | x once or more |
+| \`x{3}\` | x exactly three times |
+| \`x{2,}\` | x twice or more |
+| \`x{2,4}\` | x two to four times |
+| \`x+?\` \`x*?\` | as few as will do |
+| \`a\\|b\` | a or b |
+| \`(ab)\` | a group |
+| \`(?:ab)\` | a group that is not remembered |
+| \`(a)\\1\` | the same again as the first group |
+| \`x(?=y)\` | x where y follows |
+| \`x(?!y)\` | x where y does not follow |
+| \`(?<=y)x\` | x where y comes before |
+| \`(?<!y)x\` | x where y does not come before |
+
+| After the closing slash | Does |
+|---|---|
+| \`i\` | ignores capitals |
+| \`m\` | lets \`^\` and \`$\` match at each line |
+| \`s\` | lets \`.\` match a line break |
+
+| Example | Finds |
+|---|---|
+| \`/\\bart\\b/i\` | the word "art", not "heart" |
+| \`/\\d+:\\d+/\` | a chapter and verse, such as 3:16 |
+| \`/^And\\b/\` | paragraphs that begin with "And" |
+| \`/\\?$/\` | paragraphs that end with a question |
+| \`/\\b(\\w+) \\1\\b/i\` | a word written twice running |
+| \`/love.{0,40}death/is\` | "love", then "death" soon after |`
+	},
+	{
 		id: 'load-text',
 		parent: 'superscript',
 		title: 'Load text',

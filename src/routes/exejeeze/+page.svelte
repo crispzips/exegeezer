@@ -3,9 +3,11 @@
     its parts are drawn by `#lib/components/monocle/`.
 -->
 <script>
+    import { tick } from 'svelte';
     import { Monocle } from '#lib/monocle/monocle.svelte.js';
     import TabStrip from '#lib/components/monocle/TabStrip.svelte';
     import TitleBar from '#lib/components/monocle/TitleBar.svelte';
+    import FinderBar from '#lib/components/monocle/FinderBar.svelte';
     import BeginTree from '#lib/components/monocle/BeginTree.svelte';
     import { help } from '#lib/monocle/help.svelte.js';
     import MainViewer from '#lib/components/monocle/MainViewer.svelte';
@@ -55,6 +57,19 @@
         };
     });
 
+    /** cmd/ctrl+F opens the finder, or goes back to its field, in place of the browser's find (which is left where there is no
+     * finder, and over an open window) @param {KeyboardEvent} e */
+    async function findKey(e) {
+        if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
+        if (doc.noText || settings.beading || doc.help || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+        e.preventDefault();
+        doc.finderOpen = true;
+        await tick();
+        const field = /** @type {HTMLInputElement | null} */ (document.querySelector('[role="search"] input'));
+        field?.focus();
+        field?.select();
+    }
+
     /** the section a keyword links to, if the event is on one @param {EventTarget | null} target */
     const keywordSection = (target) => (doc.help && target instanceof Element ? target.closest('a[href^="#help-"]')?.getAttribute('href')?.slice('#help-'.length) : undefined) ?? null;
 </script>
@@ -68,6 +83,9 @@
         <!-- there is no title until a text has been seeded -->
         {#if !doc.noText}
             <TitleBar {monocle} />
+        {/if}
+        {#if doc.finderOpen && !doc.noText && !settings.beading && !doc.help}
+            <FinderBar {monocle} />
         {/if}
         <div class="relative min-h-0 flex-1">
             {#if doc.noText && monocle.authed && !doc.publicized && !(settings.view === 'rally' && rally.started)}
@@ -173,6 +191,7 @@
     }}
     onclick={load.onWindowClick}
     onkeydown={(e) => {
+        findKey(e);
         edits.onKeydown(e);
         commenting.onKeydown(e);
     }}

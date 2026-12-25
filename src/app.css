@@ -656,6 +656,11 @@ input[type='range'].form-range::-moz-range-thumb {
 }
 
 
+/* What the finder has found */
+::highlight(finder) {
+	background-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
 /* Mathematics (KaTeX): a displayed formula scrolls sideways rather than breaking the layout */
 .math-block { overflow-x: auto; overflow-y: hidden; }
 .md .katex-display { margin: 0.5em 0; }

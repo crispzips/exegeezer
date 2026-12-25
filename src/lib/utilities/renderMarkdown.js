@@ -142,13 +142,15 @@ md.renderer.rules.image = (tokens, idx, o, env, self) => {
 export function definitionsOf(paragraphs) {
 	/** @type {Definitions['defs']} */
 	const defs = new Map();
-	for (const { text } of paragraphs) {
+	// a filtered list (see finder.js) is defined by the whole text it was drawn from
+	const all = /** @type {{ definedIn?: { text: string }[] }} */ (paragraphs).definedIn ?? paragraphs;
+	for (const { text } of all) {
 		const m = DEFINITION.exec(text);
 		if (m) defs.set(m[1].trim().toLowerCase(), text);
 	}
 	/** @type {Definitions['numbers']} */
 	const numbers = new Map();
-	for (const { text } of paragraphs) {
+	for (const { text } of all) {
 		if (DEFINITION.test(text)) continue;
 		for (const [, label] of text.matchAll(FOOTNOTE_MARK)) {
 			const key = label.toLowerCase();

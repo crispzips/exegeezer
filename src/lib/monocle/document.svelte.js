@@ -7,6 +7,7 @@ import { Saved } from './saved.svelte.js';
 import { diffItems, sameItems } from '#lib/utilities/itemChanges.js';
 import { PUBLIC_MEMORY_MESSAGE } from '#lib/textStatus.js';
 import { unshrouded } from '#lib/fog.js';
+import { onlyCharacters } from '#lib/utilities/characterFilter.js';
 import { ParagraphLocks } from './paragraphLocks.svelte.js';
 
 /**
@@ -143,6 +144,11 @@ export class TextDocument {
 
     /** the text as the views show it: front and back matter stay in the data but are never drawn or compared */
     shown = $derived(withoutMatter(this.items));
+    /** the characters the views are filtered to (chosen in the characters window; none: everything shows)
+     * @type {string[]} */
+    only = $state([]);
+    /** what the views draw: `shown`, or only the chosen characters' paragraphs, and then nothing is written into it */
+    filtered = $derived(onlyCharacters(this.shown, this.only));
     /** front and back matter, kept apart: the linear and hierarchical views offer them collapsed */
     matter = $derived(matterSections(this.items));
     /** nothing loaded */
@@ -180,6 +186,7 @@ export class TextDocument {
     /** Make a fetched saved text the one in the main pane. @param {any} text */
     apply = (text) => {
         this.pendingDetails = []; // those belonged to the text that was showing
+        if (this.id !== text.id) this.only = [];
         this.id = text.id;
         this.tessellation = text.tessellation ?? null;
         this.fog = text.fog ?? 'none';

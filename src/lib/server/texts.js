@@ -204,7 +204,7 @@ export async function loadText(id, locals) {
 	// the characters who appear in the text, with how many of its paragraphs each speaks
 	const characters = (
 		await db
-			.select({ id: character.id, name: character.name, story: character.story, speeches: sql`(select count(*) from ${textItem} where ${textItem.textId} = ${id} and ${textItem.characterId} = ${character.id})`.mapWith(Number) })
+			.select({ id: character.id, name: character.name, story: character.story, image: characterText.image, color: characterText.color, initials: characterText.initials, speeches: sql`(select count(*) from ${textItem} where ${textItem.textId} = ${id} and ${textItem.characterId} = ${character.id})`.mapWith(Number) })
 			.from(characterText)
 			.innerJoin(character, eq(character.id, characterText.characterId))
 			.where(eq(characterText.textId, id))
@@ -660,6 +660,22 @@ export async function setRallyStyle(id, locals, rallyStyle) {
 	if (isLocked(s.row)) return isSealed(s.row) ? 'sealed' : 'locked';
 	await db.update(text_).set({ rallyStyle }).where(eq(text_.id, id));
 	return true;
+}
+
+/**
+ * Set how a text draws one of its characters. The looks are the text's own: the character looks as before in other texts.
+ * @param {string} id the text's
+ * @param {App.Locals} locals
+ * @param {string} characterId
+ * @param {{ image: string | null, color: string | null, initials: string | null }} look checked by `parseLook`
+ * @returns {Promise<boolean | 'locked'>} false when the text is not the requester's to write or the character is not in it
+ */
+export async function setCharacterLook(id, locals, characterId, look) {
+	const s = await standing(owner(locals), id);
+	if (!s || !(s.author || s.editor)) return false;
+	if (isLocked(s.row)) return 'locked';
+	const set = await db.update(characterText).set(look).where(and(eq(characterText.textId, id), eq(characterText.characterId, characterId))).returning({ id: characterText.characterId });
+	return set.length > 0;
 }
 
 /** @param {unknown} v */

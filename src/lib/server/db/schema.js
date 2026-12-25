@@ -777,6 +777,11 @@ export const characterText = pgTable(
     textId: uuid("text_id")
       .notNull()
       .references(() => text_.id, { onDelete: "cascade" }),
+    // how this text draws the character, as its writers have set it (null = the default; see characterLooks.js):
+    // the web address of a picture, a theme hue or #rrggbb, and the initials on the chit
+    image: text("image"),
+    color: text("color"),
+    initials: text("initials"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

@@ -13,9 +13,13 @@
     import RallyWriter from '#lib/components/RallyWriter.svelte';
     import BeadBoard from '#lib/components/BeadBoard.svelte';
     import { ZOOMS } from '#lib/monocle/settings.svelte.js';
+    import { provideIndexTerms } from '#lib/monocle/indexTerms.svelte.js';
 
     /** @type {{ monocle: import('#lib/monocle/monocle.svelte.js').Monocle }} */
     let { monocle } = $props();
+    // the terms of an index in the back matter are links into the finder
+    // svelte-ignore state_referenced_locally
+    provideIndexTerms(monocle);
     const { doc, tabs, settings, appearance, edits, commenting, rally, beading } = $derived(monocle);
     const authed = $derived(monocle.authed);
     /** filtered to some characters or by the finder: only those paragraphs are drawn, and none of it is written into (a change made among paragraphs out of sight could land anywhere) */

@@ -138,6 +138,10 @@ This Help is a tab too. It opens when you follow a link to it, and closing it le
 		terms: ['finder'],
 		body: `Searches the open text. While the Finder is open and something is typed in it, only the paragraphs that match are shown, under their headings, and the text can't be written into. Front and back matter are not searched.
 
+In a section of front or back matter typed **Glossary** or **List of Abbreviations**, each term or abbreviation that the text has is a link to it in the same way. An abbreviation searches for itself or its unabridged form; its capitals are matched as written.
+
+In one typed **Index**, each term that the text has is a link: clicking it opens the Finder on that term (the index's page numbers are not used). "law, natural", on one line or as a sub-entry, searches for the phrase "natural law"; a sub-entry under a name ("ethics" under "Kant, Immanuel" asks for "Kant" and "ethics"), or one such as "and custom", asks for both in one paragraph, in any order.
+
 A **word** is found anywhere, inside longer words too, whatever its capitals and accents. Words side by side must all be in the paragraph, as must words joined by **AND**; with **OR** either will do. AND binds before OR, and parentheses regroup: \`(faith OR hope) AND charity\`. AND and OR count only in capitals.
 
 **"Quotation marks"** ask for whole words, side by side in that order, whatever punctuation falls between them.

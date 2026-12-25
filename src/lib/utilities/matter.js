@@ -40,14 +40,14 @@ export function withoutMatter(paragraphs) {
  * text: each flagged top-level section with its title and everything inside it (sub-headers
  * included), in the order they appear.
  *
- * @template {{ id: string, text: string, level?: number, frontmatter?: boolean, backmatter?: boolean, title?: string }} P
+ * @template {{ id: string, text: string, level?: number, frontmatter?: boolean, backmatter?: boolean, sectionType?: string, title?: string }} P
  * @param {P[]} paragraphs
- * @returns {{ front: { id: string, title: string, paragraphs: P[] }[], back: { id: string, title: string, paragraphs: P[] }[] }}
+ * @returns {{ front: { id: string, title: string, sectionType?: string, paragraphs: P[] }[], back: { id: string, title: string, sectionType?: string, paragraphs: P[] }[] }}
  */
 export function matterSections(paragraphs) {
-	const front = /** @type {{ id: string, title: string, paragraphs: P[] }[]} */ ([]);
-	const back = /** @type {{ id: string, title: string, paragraphs: P[] }[]} */ ([]);
-	/** @type {{ id: string, title: string, paragraphs: P[] } | null} */
+	const front = /** @type {{ id: string, title: string, sectionType?: string, paragraphs: P[] }[]} */ ([]);
+	const back = /** @type {{ id: string, title: string, sectionType?: string, paragraphs: P[] }[]} */ ([]);
+	/** @type {{ id: string, title: string, sectionType?: string, paragraphs: P[] } | null} */
 	let current = null;
 	let hiding = 0;
 	for (const p of paragraphs) {
@@ -58,7 +58,7 @@ export function matterSections(paragraphs) {
 		}
 		if (!hiding && level > 0 && (p.frontmatter || p.backmatter)) {
 			hiding = level;
-			current = { id: p.id, title: p.title || p.text.replace(/^#+\s*/, '').trim() || 'Untitled', paragraphs: [] };
+			current = { id: p.id, title: p.title || p.text.replace(/^#+\s*/, '').trim() || 'Untitled', ...(p.sectionType ? { sectionType: p.sectionType } : {}), paragraphs: [] };
 			(p.frontmatter ? front : back).push(current);
 		} else if (hiding && current) current.paragraphs.push(p);
 	}

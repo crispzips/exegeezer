@@ -1,6 +1,8 @@
 <script>
 	import { MATTER_COLOR } from '#lib/utilities/sectionColor.js';
 	import { definitionsOf, isDefinition, renderMarkdown } from '#lib/utilities/renderMarkdown.js';
+	import { useIndexTerms } from '#lib/monocle/indexTerms.svelte.js';
+	import IndexText from '#lib/components/IndexText.svelte';
 
 	/**
 	 * Front or back matter, kept apart from the text (the views and minimaps leave it out, but
@@ -22,6 +24,8 @@
 	let openId = $state(null);
 	const open = $derived(sections.find((s) => s.id === openId) ?? null);
 	const defs = $derived(definitionsOf(open?.paragraphs ?? []));
+	const terms = useIndexTerms();
+	const index = $derived(open ? terms?.of(open) : undefined);
 </script>
 
 {#snippet content(/** @type {NonNullable<typeof open>} */ s)}
@@ -29,6 +33,9 @@
 		{#each s.paragraphs as p (p.id)}
 			{#if (p.level ?? 0) > 0}
 				<p class="mt-2 font-semibold">{p.text.replace(/^#+\s*/, '')}</p>
+			{:else if index?.has(p.id) && !isDefinition(p.text)}
+				{@const i = /** @type {NonNullable<ReturnType<NonNullable<typeof index>['get']>>} */ (index.get(p.id))}
+				<IndexText html={i.html} entries={i.entries} onterm={(q) => terms?.open(q)} class="my-2 {i.markdown ? 'md' : 'whitespace-pre-wrap'}" />
 			{:else if markdown && !isDefinition(p.text)}
 				<div class="md my-2">{@html renderMarkdown(p.text, defs, `matter-${p.id}`)}</div>
 			{:else}

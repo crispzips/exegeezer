@@ -1,5 +1,7 @@
 <script>
 	import { MATTER_COLOR } from '#lib/utilities/sectionColor.js';
+	import { useIndexTerms } from '#lib/monocle/indexTerms.svelte.js';
+	import IndexText from '#lib/components/IndexText.svelte';
 	/**
 	 * A front or back matter section as a small bubble in the hierarchical view's top row.
 	 * Clicking it opens the section's text in a panel beneath the bubble (which floats over
@@ -16,6 +18,8 @@
 	let panel = $state();
 	let open = $state(false);
 	let at = $state({ left: 0, top: 0 });
+	const terms = useIndexTerms();
+	const index = $derived(open ? terms?.of(section) : undefined);
 
 	function toggle() {
 		if (!button) return;
@@ -51,6 +55,9 @@
 		{#each section.paragraphs as p (p.id)}
 			{#if (p.level ?? 0) > 0}
 				<p class="mt-2 font-semibold">{p.text.replace(/^#+\s*/, '')}</p>
+			{:else if index?.has(p.id)}
+				{@const i = /** @type {NonNullable<ReturnType<NonNullable<typeof index>['get']>>} */ (index.get(p.id))}
+				<IndexText html={i.html} entries={i.entries} onterm={(q) => terms?.open(q)} class="my-2 {i.markdown ? 'md' : 'whitespace-pre-wrap'}" />
 			{:else}
 				<p class="my-2 whitespace-pre-wrap">{p.text}</p>
 			{/if}

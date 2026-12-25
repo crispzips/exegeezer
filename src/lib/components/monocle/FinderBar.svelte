@@ -10,6 +10,10 @@
     const { doc } = $derived(monocle);
 
     let typed = $state(untrack(() => monocle.doc.query));
+    // (a query set from elsewhere, such as a term of the index, is shown in the field)
+    $effect(() => {
+        typed = monocle.doc.query;
+    });
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
     // (searched a moment after the typing stops: a long text is not drawn again at every letter)
